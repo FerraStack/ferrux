@@ -224,6 +224,10 @@ class TerminalView @JvmOverloads constructor(
         ViewConfiguration.get(context).scaledDoubleTapSlop.toFloat(),
     )
 
+    /** Position in the tap series of the latest tap handled by [onTap]; for tests. */
+    internal var lastTapCount = 0
+        private set
+
     /** Shows the keyboard after a single tap, unless it turns into a double tap. */
     private val showKeyboardRunnable = Runnable { showKeyboard() }
     private val charBuffer = CharArray(512)
@@ -294,6 +298,10 @@ class TerminalView @JvmOverloads constructor(
 
         override fun onScaleEnd(detector: ScaleGestureDetector) {
             scaling = false
+            // A pinch must not take part in a tap series: Android cancels its own tap on
+            // the second pointer, but not [tapCounter], so a tap after the pinch could
+            // otherwise count as a double tap.
+            tapCounter.reset()
             onTextSizeChanged?.invoke(textSizePx)
         }
     })
@@ -851,7 +859,8 @@ class TerminalView @JvmOverloads constructor(
             if (!isKeyboardShown()) showKeyboard()
             return
         }
-        when (tapCounter.onTap(e.eventTime, e.x, e.y)) {
+        lastTapCount = tapCounter.onTap(e.eventTime, e.x, e.y)
+        when (lastTapCount) {
             1 -> when {
                 // A tap outside the toolbar ends selection mode, like in text fields.
                 selection.isActive -> selection.finish()

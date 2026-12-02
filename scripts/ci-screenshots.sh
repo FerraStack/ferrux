@@ -1017,6 +1017,84 @@ expect_ime_shown "keyboard back after returning"
 sleep 1
 shot 17-resumed
 
+log "18a: the view, the current session and the scrollback survive HOME, relaunch and rotation"
+# background_and_return: HOME, wait until the app lost the focus, then relaunch it.
+background_and_return() {
+  local i
+  adb shell input keyevent KEYCODE_HOME
+  for i in $(seq 1 20); do
+    app_focused || break
+    sleep 0.5
+  done
+  app_focused && fail "HOME did not leave the app"
+  sleep 2
+  adb shell am start -W -n "$ACTIVITY" > /dev/null
+}
+
+# rotate_to <0|1>: portrait / landscape, with auto-rotate off so the choice sticks.
+rotate_to() {
+  adb shell settings put system accelerometer_rotation 0
+  adb shell settings put system user_rotation "$1"
+}
+
+# keepview_check <what>: still the same TerminalView and current session (view0 and
+# current0 from step 18), and the seeded KEEPVIEW-<n> lines are all recoverable: the
+# live screen still has the last one, and a slow 5-row drag back shows an unbroken,
+# ascending run of numbers just below it. Jumps back to the live screen afterwards.
+keepview_check() {
+  local h off nums min max n
+  expect_screen "^sessions=2 current=$current0 " "$1: same sessions, same current session"
+  expect_field view "v == $view0" "$1: same TerminalView instance"
+  expect_screen '^KEEPVIEW-DONE$' "$1: the last seeded line is on the live screen"
+  h="$(ui_field history)"
+  [ "${h:-0}" -ge 250 ] || fail "$1: only '${h:-}' lines of history, expected the 300 seeded ones"
+  expect_ui offset '^0$' "$1: on the live screen"
+  drag_rows 5 1500
+  expect_ui offset '^[3-7]$' "$1: a slow 5-row drag scrolled back"
+  off="$(ui_field offset)"
+  nums="$(grid_lines | sed -n 's/^KEEPVIEW-\([0-9][0-9]*\)$/\1/p')"
+  [ -n "$nums" ] || fail "$1: no seeded line is visible after scrolling back"
+  sort -nuc <<< "$nums" 2> /dev/null || fail "$1: seeded lines are out of order or repeated: $(tr '\n' ' ' <<< "$nums")"
+  min="$(head -n1 <<< "$nums")"
+  max="$(tail -n1 <<< "$nums")"
+  n="$(wc -l <<< "$nums")"
+  [ "$n" -eq $((max - min + 1)) ] || fail "$1: the scrollback has a gap: $(tr '\n' ' ' <<< "$nums")"
+  # Scrolling back $off lines hides the last $off+2 lines (DONE and the prompt are below
+  # line 300); blank rows after the prompt can only raise this, and allow 3 for rounding.
+  [ "$max" -le 300 ] && [ "$max" -ge $((302 - off - 3)) ] ||
+    fail "$1: after scrolling back $off lines the newest visible seeded line is $max"
+  log "ok: $1: KEEPVIEW-$min..$max visible $off lines back, $h lines of history"
+  tap_rect "$(ui_field jumpButton)"
+  expect_ui offset '^0$' "$1: jump button returned to the live screen"
+}
+
+hide_ime
+adb shell "run-as $PKG sh -c 'cat > files/home/keepview.sh'" < "$HERE/ci-keepview.sh"
+run_line 'clear'
+type_line 'sh%skeepview.sh'
+expect_screen '^KEEPVIEW-DONE$' "300 numbered lines printed"
+hide_ime
+cols_p="$(header_field cols)"
+rows_p="$(header_field rows)"
+acc0="$(adb shell settings get system accelerometer_rotation | tr -d '\r')"
+keepview_check "seeded"
+
+background_and_return
+keepview_check "after HOME and relaunch"
+
+rotate_to 1
+expect_field cols "v > $cols_p" "landscape widened the grid"
+expect_field rows "v < $rows_p" "landscape shortened the grid"
+keepview_check "in landscape"
+
+rotate_to 0
+expect_field cols "v == $cols_p" "portrait restored the grid width"
+expect_field rows "v == $rows_p" "portrait restored the grid height"
+keepview_check "after portrait-landscape-portrait"
+
+# Leave auto-rotate as it was found (portrait is already selected).
+case "$acc0" in 0 | 1) adb shell settings put system accelerometer_rotation "$acc0" ;; esac
+
 log "19: the zoom is saved across a process restart"
 hide_ime
 sleep 1 # DataStore writes asynchronously; give it a moment before the kill
