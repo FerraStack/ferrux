@@ -51,7 +51,24 @@ class ThemeContrastTest {
             assertReadable("text on an accent fill (button, switch)", theme, c.onAccent, c.accent)
             assertReadable("extra-key label", theme, c.keyLabel, c.extraKeysBackground)
             assertReadable("extra-key label while pressed", theme, c.keyLabel, c.keyPressed)
-            assertReadable("exit badge text", theme, c.error, c.surface, MIN_ERROR_CONTRAST)
+            assertReadable("exit badge text", theme, c.error, c.surface)
+        }
+    }
+
+    @Test
+    fun selectedLabelsAndBothExitBadgeKindsAreReadableOnThePaintedTints() {
+        for (theme in themes) {
+            val c = theme.chrome
+            assertReadable("selected theme name and caption", theme, c.onSelectedCard, c.selectedCard)
+            assertReadable("selected segment text", theme, c.onSelectedSegment, c.selectedSegment)
+            assertReadable("selected session name", theme, c.onSelectedDrawerRow, c.selectedDrawerRow)
+            for ((name, row) in listOf("unselected" to c.surface, "selected" to c.selectedDrawerRow)) {
+                for (code in listOf(0, 3, 137)) {
+                    val badge = c.exitBadge(code, row)
+                    assertEquals(1f, badge.fill.alpha, 0f)
+                    assertReadable("$name exit badge ($code)", theme, badge.text, badge.fill)
+                }
+            }
         }
     }
 
@@ -61,7 +78,7 @@ class ThemeContrastTest {
             val c = theme.chrome
             // CTRL/ALT armed for the next key: accent label on a 28% accent tint (ExtraKeys.kt).
             val tint = androidx.compose.ui.graphics.lerp(c.extraKeysBackground, c.accent, 0.28f)
-            val label = c.accent.withContrast(MIN_TEXT_CONTRAST, tint, c.extraKeysBackground)
+            val label = c.accent.withContrast(tint, c.extraKeysBackground)
             assertReadable("armed key label", theme, label, tint)
         }
     }
@@ -73,7 +90,7 @@ class ThemeContrastTest {
         assertEquals(Color(0xFFf29e4c), night.accent)
         assertEquals(Color(0xFFd6dce5), night.foreground)
         val white = Color.White
-        assertEquals(white, white.withContrast(MIN_TEXT_CONTRAST, Color.Black))
+        assertEquals(white, white.withContrast(Color.Black))
     }
 
     @Test

@@ -9,17 +9,35 @@ import dev.ferrux.terminal.TerminalKeys
 object ExitNotice {
     private const val ESC = "\u001b"
 
-    /** "exit code 3", or "signal 9" for a process killed by a signal (status 128 + n). */
-    fun status(code: Int): String = if (code > 128) "signal ${code - 128}" else "exit code $code"
+    /** "Exit code 3", or "Signal 9" for a process killed by a signal (status 128 + n). */
+    fun status(code: Int): String = if (code > 128) "Signal ${code - 128}" else "Exit code $code"
 
     /**
-     * Terminal text for [code]: reset attributes, start a new line, the notice in
-     * dim text, then hide the cursor, since nothing reads input any more. The notice is
-     * two short lines (each fits a phone-wide grid), so the terminal never has to break
-     * one in the middle of a word.
+     * Reset attributes and start below the final output. Wrap the dim notice on
+     * word boundaries in the session's current grid, then hide the cursor.
      */
-    fun text(code: Int): String =
-        "$ESC[0m\r\n$ESC[2m[Process completed (${status(code)})]\r\nPress Enter to restart, or swipe to close.$ESC[0m$ESC[?25l"
+    fun text(code: Int, columns: Int): String = buildString {
+        append("$ESC[0m\r\n$ESC[2m")
+        val lines = listOf("Process completed", status(code), "Press Enter to restart", "Swipe to close")
+        lines.forEachIndexed { index, line ->
+            if (index > 0) append("\r\n")
+            var width = 0
+            for (word in line.split(' ')) {
+                if (width > 0) {
+                    if (width + 1 + word.length > columns) {
+                        append("\r\n")
+                        width = 0
+                    } else {
+                        append(' ')
+                        width++
+                    }
+                }
+                append(word)
+                width += word.length
+            }
+        }
+        append("$ESC[0m$ESC[?25l")
+    }
 }
 
 /**

@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -298,12 +300,9 @@ private fun KeyCell(
     val content = when (state) {
         ModState.Locked -> TerminalColors.OnAccent
         // The accent on its own tint is below the text minimum on several themes.
-        ModState.Once -> TerminalColors.Accent.withContrast(MIN_TEXT_CONTRAST, onceBackground, keysBackground)
+        ModState.Once -> TerminalColors.Accent.withContrast(onceBackground, keysBackground)
         ModState.Off -> TerminalColors.KeyLabel
     }
-    // The key is a fixed-height cell: past this scale a label no longer fits its width.
-    val fontScale = LocalDensity.current.fontScale
-    val labelSize = (KEY_FONT_SP * minOf(fontScale, MAX_KEY_FONT_SCALE) / fontScale).sp
 
     // The cell is the touch target (the full row height and its share of the width); the
     // visible key is inset inside it.
@@ -353,9 +352,12 @@ private fun KeyCell(
                             }
                         }
                     }
-                    waitForUpOrCancellation()
-                    repeater?.cancel()
-                    pressed = false
+                    try {
+                        waitForUpOrCancellation()
+                    } finally {
+                        repeater?.cancel()
+                        pressed = false
+                    }
                 }
             },
     ) {
@@ -380,23 +382,43 @@ private fun KeyCell(
                     modifier = Modifier.size(18.dp),
                 )
                 icon != null -> ArrowIcon(icon, content)
-                else -> Text(
+                else -> KeyLabel(
                     text = when (key) {
                         is ExtraKey.Special -> key.label
                         is ExtraKey.Literal -> key.label
                         else -> key.name
                     },
                     color = content,
-                    fontFamily = KeyFont,
-                    fontWeight = if (state == ModState.Locked) FontWeight.Bold else FontWeight.Normal,
-                    fontSize = labelSize,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    softWrap = false,
+                    locked = state == ModState.Locked,
                 )
             }
         }
     }
+}
+
+@Composable
+private fun KeyLabel(text: String, color: Color, locked: Boolean) {
+    val density = LocalDensity.current
+    val autoSize = remember(density) {
+        with(density) {
+            // Use Android's sp conversion (non-linear on newer releases). The measured
+            // width of the inset pill, not fontScale, decides if the label needs to shrink.
+            val maxSize = minOf(KEY_FONT_SP.sp.toPx(), (KEY_FONT_SP * MAX_KEY_FONT_SCALE).dp.toPx()).toSp()
+            TextAutoSize.StepBased(minFontSize = 4.sp, maxFontSize = maxSize, stepSize = 0.1.sp)
+        }
+    }
+    BasicText(
+        text,
+        style = LocalTextStyle.current.copy(
+            color = color,
+            fontFamily = KeyFont,
+            fontWeight = if (locked) FontWeight.Bold else FontWeight.Normal,
+            textAlign = TextAlign.Center,
+        ),
+        autoSize = autoSize,
+        maxLines = 1,
+        softWrap = false,
+    )
 }
 
 /** A crisp arrow drawn on a canvas, centred in the key. */

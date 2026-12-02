@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,7 +48,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -107,8 +104,6 @@ fun SettingsScreen(settings: FerruxSettings, onBack: () -> Unit, modifier: Modif
         modifier
             .fillMaxSize()
             .background(chrome.background)
-            // Settings covers the terminal: touches that land on nothing must not reach it.
-            .pointerInput(Unit) { detectTapGestures { } }
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -166,7 +161,9 @@ fun SettingsScreen(settings: FerruxSettings, onBack: () -> Unit, modifier: Modif
                                 },
                             )
                         },
-                        icon = { style, selected -> CursorGlyph(style, if (selected) chrome.accent else chrome.muted) },
+                        icon = { style, selected ->
+                            CursorGlyph(style, if (selected) chrome.onSelectedSegment else chrome.muted)
+                        },
                         onSelect = { settings.setCursorStyle(it) },
                     )
                     Spacer(Modifier.height(4.dp))
@@ -329,8 +326,8 @@ private fun <T> Choice(
                 onClick = { onSelect(option) },
                 shape = SegmentedButtonDefaults.itemShape(index, options.size),
                 colors = SegmentedButtonDefaults.colors(
-                    activeContainerColor = lerp(chrome.surface, chrome.accent, 0.2f),
-                    activeContentColor = chrome.foreground,
+                    activeContainerColor = chrome.selectedSegment,
+                    activeContentColor = chrome.onSelectedSegment,
                     activeBorderColor = chrome.accent.copy(alpha = 0.7f),
                     inactiveContainerColor = Color.Transparent,
                     inactiveContentColor = chrome.muted,
@@ -409,7 +406,7 @@ private fun ThemeCard(theme: TerminalTheme, selected: Boolean, onClick: () -> Un
         Row(
             Modifier
                 .fillMaxWidth()
-                .background(if (selected) lerp(chrome.surface, chrome.accent, 0.14f) else chrome.surface)
+                .background(if (selected) chrome.selectedCard else chrome.surface)
                 .padding(horizontal = 12.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -417,15 +414,12 @@ private fun ThemeCard(theme: TerminalTheme, selected: Boolean, onClick: () -> Un
                 Text(
                     theme.name,
                     style = MaterialTheme.typography.labelLarge,
-                    color = chrome.foreground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    color = if (selected) chrome.onSelectedCard else chrome.foreground,
                 )
                 Text(
                     stringResource(if (theme.dark) R.string.settings_theme_dark else R.string.settings_theme_light),
                     style = MaterialTheme.typography.labelSmall,
-                    // Muted text is not readable on the accent tint of the selected card.
-                    color = if (selected) chrome.foreground else chrome.muted,
+                    color = if (selected) chrome.onSelectedCard else chrome.muted,
                 )
             }
             if (selected) {
@@ -441,7 +435,7 @@ private fun ThemeCard(theme: TerminalTheme, selected: Boolean, onClick: () -> Un
 }
 
 @Composable
-private fun TerminalPreview(theme: TerminalTheme, modifier: Modifier = Modifier) {
+internal fun TerminalPreview(theme: TerminalTheme, modifier: Modifier = Modifier) {
     val a = theme.ansi
     val text = remember(theme) {
         buildAnnotatedString {
@@ -467,7 +461,8 @@ private fun TerminalPreview(theme: TerminalTheme, modifier: Modifier = Modifier)
         }
     }
     Column(modifier.background(theme.background).padding(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 8.dp)) {
-        Text(text, fontFamily = Mono, fontSize = 10.sp, lineHeight = 14.sp, maxLines = 5, softWrap = false)
+        // Let the sample wrap at spaces instead of losing filenames in a narrow card.
+        Text(text, fontFamily = Mono, fontSize = 10.sp, lineHeight = 14.sp)
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             for (i in 1..6) {

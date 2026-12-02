@@ -4,12 +4,12 @@
 # the terminal grid (via the debug-only DebugReceiver dump), UI nodes (via
 # uiautomator) and crashes (logcat). Any failed assertion fails the job.
 #
-#   ci-screenshots.sh <app-debug.apk> [full|smoke]
+#   ci-screenshots.sh <app-debug.apk> [full|smoke] [api-apk-directory]
 #
 # Both modes start from a fresh install: the first-run setup downloads and
 # installs the bootstrap, and the session must be $PREFIX/bin/bash.
 # full:  + pkg install python git, then the UI checks (API 35, screenshots posted).
-# smoke: bootstrap + bash + echo only (used for the API 30 job).
+# smoke: bootstrap + bash + echo and narrow large-font keys (API 30).
 set -euo pipefail
 
 APK="${1:?usage: ci-screenshots.sh <app-debug.apk> [full|smoke]}"
@@ -35,8 +35,14 @@ shot() {
 # --- terminal state ----------------------------------------------------------
 
 dump_screen() {
-  adb shell am broadcast -n "$RECEIVER" -a dev.ferrux.debug.DUMP_SCREEN > /dev/null
+  adb shell am broadcast -n "$RECEIVER" -a dev.ferrux.debug.DUMP_SCREEN > /dev/null || return
   adb exec-out run-as "$PKG" cat files/debug-screen.txt
+}
+
+# A negative assertion must not pass on a failed read or a prior dump.
+fresh_screen() {
+  adb shell run-as "$PKG" rm -f files/debug-screen.txt || return
+  dump_screen
 }
 
 # expect_screen <ERE> <what> [seconds]: waits (default 30 s) for the
@@ -404,6 +410,49 @@ hide_ime() {
   fail "could not hide the soft keyboard ($rows < $ROWS_FULL rows)"
 }
 
+# Uses the IME's own state, independent of font and display changes.
+hide_keyboard() {
+  if ime_shown; then adb shell input keyevent KEYCODE_BACK; fi
+  wait_for "soft keyboard hidden" not ime_shown
+}
+
+fixture_settings() {
+  adb shell am broadcast -n "$RECEIVER" -a dev.ferrux.debug.SET_UI_FIXTURE "$@" > /dev/null
+}
+
+# Double-tap one set of coordinates without a UI dump between the two taps.
+lock_ctrl() {
+  local tag='resource-id="key-CTRL"' n b x y l t r bottom
+  expect_node "$tag" 'checked="false"'
+  n="$(wait_node "$tag")"
+  b="$(grep -oE 'bounds="[^"]+"' <<< "$n" | grep -oE '[0-9]+' | xargs)"
+  read -r l t r bottom <<< "$b"
+  x=$(((l + r) / 2))
+  y=$(((t + bottom) / 2))
+  adb shell "input tap $x $y; input tap $x $y"
+  expect_node "$tag" 'checked="true"' 'locked'
+}
+
+# Pair the disputed widths and the midpoint on both Android font-scaling implementations.
+large_font_keys() {
+  local theme="$1" width="$2" layout="$3"
+  local prefix="audit-keys-$theme-$width-$layout"
+  adb shell wm size "${width}x720"
+  fixture_settings --es theme "$theme" --es keys "$layout"
+  expect_ui settings "^theme:$theme,.*extraKeys:$layout," "theme and key layout applied"
+  wait_node 'resource-id="key-CTRL"' > /dev/null
+  if [ "$layout" = TWO_ROWS ]; then
+    wait_node 'resource-id="key-HOME"' > /dev/null
+    expect_touch_target 'resource-id="key-PGUP"' "Page Up at 1.5 font scale, ${width}dp"
+  else
+    expect_touch_target 'resource-id="key-CTRL"' "Control at 1.5 font scale, ${width}dp"
+  fi
+  lock_ctrl
+  shot "$prefix"
+  tap_node 'resource-id="key-CTRL"'
+  expect_node 'resource-id="key-CTRL"' 'checked="false"'
+}
+
 # --- input -------------------------------------------------------------------
 
 # wait_ime_settled: if the soft keyboard is coming up, waits (up to 5 s) until the
@@ -670,7 +719,19 @@ shot 02-echo
 check_crash
 
 if [ "$MODE" = smoke ]; then
-  log "smoke test passed"
+  adb shell wm density 160
+  adb shell settings put system font_scale 1.5
+  for theme in nord solarized-light; do
+    for width in 320 340 360; do
+      large_font_keys "$theme" "$width" TWO_ROWS
+      large_font_keys "$theme" "$width" ONE_ROW
+    done
+  done
+  adb shell settings put system font_scale 1.0
+  adb shell wm size reset
+  adb shell wm density reset
+  check_crash
+  log "smoke and narrow-key checks passed"
   exit 0
 fi
 
@@ -1063,8 +1124,10 @@ type_line 'echo%sBEFORE-EXIT'
 expect_screen '^BEFORE-EXIT$' "marker line"
 failed="$(header_field current)"
 type_line 'exit%s3'
-expect_screen '^\[Process completed \(exit code 3\)\]$' "exit notice in the grid"
-expect_screen '^Press Enter to restart, or swipe to close\.$' "the notice's second line is a row of its own (no word split across rows)"
+expect_screen '^Process completed$' "exit notice in the grid"
+expect_screen '^Exit code 3$' "the exit reason"
+expect_screen '^Press Enter to restart$' "the restart instruction is a whole line"
+expect_screen '^Swipe to close$' "the close instruction is a whole line"
 expect_screen "^sessions=1 current=$failed .* exits=3 " "the failed session stays open, marked exited"
 expect_screen '^BEFORE-EXIT$' "its output is still readable"
 hide_ime
@@ -1088,7 +1151,7 @@ tap_node 'text="New session"'
 expect_screen '^sessions=2 ' "second session"
 expect_screen '^~ \$' "second session prompt"
 type_line 'exit%s1'
-expect_screen '^\[Process completed \(exit code 1\)\]$' "exit notice"
+expect_screen '^Exit code 1$' "exit notice"
 hide_ime
 swipe_node 'content-desc="Terminal"' 80 15
 expect_screen '^sessions=1 .* exits=- ' "the swipe closed the exited session"
@@ -1253,9 +1316,16 @@ for attempt in 1 2; do
   adb shell input keycombination KEYCODE_CTRL_LEFT KEYCODE_A
   adb shell input keyevent KEYCODE_DEL
 done
-node 'class="android.widget.EditText"' | grep 'text="build"' > /dev/null || fail "could not type the new name"
+expect_node 'class="android.widget.EditText"' 'text="build"'
+view_before_rename_recreation="$(header_field view)"
+adb shell settings put system font_scale 1.05
+expect_field view "v != 0 && v != $view_before_rename_recreation" "the Activity was recreated"
+expect_node 'class="android.widget.EditText"' 'text="build"' 'focused="true"'
+shot 27b-rename-recreated
 tap_text 'Rename'
 expect_titles "$rest|build" "the session is renamed in place"
+adb shell settings put system font_scale 1.0
+wait_node 'content-desc="Options for build"' > /dev/null
 tap_node 'content-desc="Options for build"'
 tap_text 'Move up'
 expected="${rest%"$prev"}build|$prev"
@@ -1276,19 +1346,6 @@ hide_ime
 
 # --- Settings ----------------------------------------------------------------
 
-# hide_keyboard: like hide_ime, but by the IME's own state, since the font-size and
-# extra-keys steps change the full row count that hide_ime compares against.
-hide_keyboard() {
-  local i
-  ime_shown || return 0
-  adb shell input keyevent KEYCODE_BACK # consumed by the IME while it is shown
-  for i in $(seq 1 20); do
-    ime_shown || return 0
-    sleep 0.5
-  done
-  fail "could not hide the soft keyboard"
-}
-
 # open_settings: drawer → Settings (the ☰ extra key, or an edge swipe when the
 # extra keys are hidden), then waits for the theme picker.
 open_settings() {
@@ -1307,14 +1364,14 @@ open_settings() {
     fi
   fi
   tap_node 'text="Settings"'
-  wait_node 'Ferrux Night theme' > /dev/null
+  wait_node 'content-desc="Back"' > /dev/null
 }
 
 close_settings() {
   adb shell input keyevent KEYCODE_BACK
   local i
   for i in $(seq 1 20); do
-    [ -z "$(node 'Ferrux Night theme')" ] && return 0
+    [ -z "$(node 'content-desc="Back"')" ] && return 0
     sleep 0.5
   done
   fail "Settings did not close"
@@ -1348,11 +1405,7 @@ open_settings
 expect_ui settings '^theme:ferrux-night,' "default theme"
 sleep 1
 shot 25-settings
-# Settings covers the terminal: a hardware keyboard must not type into the shell behind it.
-adb shell input text settingsleak
-sleep 1
-dump_screen | grep settingsleak > /dev/null && fail "typing in Settings reached the shell behind it"
-log "ok: keys typed in Settings do not reach the terminal"
+# The themed regression matrix below covers clipboard modality and focus restoration.
 # The list scrolls behind the navigation bar instead of being cut off flat above it.
 for i in $(seq 1 8); do adb shell input swipe 540 1700 540 600 250; done
 sleep 1
@@ -1521,24 +1574,10 @@ expect_ui defaultBg '^#2E3440$' "the new session uses Nord"
 expect_ui cursorDrawn '^bar$' "and the bar cursor"
 shot 34-restart-nord
 
-log "38: a large system font scale"
-adb shell settings put system font_scale 1.5
-sleep 3
-wait_node 'resource-id="key-PGUP"' > /dev/null
-expect_screen '^~ \$' "the shell is still there after the Activity restarted"
-hide_keyboard
-expect_touch_target 'resource-id="key-PGUP"' "an extra key at font scale 1.5"
-shot 35-large-font-keys
-open_settings
-sleep 1
-shot 36-large-font-settings
-settings_tap 'Programs copying to the clipboard'
-sleep 1
-shot 37-large-font-settings-lower
-close_settings
-adb shell settings put system font_scale 1.0
-sleep 3
-wait_node 'resource-id="key-PGUP"' > /dev/null
+# Review matrix: reset to a known starting state on each pass.
+# shellcheck source=scripts/ci-ui-audit.sh
+source "$HERE/ci-ui-audit.sh"
+run_ui_audit "${3:-api-apks}"
 
 check_crash
 log "all checks passed"

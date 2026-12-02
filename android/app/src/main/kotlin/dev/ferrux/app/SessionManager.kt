@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import dev.ferrux.terminal.SessionEvent
+import dev.ferrux.terminal.SnapshotLayout
 import dev.ferrux.terminal.TerminalNative
 import java.io.File
 import java.io.IOException
@@ -256,7 +257,14 @@ class SessionManager(private val context: Context) {
             kill(id)
             return
         }
-        TerminalNative.feedLocal(id, ExitNotice.text(code))
+        // A background session can have a different grid size than the visible view.
+        // Read its own columns once on exit, not on the rendering path.
+        val needed = -TerminalNative.snapshot(id, IntArray(0))
+        if (needed < SnapshotLayout.HEADER_SIZE) return
+        val grid = IntArray(needed)
+        val written = TerminalNative.snapshot(id, grid)
+        val columns = if (written >= SnapshotLayout.HEADER_SIZE) grid[SnapshotLayout.H_COLS] else 24
+        TerminalNative.feedLocal(id, ExitNotice.text(code, columns))
     }
 
     private inline fun updateSession(id: Long, crossinline change: (SessionInfo) -> SessionInfo) {

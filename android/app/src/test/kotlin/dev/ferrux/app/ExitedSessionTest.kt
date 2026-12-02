@@ -9,16 +9,24 @@ import org.junit.Test
 class ExitedSessionTest {
     @Test
     fun noticeNamesTheExitCodeOrSignal() {
-        assertEquals("exit code 3", ExitNotice.status(3))
-        assertEquals("exit code 128", ExitNotice.status(128))
-        assertEquals("signal 9", ExitNotice.status(137))
-        val text = ExitNotice.text(3)
-        assertTrue(text.startsWith("\u001b[0m\r\n"))
-        // Two short lines, so a phone-wide grid never breaks a word in half.
-        val lines = text.removePrefix("\u001b[0m\r\n\u001b[2m").removeSuffix("\u001b[0m\u001b[?25l").split("\r\n")
-        assertEquals(listOf("[Process completed (exit code 3)]", "Press Enter to restart, or swipe to close."), lines)
-        assertTrue("fits 45 columns", lines.all { it.length <= 45 })
-        assertTrue("hides the cursor", text.endsWith("\u001b[?25l"))
+        assertEquals("Exit code 0", ExitNotice.status(0))
+        assertEquals("Exit code 3", ExitNotice.status(3))
+        assertEquals("Exit code 128", ExitNotice.status(128))
+        assertEquals("Signal 9", ExitNotice.status(137))
+    }
+
+    @Test
+    fun noticeFitsNarrowAndHighZoomGridsWithoutSplittingWords() {
+        val expected = "Process completed Signal 9 Press Enter to restart Swipe to close"
+        for (columns in listOf(40, 24, 13, 10)) {
+            val text = ExitNotice.text(137, columns)
+            assertTrue(text.startsWith("\u001b[0m\r\n\u001b[2m"))
+            assertTrue(text.endsWith("\u001b[0m\u001b[?25l"))
+            val lines = text.removePrefix("\u001b[0m\r\n\u001b[2m")
+                .removeSuffix("\u001b[0m\u001b[?25l").split("\r\n")
+            assertEquals(expected, lines.joinToString(" "))
+            assertTrue("fits $columns columns: $lines", lines.all { it.length <= columns })
+        }
     }
 
     @Test

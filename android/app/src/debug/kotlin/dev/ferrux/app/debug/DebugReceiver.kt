@@ -7,16 +7,24 @@ import android.content.Context
 import android.content.Intent
 import android.util.Base64
 import android.util.Log
-import dev.ferrux.app.FerruxSettings
+import android.view.WindowInsets
 import dev.ferrux.app.BootstrapState
+import dev.ferrux.app.ClipboardPolicy
+import dev.ferrux.app.ExtraKeysPreset
+import dev.ferrux.app.FerruxAppNative
 import dev.ferrux.app.FerruxApplication
+import dev.ferrux.app.FerruxSettings
 import dev.ferrux.app.SessionManager
 import dev.ferrux.app.ui.ActiveTerminal
-import dev.ferrux.app.FerruxAppNative
-import dev.ferrux.terminal.TerminalNative
 import dev.ferrux.terminal.SnapshotLayout
+import dev.ferrux.terminal.TerminalNative
 import java.io.File
 import java.util.Locale
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 
 /**
  * Debug-build test hook: dumps the session state and the visible terminal
@@ -63,6 +71,28 @@ class DebugReceiver : BroadcastReceiver() {
         }
         if (intent.action == ACTION_OPEN_DRAWER) {
             ActiveTerminal.openDrawer?.invoke()
+            return
+        }
+        if (intent.action == ACTION_SET_UI_FIXTURE) {
+            val settings = FerruxSettings.get(context)
+            val writes = buildList<Job> {
+                intent.getStringExtra("theme")?.let { add(settings.setTheme(it)) }
+                intent.getStringExtra("keys")?.let { add(settings.setExtraKeys(ExtraKeysPreset.valueOf(it))) }
+                intent.getStringExtra("clipboard")?.let { add(settings.setClipboardWrites(ClipboardPolicy.valueOf(it))) }
+                if (intent.hasExtra("font")) add(settings.setFontSize(intent.getFloatExtra("font", 13f)))
+                if (intent.hasExtra("closeClean")) {
+                    add(settings.setCloseOnCleanExit(intent.getBooleanExtra("closeClean", true)))
+                }
+            }
+            val pending = goAsync()
+            CoroutineScope(Dispatchers.Default).launch {
+                try {
+                    // The screenshot check may cold-start the Activity immediately.
+                    writes.joinAll()
+                } finally {
+                    pending.finish()
+                }
+            }
             return
         }
         val manager = SessionManager.active
@@ -115,7 +145,14 @@ class DebugReceiver : BroadcastReceiver() {
 
         // Runs on the main thread, so the view can be read directly.
         val ui = buildString {
-            ActiveTerminal.view?.get()?.debugState()?.forEach { (k, v) -> append(k).append('=').append(v).append('\n') }
+            ActiveTerminal.view?.get()?.let { view ->
+                view.debugState().forEach { (k, v) -> append(k).append('=').append(v).append('\n') }
+                appendLine("terminalFocused=${view.hasFocus()}")
+                appendLine("imeBottom=${view.rootWindowInsets?.getInsets(WindowInsets.Type.ime())?.bottom ?: 0}")
+                view.windowInsetsController?.let {
+                    appendLine("barAppearance=${it.systemBarsAppearance}")
+                }
+            }
             val clip = runCatching {
                 context.getSystemService(ClipboardManager::class.java)?.primaryClip
                     ?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
@@ -144,5 +181,6 @@ class DebugReceiver : BroadcastReceiver() {
         const val ACTION_TYPE = "dev.ferrux.debug.TYPE"
         const val ACTION_KEEP_SCREEN_ON = "dev.ferrux.debug.KEEP_SCREEN_ON"
         const val ACTION_OPEN_DRAWER = "dev.ferrux.debug.OPEN_DRAWER"
+        const val ACTION_SET_UI_FIXTURE = "dev.ferrux.debug.SET_UI_FIXTURE"
     }
 }
