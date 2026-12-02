@@ -291,6 +291,27 @@ tap_text() {
   fail "no UI node with text '$1' (see ui-missing.xml)"
 }
 
+# node_edge <fixed-string> <n>: the <n>th number (1 left, 2 top, 3 right, 4 bottom) of the
+# bounds of the first node matching it, in pixels.
+node_edge() {
+  node "$1" | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | grep -oE '[0-9]+' | sed -n "${2}p"
+}
+
+# px_of_dp <dp>: device pixels in <dp> density-independent pixels.
+px_of_dp() { echo $(($1 * $(adb shell wm density | grep -oE '[0-9]+' | tail -n1) / 160)); }
+
+# expect_touch_target <fixed-string> <what>: the node is at least 48dp tall (the platform's
+# minimum touch target; one pixel of rounding allowed).
+expect_touch_target() {
+  local top bottom min
+  top="$(node_edge "$1" 2)"
+  bottom="$(node_edge "$1" 4)"
+  min=$(($(px_of_dp 48) - 1))
+  [ -n "$top" ] && [ -n "$bottom" ] || fail "$2: no node matching $1"
+  [ $((bottom - top)) -ge "$min" ] || fail "$2: $((bottom - top)) px tall, below 48dp ($min px)"
+  log "ok: $2 is $((bottom - top)) px tall (48dp = $((min + 1)) px)"
+}
+
 # swipe_node <fixed-string> <from-x%> <to-x%>: a horizontal swipe across a node's
 # vertical middle, between two fractions of its width.
 swipe_node() {
@@ -1042,7 +1063,8 @@ type_line 'echo%sBEFORE-EXIT'
 expect_screen '^BEFORE-EXIT$' "marker line"
 failed="$(header_field current)"
 type_line 'exit%s3'
-expect_screen '^\[Process completed \(exit code 3\)' "exit notice in the grid"
+expect_screen '^\[Process completed \(exit code 3\)\]$' "exit notice in the grid"
+expect_screen '^Press Enter to restart, or swipe to close\.$' "the notice's second line is a row of its own (no word split across rows)"
 expect_screen "^sessions=1 current=$failed .* exits=3 " "the failed session stays open, marked exited"
 expect_screen '^BEFORE-EXIT$' "its output is still readable"
 hide_ime
@@ -1066,7 +1088,7 @@ tap_node 'text="New session"'
 expect_screen '^sessions=2 ' "second session"
 expect_screen '^~ \$' "second session prompt"
 type_line 'exit%s1'
-expect_screen '^\[Process completed \(exit code 1\)' "exit notice"
+expect_screen '^\[Process completed \(exit code 1\)\]$' "exit notice"
 hide_ime
 swipe_node 'content-desc="Terminal"' 80 15
 expect_screen '^sessions=1 .* exits=- ' "the swipe closed the exited session"
@@ -1220,6 +1242,8 @@ tap_node 'content-desc="Sessions"'
 tap_node "content-desc=\"Options for $last\""
 tap_text 'Rename'
 wait_node 'class="android.widget.EditText"' > /dev/null
+sleep 1
+shot 27a-rename-dialog
 # The field starts with the old name selected, so typing replaces it.
 for attempt in 1 2; do
   adb shell input text build
@@ -1299,12 +1323,18 @@ close_settings() {
 # settings_tap <fixed string>: scrolls the settings list until a node matching
 # it is on screen, then taps it.
 settings_tap() {
-  local i n
+  local i n bottom limit
+  # The list scrolls behind the navigation bar, so a node there is "visible" but a tap on
+  # it would hit the bar: only tap nodes that end above it.
+  limit=$(($(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -n1 | cut -dx -f2) - $(px_of_dp 72)))
   for i in $(seq 1 8); do
     n="$(node "$1")"
     if [ -n "$n" ]; then
-      tap_bounds "$n"
-      return 0
+      bottom="$(printf '%s' "$n" | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | grep -oE '[0-9]+' | sed -n 4p)"
+      if [ "${bottom:-0}" -le "$limit" ]; then
+        tap_bounds "$n"
+        return 0
+      fi
     fi
     adb shell input swipe 540 1700 540 1000 400
     sleep 0.5
@@ -1318,6 +1348,22 @@ open_settings
 expect_ui settings '^theme:ferrux-night,' "default theme"
 sleep 1
 shot 25-settings
+# Settings covers the terminal: a hardware keyboard must not type into the shell behind it.
+adb shell input text settingsleak
+sleep 1
+dump_screen | grep settingsleak > /dev/null && fail "typing in Settings reached the shell behind it"
+log "ok: keys typed in Settings do not reach the terminal"
+# The list scrolls behind the navigation bar instead of being cut off flat above it.
+for i in $(seq 1 8); do adb shell input swipe 540 1700 540 600 250; done
+sleep 1
+shot 25b-settings-end
+screen_h="$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -n1 | cut -dx -f2)"
+list_bottom="$(node_edge 'scrollable="true"' 4)"
+[ -n "$list_bottom" ] && [ "$list_bottom" -ge $((screen_h - 4)) ] ||
+  fail "the Settings list ends at y=${list_bottom:-?}, above the bottom of the screen ($screen_h)"
+log "ok: the Settings list reaches the bottom of the screen (y=$list_bottom of $screen_h)"
+close_settings
+open_settings
 
 log "29: each colour theme recolours the terminal"
 for theme in "gruvbox-dark:Gruvbox Dark:#282828" "nord:Nord:#2E3440" "dracula:Dracula:#282A36" \
@@ -1403,6 +1449,7 @@ expect_ui settings ',extraKeys:TWO_ROWS,' "Two rows saved"
 close_settings
 wait_node 'resource-id="key-PGUP"' > /dev/null
 expect_screen "rows=$ROWS_FULL " "full grid again"
+expect_touch_target 'resource-id="key-PGUP"' "an extra key"
 
 log "34: keep screen on"
 screen_kept_on && fail "FLAG_KEEP_SCREEN_ON set before enabling it"
@@ -1473,6 +1520,25 @@ expect_ui settings '^theme:nord,fontSize:13.0,cursor:BAR,blink:true,extraKeys:TW
 expect_ui defaultBg '^#2E3440$' "the new session uses Nord"
 expect_ui cursorDrawn '^bar$' "and the bar cursor"
 shot 34-restart-nord
+
+log "38: a large system font scale"
+adb shell settings put system font_scale 1.5
+sleep 3
+wait_node 'resource-id="key-PGUP"' > /dev/null
+expect_screen '^~ \$' "the shell is still there after the Activity restarted"
+hide_keyboard
+expect_touch_target 'resource-id="key-PGUP"' "an extra key at font scale 1.5"
+shot 35-large-font-keys
+open_settings
+sleep 1
+shot 36-large-font-settings
+settings_tap 'Programs copying to the clipboard'
+sleep 1
+shot 37-large-font-settings-lower
+close_settings
+adb shell settings put system font_scale 1.0
+sleep 3
+wait_node 'resource-id="key-PGUP"' > /dev/null
 
 check_crash
 log "all checks passed"

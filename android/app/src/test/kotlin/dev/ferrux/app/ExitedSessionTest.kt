@@ -14,7 +14,10 @@ class ExitedSessionTest {
         assertEquals("signal 9", ExitNotice.status(137))
         val text = ExitNotice.text(3)
         assertTrue(text.startsWith("\u001b[0m\r\n"))
-        assertTrue(text.contains("[Process completed (exit code 3) — press Enter to restart, or swipe to close]"))
+        // Two short lines, so a phone-wide grid never breaks a word in half.
+        val lines = text.removePrefix("\u001b[0m\r\n\u001b[2m").removeSuffix("\u001b[0m\u001b[?25l").split("\r\n")
+        assertEquals(listOf("[Process completed (exit code 3)]", "Press Enter to restart, or swipe to close."), lines)
+        assertTrue("fits 45 columns", lines.all { it.length <= 45 })
         assertTrue("hides the cursor", text.endsWith("\u001b[?25l"))
     }
 

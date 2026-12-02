@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsToggleable
@@ -14,8 +15,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.dp
 import dev.ferrux.terminal.TerminalKeys
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -90,6 +93,17 @@ class ExtraKeysAccessibilityTest {
         compose.onNodeWithTag("key-Up").performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(listOf(TerminalKeys.ESCAPE, TerminalKeys.UP), keys)
         assertEquals(listOf("/"), texts)
+    }
+
+    @Test
+    fun everyKeyIsAtLeast48dpTall() {
+        show()
+        // The cell, not the inset pill inside it, is the touch target and the accessibility
+        // node: the platform's minimum is 48dp.
+        for (key in ExtraKeysLayout.Default.rows.flatten()) {
+            compose.onNodeWithTag("key-${key.name}").assertHeightIsAtLeast(48.dp)
+        }
+        assertTrue(KEY_HEIGHT >= 48.dp)
     }
 
     @Test
