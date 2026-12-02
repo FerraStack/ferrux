@@ -1,24 +1,24 @@
 # keep-view: what the old branch intended, and where main stands
 
-Source: the 10 commits that `feat/keep-view` carries on top of its merge base
-(33 commits behind `main` at 69d3a04). The branch's goal: keep the terminal view across
-`onStop` and persist the font size. Line numbers are on `main` at 69d3a04, before this
-change; the new parts are named by symbol.
+This maps the 10 commits on `feat/keep-view` at `12e61d1` against `main` at
+`69d3a04e55ac66921722d879557675ce26a984ea` (33 commits of drift). The branch's goal
+was to keep the terminal view across `onStop` and persist the font size. All line
+numbers below refer to that pinned main revision.
 
 | # | Commit | Behaviour | On main |
 |---|--------|-----------|---------|
-| 1 | 9d5f230 | Selection, copy, OSC 8 hyperlinks in the snapshot | present: `crates/ferrux-term/src/snapshot.rs:176-191`, `TerminalView.kt:563-571`, `TerminalView.kt:1084` (copy) |
+| 1 | 9d5f230 | Selection, copy, OSC 8 hyperlinks in the snapshot | present: `scripts/ci-screenshots.sh:773-852` (selection, handles, Copy/Paste and links), `TerminalView.kt:1074-1082` and `:1148-1153` (clipboard and copy shortcut), `crates/ferrux-term/src/lib.rs:688-704` (OSC 8 snapshot spans), `TerminalView.kt:478-483` and `:555-563` (decode and lookup) |
 | 2 | 3786e8d | `ActionMode.hide` takes a `Long` | present: `TerminalSelection.kt:150,313,319` |
-| 3 | 7b4965f | Floating toolbar stays off the selection handles | present: `TerminalSelection.kt:222` (`onGetContentRect`) |
-| 4 | 1ae7f7e | A handle or long-press drag ends where the finger lifts | present: `TerminalSelection.kt:484-491` (handle), `TerminalView.kt:820-822` (long-press drag) |
-| 5 | 2db7271 | Select all stops at the last line with content; `expect_ui` matches empty values | present: `crates/ferrux-term/src/tests.rs:489`, `scripts/ci-screenshots.sh:94-108` |
-| 6 | 9826998 | Scrolling: fling, scrollbar, alternate scroll, mouse reporting | present: `TerminalView.kt:207-208,273-278,349,851`, `crates/ferrux-term/src/lib.rs:416,564`; CI steps 12-14 |
-| 7 | 1964706, 2a92364, e1c5a0f | CI typing and prompt handling (first character alone; keyboard through a debug hook; wait for the prompt after `clear`) | present, superseded: `show_ime`, `type_text`, `run_line` in `scripts/ci-screenshots.sh`; the first-character workaround was not carried because debug-hook typing replaced it |
-| 8 | 12e61d1 | MainActivity stays bound from `onStart` to `onDestroy` | present: `MainActivity.kt:110-124` |
-| 9 | 12e61d1 | Font size persisted (DataStore), applied before the first layout, saved after zoom | present: `FerruxSettings.kt:72-75,127,141-144,203-209`, `FerruxScreen.kt:185,332-333`, `TerminalView.kt:132,146-150`; unit tests `FerruxSettingsTest.kt:43-54`, run by `ci.yml:106` |
-| 10 | 12e61d1 | Ctrl+Alt+= / Ctrl+Alt+- zoom; CI: same view and zoom after HOME, saved zoom after force-stop | present: `TerminalView.kt:1164-1168,1260`; CI steps 18 and 19 (force-stop starts a fresh session and restores the saved zoom, as intended) |
-| 11 | 12e61d1 | A pinch must not end as a tap: `tapCounter.reset()` in `onScaleEnd` | **missing on main**, now added in `TerminalView.onScaleEnd`. `onScroll` resets the counter, but a pinch does not scroll; Android cancels its own tap on the second pointer, yet Ferrux's counter kept the series, so tap, quick pinch, tap at the same spot counted as a double tap and selected a word |
-| 12 | 12e61d1 | CI coverage that the terminal content survives leaving the app | **partially present**, now completed: step 18 checked view, session, zoom and keyboard but not the content, and the branch checked a single marker after HOME. New step 18a seeds 300 numbered lines and, after HOME + relaunch and after portrait-landscape-portrait, asserts the same view and current session, the last line on the live screen, and an unbroken run of older lines when scrolled back |
+| 3 | 7b4965f | Floating toolbar stays off the selection handles | present: `TerminalSelection.kt:222-224` and `:228-237` extend the content rect past the handles |
+| 4 | 1ae7f7e | A handle or long-press drag ends where the finger lifts | present: `TerminalSelection.kt:484-491` (handle), `TerminalView.kt:810-817` (long-press drag) |
+| 5 | 2db7271 | Select all stops at the last line with content or the cursor; `expect_ui` matches empty values | present: `crates/ferrux-term/src/lib.rs:511-524`, `crates/ferrux-term/src/tests.rs:489-499`, `scripts/ci-screenshots.sh:94-99` |
+| 6 | 9826998 | Scrolling: drag, fling, scrollbar, jump to live, alternate scroll and mouse reporting | present: `TerminalView.kt:257-276` and `:320-352` (drag/fling), `:501-531` (indicators), `:843-852` (mouse clicks), `crates/ferrux-term/src/lib.rs:400-435` (history/arrows/wheel routing), `scripts/ci-screenshots.sh:854-902` (steps 12–14) |
+| 7 | 1964706, 2a92364, e1c5a0f | CI typing and prompt handling | present: the separate first-character workaround was superseded by debug input in `scripts/ci-screenshots.sh:484-491`. The IME debug hook remains at `:405-412` and `DebugReceiver.kt:53-56`. The clear/prompt wait is at `scripts/ci-screenshots.sh:532-539` and is used before seeding scrollback at `:854-856` |
+| 8 | 12e61d1 | MainActivity stays bound from `onStart` until `onDestroy`, retaining the view and restoring the keyboard on return | present: `MainActivity.kt:110-124` (binding), `FerruxScreen.kt:197-207` (keyboard), `android/app/src/main/AndroidManifest.xml:32-36` (rotation handled without Activity recreation) |
+| 9 | 12e61d1 | Font size persisted in sp, set before the first layout and saved after zoom | present: `MainActivity.kt:65-70` (loads settings), `FerruxSettings.kt:112-117,126-127,140-144,209` (DataStore), `FerruxScreen.kt:182-186,325-333` (apply and save), `TerminalView.kt:132-150,284-298` (sp and zoom callbacks). `FerruxSettingsTest.kt:42-55` runs via `.github/workflows/ci.yml:103-106` |
+| 10 | 12e61d1 | Ctrl+Alt+= / Ctrl+Alt+- zoom. CI checks the same view and zoom after HOME and saved zoom after force-stop | present: `TerminalView.kt:1155-1165,1251-1252`, `scripts/ci-screenshots.sh:987-1018` (HOME) and `:1020-1034` (fresh process and session with saved zoom) |
+| 11 | 12e61d1 | A pinch ends the tap series | **missing**: `TerminalView.kt:295-298` does not reset the tap counter. The reset on scroll at `:257-263` does not cover a pinch, so two taps around a quick pinch could count as a double tap and select a word |
+| 12 | 12e61d1 | CI verifies that terminal output survives leaving the app | **partially present**: `scripts/ci-screenshots.sh:1004-1018` checks view, session, zoom and keyboard but not terminal output. The branch checked one live marker after HOME |
 
 Rows 8-12 all come from commit 12e61d1; rows 11 and 12 are the only gaps.
 
@@ -29,8 +29,10 @@ Rows 8-12 all come from commit 12e61d1; rows 11 and 12 are the only gaps.
 - `TerminalViewPinchTest` (Robolectric, real `MotionEvent`s with fixed timestamps): two quick
   taps count 1, 2; tap, quick pinch, tap at the same spot counts 1. The test also checks that
   the pinch was recognised as a scale (the font size changes), so it cannot pass vacuously.
-- `scripts/ci-screenshots.sh` step 18a and `scripts/ci-keepview.sh` (the seed), described above.
-  The existing force-stop font-size check (step 19) is unchanged.
+- `scripts/ci-screenshots.sh` step 18a verifies the same view, session and zoom and compares all
+  300 numbered rows and the live marker with `scripts/ci-keepview.sh` before HOME,
+  after stopping and restarting the Activity, in landscape, and back in portrait.
+  The existing fresh-process font-size check (step 19) is unchanged.
 
 ## Not changed
 
