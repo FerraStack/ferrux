@@ -201,8 +201,7 @@ class FerruxService : LifecycleService() {
         wakeLockHeld: Boolean,
         holds: ApiRegistry.Holds = ApiRegistry.Holds(0, 0),
     ): Notification {
-        var summary = sessionSummary(resources, list, wakeLockHeld)
-        if (holds.any) summary = getString(R.string.notification_text_api, summary, holds.processes)
+        val summary = notificationText(resources, list, wakeLockHeld, holds)
         val open = PendingIntent.getActivity(
             this, 0,
             Intent(this, MainActivity::class.java)
@@ -223,6 +222,9 @@ class FerruxService : LifecycleService() {
             .setColor(getColor(R.color.ferrux_accent))
             .setContentTitle(getString(R.string.app_name))
             .setContentText(summary)
+            // The text can be long (exited sessions, wake lock, other apps): show all of it
+            // when the notification is expanded instead of cutting it off.
+            .setStyle(Notification.BigTextStyle().bigText(summary))
             .setContentIntent(open)
             .setCategory(Notification.CATEGORY_SERVICE)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
@@ -263,6 +265,22 @@ class FerruxService : LifecycleService() {
         private const val WAKE_LOCK_TAG = "ferrux:sessions"
 
         fun bindIntent(context: Context) = Intent(context, FerruxService::class.java)
+
+        /** [sessionSummary], plus what other apps run in Ferrux (docs/API.md §6.7). */
+        internal fun notificationText(
+            res: Resources,
+            list: List<SessionInfo>,
+            wakeLockHeld: Boolean,
+            holds: ApiRegistry.Holds,
+        ): String {
+            val summary = sessionSummary(res, list, wakeLockHeld)
+            return when {
+                holds.processes > 0 ->
+                    res.getQuantityString(R.plurals.notification_text_api_processes, holds.processes, summary, holds.processes)
+                holds.keepAlives > 0 -> res.getString(R.string.notification_text_api_keep_alive, summary)
+                else -> summary
+            }
+        }
 
         /** "1 session", "3 sessions · 1 exited", "2 sessions · wake lock held". */
         fun sessionSummary(res: Resources, list: List<SessionInfo>, wakeLockHeld: Boolean = false): String {

@@ -11,6 +11,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -92,11 +99,18 @@ fun SettingsScreen(settings: FerruxSettings, onBack: () -> Unit, modifier: Modif
     val chrome = LocalChrome.current
     val current = TerminalTheme.byId(themeId)
 
+    // Bottom insets go into the list's padding instead, so it scrolls behind a transparent
+    // navigation bar rather than being cut off flat above it.
+    val bottomInset = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+
     Column(
         modifier
             .fillMaxSize()
             .background(chrome.background)
-            .windowInsetsPadding(WindowInsets.safeDrawing),
+            // Settings covers the terminal: touches that land on nothing must not reach it.
+            .pointerInput(Unit) { detectTapGestures { } }
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(
             Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp),
@@ -114,8 +128,9 @@ fun SettingsScreen(settings: FerruxSettings, onBack: () -> Unit, modifier: Modif
             )
         }
         LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
+            // Cards stay phone-sized on tablets and in landscape.
+            Modifier.widthIn(max = SettingsMaxWidth).fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp + bottomInset),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item { SectionHeader(stringResource(R.string.settings_appearance)) }
@@ -409,7 +424,8 @@ private fun ThemeCard(theme: TerminalTheme, selected: Boolean, onClick: () -> Un
                 Text(
                     stringResource(if (theme.dark) R.string.settings_theme_dark else R.string.settings_theme_light),
                     style = MaterialTheme.typography.labelSmall,
-                    color = chrome.muted,
+                    // Muted text is not readable on the accent tint of the selected card.
+                    color = if (selected) chrome.foreground else chrome.muted,
                 )
             }
             if (selected) {
@@ -467,6 +483,8 @@ private fun TerminalPreview(theme: TerminalTheme, modifier: Modifier = Modifier)
 private fun FontSize(sizeSp: Float, theme: TerminalTheme, onChange: (Float) -> Unit) {
     val chrome = LocalChrome.current
     val rounded = sizeSp.roundToInt()
+    val sliderName = stringResource(R.string.settings_font_size)
+    val sliderValue = stringResource(R.string.settings_font_size_value, rounded)
     val min = FerruxSettings.MIN_FONT_SIZE_SP
     val max = FerruxSettings.MAX_FONT_SIZE_SP
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -496,7 +514,14 @@ private fun FontSize(sizeSp: Float, theme: TerminalTheme, onChange: (Float) -> U
                 activeTickColor = chrome.onAccent.copy(alpha = 0.4f),
                 inactiveTickColor = chrome.muted.copy(alpha = 0.5f),
             ),
-            modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+            // Without a name a screen reader announces just "slider".
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 4.dp)
+                .semantics {
+                    contentDescription = sliderName
+                    stateDescription = sliderValue
+                },
         )
         StepButton("A", 18.sp, stringResource(R.string.settings_font_larger), enabled = rounded < max) {
             onChange((rounded + 1f).coerceAtMost(max))
@@ -633,3 +658,6 @@ private fun VersionFooter() {
 }
 
 private val GroupShape = RoundedCornerShape(18.dp)
+
+/** Widest the settings cards get. */
+private val SettingsMaxWidth = 640.dp

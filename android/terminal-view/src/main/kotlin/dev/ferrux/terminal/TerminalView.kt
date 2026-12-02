@@ -69,6 +69,15 @@ class TerminalView @JvmOverloads constructor(
     /** Selection handles and the Copy/Paste action mode. */
     internal val selection = TerminalSelection(this)
 
+    /** The jump button's touch target: at least the platform minimum, around the round button. */
+    private fun jumpHitRect(): RectF {
+        val half = max(jumpRect.width(), MIN_TARGET_DP * resources.displayMetrics.density) / 2
+        return RectF(
+            jumpRect.centerX() - half, jumpRect.centerY() - half,
+            jumpRect.centerX() + half, jumpRect.centerY() + half,
+        )
+    }
+
     /** The terminal being shown. Setting it resizes the backend to this view's grid. */
     var backend: TerminalBackend? = null
         set(value) {
@@ -301,7 +310,7 @@ class TerminalView @JvmOverloads constructor(
     init {
         isFocusable = true
         isFocusableInTouchMode = true
-        contentDescription = "Terminal"
+        contentDescription = context.getString(R.string.ferrux_terminal_description)
         updateFontMetrics()
     }
 
@@ -834,7 +843,7 @@ class TerminalView @JvmOverloads constructor(
             tapCounter.reset()
             return
         }
-        if (!jumpRect.isEmpty && jumpRect.contains(e.x, e.y)) {
+        if (!jumpRect.isEmpty && jumpHitRect().contains(e.x, e.y)) {
             tapCounter.reset()
             backend?.scroll(-frameDisplayOffset)
             invalidate()
@@ -1247,6 +1256,7 @@ class TerminalView @JvmOverloads constructor(
         private const val SCROLLBAR_FADE_MS = 300L
         private const val JUMP_RADIUS_DP = 20f
         private const val JUMP_MARGIN_DP = 14f
+        private const val MIN_TARGET_DP = 48f
 
         /** Font size change per Ctrl+Alt+= / Ctrl+Alt+- press. */
         private const val ZOOM_STEP = 1.1f

@@ -14,10 +14,12 @@ object ExitNotice {
 
     /**
      * Terminal text for [code]: reset attributes, start a new line, the notice in
-     * dim text, then hide the cursor, since nothing reads input any more.
+     * dim text, then hide the cursor, since nothing reads input any more. The notice is
+     * two short lines (each fits a phone-wide grid), so the terminal never has to break
+     * one in the middle of a word.
      */
     fun text(code: Int): String =
-        "$ESC[0m\r\n$ESC[2m[Process completed (${status(code)}) — press Enter to restart, or swipe to close]$ESC[0m$ESC[?25l"
+        "$ESC[0m\r\n$ESC[2m[Process completed (${status(code)})]\r\nPress Enter to restart, or swipe to close.$ESC[0m$ESC[?25l"
 }
 
 /**

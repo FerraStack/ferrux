@@ -2,6 +2,9 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <!-- Prefixed so they never clash with an embedding app's strings. -->
 <resources>
+    <string name="ferrux_terminal_description">Terminal</string>
+    <string name="ferrux_terminal_selection_start_handle">Selection start handle</string>
+    <string name="ferrux_terminal_selection_end_handle">Selection end handle</string>
     <string name="ferrux_terminal_share">Share</string>
     <string name="ferrux_terminal_open_link">Open link</string>
     <string name="ferrux_terminal_copy_link">Copy link</string>

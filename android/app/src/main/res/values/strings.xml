@@ -14,7 +14,7 @@
     <string name="rename_session_name">Name</string>
     <string name="rename_session_confirm">Rename</string>
     <string name="cancel">Cancel</string>
-    <string name="open_drawer">Open session drawer</string>
+    <string name="session_drawer">Session drawer</string>
     <string name="native_missing">libferrux.so failed to load. Build the APK without -Pferrux.skipCargo=true.\n\n%1$s</string>
     <string name="session_failed">Could not start a session: %1$s</string>
     <string name="restart_failed">[Could not restart the shell: %1$s]</string>
@@ -40,7 +40,16 @@
     <string name="notification_wake_lock_acquire">Acquire wakelock</string>
     <string name="notification_wake_lock_release">Release wakelock</string>
     <string name="notification_wake_lock_held">%1$s · wake lock held</string>
-    <string name="notification_text_api">%1$s · %2$d process(es) for other apps</string>
+    <!-- %1$s is the session summary ("3 sessions"), %2$d how many programs other apps run in Ferrux. -->
+    <plurals name="notification_text_api_processes">
+        <item quantity="one">%1$s · %2$d program for other apps</item>
+        <item quantity="other">%1$s · %2$d programs for other apps</item>
+    </plurals>
+    <string name="notification_text_api_keep_alive">%1$s · in use by other apps</string>
+    <!-- What a screen reader says about the CTRL and ALT keys of the extra-keys row. -->
+    <string name="key_state_off">off</string>
+    <string name="key_state_once">on for next key</string>
+    <string name="key_state_locked">locked</string>
     <string name="api_permission_label">run programs in Ferrux</string>
     <string name="api_permission_description">Lets the app run programs and read or change files in Ferrux, with the same access as Ferrux itself. Only apps from the Ferrux developers can get this permission.</string>
     <string name="settings">Settings</string>

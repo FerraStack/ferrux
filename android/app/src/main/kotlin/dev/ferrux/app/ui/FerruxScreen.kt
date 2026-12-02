@@ -4,6 +4,7 @@ package dev.ferrux.app.ui
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.view.HapticFeedbackConstants
+import android.view.View
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -38,6 +39,10 @@ import kotlin.math.abs
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -46,6 +51,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.DrawerDefaults
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -75,6 +81,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -264,6 +271,22 @@ private fun SessionsScreen(manager: SessionManager, onNewSession: () -> Unit, on
     BackHandler(enabled = settingsOpen) { settingsOpen = false }
     // Typing goes back to the terminal when Settings closes.
     LaunchedEffect(settingsOpen) { if (!settingsOpen) terminalView?.requestFocus() }
+    // While Settings covers the terminal it must not keep the keyboard focus (a hardware
+    // keyboard would type into the shell behind it), nor be read out by a screen reader.
+    DisposableEffect(terminalView, settingsOpen) {
+        val view = terminalView
+        if (settingsOpen && view != null) {
+            view.isFocusable = false // also drops the focus it holds
+            view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        }
+        onDispose {
+            if (view != null) {
+                view.isFocusable = true
+                view.isFocusableInTouchMode = true
+                view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+            }
+        }
+    }
     DisposableEffect(drawerState) {
         ActiveTerminal.openDrawer = { scope.launch { drawerState.open() } }
         onDispose { ActiveTerminal.openDrawer = null }
@@ -278,6 +301,7 @@ private fun SessionsScreen(manager: SessionManager, onNewSession: () -> Unit, on
 
     Box(Modifier.fillMaxSize()) {
     ModalNavigationDrawer(
+        modifier = if (settingsOpen) Modifier.clearAndSetSemantics { } else Modifier,
         drawerState = drawerState,
         // Dragging is only enabled to close; opening uses the edge strip below
         // so horizontal drags never fight with the terminal.
@@ -523,22 +547,30 @@ private fun SessionDrawer(
     onNew: () -> Unit,
     onSettings: () -> Unit,
 ) {
-    var renaming by remember { mutableStateOf<SessionInfo?>(null) }
-    renaming?.let { session ->
+    // The id, so an open dialog survives the Activity being recreated.
+    var renamingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    sessions.firstOrNull { it.id == renamingId }?.let { session ->
         RenameDialog(
             session = session,
             onRename = { name ->
                 onRename(session.id, name)
-                renaming = null
+                renamingId = null
             },
-            onDismiss = { renaming = null },
+            onDismiss = { renamingId = null },
         )
     }
-    ModalDrawerSheet(Modifier.semantics { contentDescription = "Session drawer" }) {
+    val drawerDescription = stringResource(R.string.session_drawer)
+    ModalDrawerSheet(
+        modifier = Modifier.semantics { contentDescription = drawerDescription },
+        // The soft keyboard can be up when the drawer opens: keep New session and Settings above it.
+        windowInsets = DrawerDefaults.windowInsets.union(WindowInsets.ime),
+    ) {
         Text(
             stringResource(R.string.sessions),
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = 28.dp, vertical = 16.dp),
+            modifier = Modifier
+                .padding(horizontal = 28.dp, vertical = 16.dp)
+                .semantics { heading() },
         )
         HorizontalDivider()
         Spacer(Modifier.height(8.dp))
@@ -551,7 +583,13 @@ private fun SessionDrawer(
                             session.label,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            color = if (exitCode != null) TerminalColors.Muted else Color.Unspecified,
+                            // The selected row has its own, stronger text colour; muted text on
+                            // its tint is hard to read.
+                            color = if (exitCode != null && session.id != currentId) {
+                                TerminalColors.Muted
+                            } else {
+                                Color.Unspecified
+                            },
                         )
                     },
                     selected = session.id == currentId,
@@ -563,7 +601,7 @@ private fun SessionDrawer(
                                 session = session,
                                 canMoveUp = index > 0,
                                 canMoveDown = index < sessions.size - 1,
-                                onRename = { renaming = session },
+                                onRename = { renamingId = session.id },
                                 onMove = { delta -> onMove(session.id, delta) },
                             )
                             IconButton(onClick = { onKill(session.id) }) {
@@ -639,11 +677,10 @@ private fun SessionMenu(
 /** Names a session. The field starts with its current name, selected, ready to type over. */
 @Composable
 private fun RenameDialog(session: SessionInfo, onRename: (String) -> Unit, onDismiss: () -> Unit) {
-    var field by remember(session.id) {
+    var field by rememberSaveable(session.id, stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(session.label, selection = TextRange(0, session.label.length)))
     }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.rename_session_title)) },
@@ -658,6 +695,8 @@ private fun RenameDialog(session: SessionInfo, onRename: (String) -> Unit, onDis
                     keyboardActions = KeyboardActions(onDone = { onRename(field.text) }),
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 )
+                // Inside the dialog's own content: from here the field is attached when this runs.
+                LaunchedEffect(Unit) { focus.requestFocus() }
                 Spacer(Modifier.height(8.dp))
                 Text(
                     stringResource(R.string.rename_session_hint),
@@ -693,10 +732,13 @@ fun NativeMissingScreen(error: Throwable) {
         Modifier
             .fillMaxSize()
             .background(TerminalColors.Background)
-            .windowInsetsPadding(WindowInsets.safeDrawing),
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .verticalScroll(rememberScrollState()),
     ) {
         Text(
             stringResource(R.string.native_missing, error.message.orEmpty()),
+            // Outside a Surface the default text colour is black, unreadable on this background.
+            color = TerminalColors.Foreground,
             modifier = Modifier.padding(24.dp),
         )
     }
