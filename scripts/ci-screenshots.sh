@@ -357,18 +357,26 @@ activity_dump() {
   printf '%s\n' "$dump"
 }
 
-# Only task members, not ActivityRecord references in other parts of the dump.
-app_activity_records() {
-  awk -v component="$PKG/" '
-    /^[[:space:]]*\* Hist #[0-9]+: ActivityRecord\{/ {
-      app = index($0, " " component) != 0
-      if (app) print
-    }
-    app && /^[[:space:]]+state=/ { print; app = 0 }
-  '
-}
+# shellcheck source=ci-activity.sh
+. "$HERE/ci-activity.sh"
 
-activity_stopped() { activity_dump | app_activity_records | grep 'state=STOPPED .*finishing=false' > /dev/null; }
+# wait_activity_stopped <what>: like wait_for, but a timeout shows the Activity
+# records it saw, so an unrecognized dump format fails with evidence.
+wait_activity_stopped() {
+  local i records=""
+  for i in $(seq 1 20); do
+    records="$(activity_dump | app_activity_records)" || records="(could not read activity state)"
+    if app_activity_stopped <<< "$records"; then
+      log "ok: $1"
+      return 0
+    fi
+    sleep 0.5
+  done
+  log "Activity records at timeout:"
+  printf '%s\n' "${records:-(none)}"
+  adb shell dumpsys activity activities | grep -F "$PKG/" | head -n 20 || true
+  fail "$1"
+}
 
 # Android keeps a finishing activity in the task until teardown completes.
 # Show the actual records while waiting so a persistent Activity fails visibly.
@@ -1068,7 +1076,7 @@ log "18a: the view, the current session and the scrollback survive HOME, relaunc
 # background_and_return: wait for onStop before starting the same activity again.
 background_and_return() {
   adb shell input keyevent KEYCODE_HOME
-  wait_for "HOME stopped the Activity" activity_stopped
+  wait_activity_stopped "HOME stopped the Activity"
   adb shell am start -W -n "$ACTIVITY" > /dev/null
   expect_focus yes "relaunch brought the app to the foreground"
 }

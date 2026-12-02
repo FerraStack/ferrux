@@ -33,6 +33,11 @@ Rows 8-12 all come from commit 12e61d1; rows 11 and 12 are the only gaps.
   300 numbered rows and the live marker with `scripts/ci-keepview.sh` before HOME,
   after stopping and restarting the Activity, in landscape, and back in portrait.
   The existing fresh-process font-size check (step 19) is unchanged.
+- `scripts/ci-activity.sh` reads the Activity task records from `dumpsys` for the HOME and Exit
+  checks. It accepts the Android 11 (`Hist #0:`) and Android 15 (`Hist  #0:`) labels, counts only
+  a STOPPED, non-finishing record as proof of onStop, and still sees a finishing task member.
+  `scripts/test-ci-activity.sh` replays sample dumps in both formats (run by the Rust CI job);
+  the HOME wait prints the records it saw if it times out.
 
 ## Not changed
 
