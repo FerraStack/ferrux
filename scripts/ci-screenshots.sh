@@ -32,6 +32,39 @@ shot() {
   log "screenshot $1"
 }
 
+# expect_status_bar <what>: the status bar is painted in the colour of the screen below it,
+# and its icons (the clock at the left) contrast with that colour by at least 4.5:1 (see
+# ci-frame.py, which reads the raw frame buffer).
+expect_status_bar() {
+  local result
+  result="$(adb exec-out screencap | python3 -I "$HERE/ci-frame.py" status-bar)" ||
+    fail "$1: could not read the screen buffer"
+  log "status bar ($1): $result"
+  set -- "$1" $result
+  [ "$2" = same ] || fail "$1: the status bar is $3, but the screen below it is $4"
+  awk -v r="$5" 'BEGIN { exit !(r >= 4.5) }' || fail "$1: status bar icons are only $5:1 against $3"
+}
+
+# expect_row_contrast <row> <what>: the painted glyphs of a terminal row contrast with the
+# terminal background by at least 4.5:1 (the WCAG floor for text), measured on the frame.
+expect_row_contrast() {
+  local origin cell cw ch x0 y0 cols result ratio
+  origin="$(ui_field origin)"
+  cell="$(ui_field cell)"
+  cols="$(ui_field cols)"
+  cw="${cell%,*}"
+  ch="${cell#*,}"
+  x0="${origin%,*}"
+  y0="${origin#*,}"
+  y0=$(awk -v y="$y0" -v r="$1" -v c="$ch" 'BEGIN { printf "%d", y + r * c }')
+  result="$(adb exec-out screencap | python3 -I "$HERE/ci-frame.py" region "${x0}" "${y0}" \
+    "$(awk -v x="$x0" -v n="$cols" -v c="$cw" 'BEGIN { printf "%d", x + n * c }')" \
+    "$(awk -v y="$y0" -v c="$ch" 'BEGIN { printf "%d", y + c }')")" || fail "$2: could not read the screen buffer"
+  ratio="${result#* }"
+  log "text contrast ($2): $result"
+  awk -v r="$ratio" 'BEGIN { exit !(r >= 4.5) }' || fail "$2: painted text is only $ratio:1 on ${result% *}"
+}
+
 # --- terminal state ----------------------------------------------------------
 
 dump_screen() {
@@ -420,17 +453,36 @@ fixture_settings() {
   adb shell am broadcast -n "$RECEIVER" -a dev.ferrux.debug.SET_UI_FIXTURE "$@" > /dev/null
 }
 
-# Double-tap one set of coordinates without a UI dump between the two taps.
+# The CTRL double tap has a 350 ms window, shorter than two separate `input tap` processes
+# take, so the Locked state is set through a debug hook (the gesture is a unit test with a
+# frozen clock). What this checks is the key as the user meets it: the accessibility node is
+# on, and the terminal really keeps the modifier for more than one key, which Once does not.
 lock_ctrl() {
-  local tag='resource-id="key-CTRL"' n b x y l t r bottom
+  local tag='resource-id="key-CTRL"'
   expect_node "$tag" 'checked="false"'
-  n="$(wait_node "$tag")"
-  b="$(grep -oE 'bounds="[^"]+"' <<< "$n" | grep -oE '[0-9]+' | xargs)"
-  read -r l t r bottom <<< "$b"
-  x=$(((l + r) / 2))
-  y=$(((t + bottom) / 2))
-  adb shell "input tap $x $y; input tap $x $y"
-  expect_node "$tag" 'checked="true"' 'locked'
+  adb shell am broadcast -n "$RECEIVER" -a dev.ferrux.debug.SET_MODIFIER --es mod CTRL --es state Locked > /dev/null
+  expect_node "$tag" 'checked="true"'
+}
+
+# unlock_ctrl: a real tap on a locked CTRL turns it off.
+unlock_ctrl() {
+  tap_node 'resource-id="key-CTRL"'
+  expect_node 'resource-id="key-CTRL"' 'checked="false"'
+}
+
+# expect_ctrl_locked_behaviour: two keys sent one after the other with CTRL locked are both
+# control characters (the line discipline echoes ^A^B), unlike an armed (Once) CTRL, which
+# applies to the first key only (StickyModifierStateTest).
+expect_ctrl_locked_behaviour() {
+  send_text 'cat\n'
+  sleep 1
+  lock_ctrl
+  send_text 'a'
+  send_text 'b'
+  expect_screen '\^A\^B' "a locked CTRL applied to two keys in a row"
+  send_text 'c' # ^C ends cat
+  expect_screen '^~ \$' "back at the prompt after ^C"
+  unlock_ctrl
 }
 
 # Pair the disputed widths and the midpoint on both Android font-scaling implementations.
@@ -443,14 +495,14 @@ large_font_keys() {
   wait_node 'resource-id="key-CTRL"' > /dev/null
   if [ "$layout" = TWO_ROWS ]; then
     wait_node 'resource-id="key-HOME"' > /dev/null
-    expect_touch_target 'resource-id="key-PGUP"' "Page Up at 1.5 font scale, ${width}dp"
+    expect_touch_target 'resource-id="key-PGUP"' "Page Up (top row) at 1.5 font scale, ${width}dp"
+    expect_touch_target 'resource-id="key-CTRL"' "Control (bottom row) at 1.5 font scale, ${width}dp"
   else
     expect_touch_target 'resource-id="key-CTRL"' "Control at 1.5 font scale, ${width}dp"
   fi
   lock_ctrl
   shot "$prefix"
-  tap_node 'resource-id="key-CTRL"'
-  expect_node 'resource-id="key-CTRL"' 'checked="false"'
+  unlock_ctrl
 }
 
 # --- input -------------------------------------------------------------------
@@ -717,6 +769,9 @@ expect_screen '^hello ferrux$' "echo output in grid"
 hide_ime
 shot 02-echo
 check_crash
+
+log "02c: CTRL locked keeps applying"
+expect_ctrl_locked_behaviour
 
 if [ "$MODE" = smoke ]; then
   adb shell wm density 160
@@ -1131,6 +1186,11 @@ expect_screen '^Swipe to close$' "the close instruction is a whole line"
 expect_screen "^sessions=1 current=$failed .* exits=3 " "the failed session stays open, marked exited"
 expect_screen '^BEFORE-EXIT$' "its output is still readable"
 hide_ime
+for notice_line in 'Process completed' 'Exit code 3' 'Press Enter to restart' 'Swipe to close'; do
+  notice_row="$(grid_row "^$notice_line")"
+  [ -n "$notice_row" ] || fail "no '$notice_line' row in the exit notice"
+  expect_row_contrast "$notice_row" "exit notice '$notice_line'"
+done
 shot 19-exited
 tap_node 'content-desc="Sessions"'
 wait_node 'Exited with code 3' > /dev/null
@@ -1367,14 +1427,22 @@ open_settings() {
   wait_node 'content-desc="Back"' > /dev/null
 }
 
+# close_settings [keyboard-up]: Back, then checks that the same terminal has focus and that
+# closing did not revive a keyboard that was hidden (open_settings hides it first).
 close_settings() {
   adb shell input keyevent KEYCODE_BACK
-  local i
+  local i closed=0
   for i in $(seq 1 20); do
-    [ -z "$(node 'content-desc="Back"')" ] && return 0
+    if [ -z "$(node 'content-desc="Back"')" ]; then closed=1; break; fi
     sleep 0.5
   done
-  fail "Settings did not close"
+  [ "$closed" = 1 ] || fail "Settings did not close"
+  expect_ui focused '^1$' "the terminal has focus after Settings closed"
+  [ "${1:-}" = keyboard-up ] && return 0
+  # The system restores a keyboard asynchronously; give it time to show itself.
+  sleep 2
+  ime_shown && fail "closing Settings brought the soft keyboard back"
+  log "ok: the soft keyboard stayed hidden after Settings closed"
 }
 
 # settings_tap <fixed string>: scrolls the settings list until a node matching
@@ -1427,6 +1495,7 @@ for theme in "gruvbox-dark:Gruvbox Dark:#282828" "nord:Nord:#2E3440" "dracula:Dr
   expect_ui settings "^theme:$id," "picked $name"
   expect_ui defaultBg "^$bg\$" "the terminal's background is $name's"
   sleep 1
+  expect_status_bar "Settings, theme $id"
   shot "26-settings-$id"
 done
 
@@ -1501,8 +1570,9 @@ settings_tap 'text="Two rows"'
 expect_ui settings ',extraKeys:TWO_ROWS,' "Two rows saved"
 close_settings
 wait_node 'resource-id="key-PGUP"' > /dev/null
-expect_screen "rows=$ROWS_FULL " "full grid again"
-expect_touch_target 'resource-id="key-PGUP"' "an extra key"
+expect_screen "rows=$ROWS_FULL " "full grid again, no keyboard"
+expect_touch_target 'resource-id="key-PGUP"' "an extra key in the top row"
+expect_touch_target 'resource-id="key-CTRL"' "an extra key in the bottom row"
 
 log "34: keep screen on"
 screen_kept_on && fail "FLAG_KEEP_SCREEN_ON set before enabling it"

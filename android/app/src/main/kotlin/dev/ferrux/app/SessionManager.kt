@@ -77,13 +77,18 @@ class SessionManager(private val context: Context) {
     private val _bells = MutableSharedFlow<Long>(extraBufferCapacity = 16)
     val bells: SharedFlow<Long> = _bells.asSharedFlow()
 
-    private val _clipboardRequest = MutableStateFlow<ClipboardRequest?>(null)
+    private val clipboardPrompts = ClipboardPrompts(
+        policy = { settings.clipboardWrites.value },
+        write = ::setClipboard,
+        log = { Log.i(FerruxApplication.TAG, it) },
+    )
 
     /**
      * An OSC 52 clipboard write waiting for the user's answer (policy [ClipboardPolicy.ASK]).
-     * Only the latest one is kept; it stays pending while the app is in the background.
+     * Only the latest one is kept; it is dropped when the policy changes or after
+     * [ClipboardPrompts.TTL_MS].
      */
-    val clipboardRequest: StateFlow<ClipboardRequest?> = _clipboardRequest.asStateFlow()
+    val clipboardRequest: StateFlow<ClipboardRequest?> = clipboardPrompts.pending
 
     private val outputListeners = CopyOnWriteArraySet<Runnable>()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -277,17 +282,18 @@ class SessionManager(private val context: Context) {
      */
     private fun onClipboardWrite(id: Long, text: String) {
         val session = _sessions.value.firstOrNull { it.id == id } ?: return
-        when (FerruxSettings.get(context).clipboardWrites.value) {
-            ClipboardPolicy.OFF -> Log.i(FerruxApplication.TAG, "OSC 52 write from session $id ignored")
-            ClipboardPolicy.ALLOW -> setClipboard(text)
-            ClipboardPolicy.ASK -> _clipboardRequest.value = ClipboardRequest(id, session.label, text)
-        }
+        clipboardPrompts.onWrite(id, session.label, text)
     }
 
-    /** Answers the pending [clipboardRequest]. */
+    /** Drops a pending question that the new clipboard policy no longer allows. */
+    fun clipboardPolicyChanged() = clipboardPrompts.onPolicyChanged()
+
+    /** Whether [request] is still pending, permitted by the policy and recent enough to show. */
+    fun isClipboardRequestCurrent(request: ClipboardRequest): Boolean = clipboardPrompts.isCurrent(request)
+
+    /** Answers the pending [clipboardRequest]; the clipboard is written only if it still stands. */
     fun answerClipboard(request: ClipboardRequest, allow: Boolean) {
-        if (allow) setClipboard(request.text)
-        _clipboardRequest.compareAndSet(request, null)
+        clipboardPrompts.answer(request, allow)
     }
 
     private fun setClipboard(text: String) {

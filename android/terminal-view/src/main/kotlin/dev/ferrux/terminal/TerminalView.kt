@@ -988,6 +988,8 @@ class TerminalView @JvmOverloads constructor(
             "cursorDrawn" to cursorDrawn,
             "cursorBlink" to if (cursorBlink) "1" else "0",
             "textSizeSp" to "%.1f".format(java.util.Locale.ROOT, textSizeSp),
+            // The view holds focus and its window has input focus (hardware keys reach it).
+            "focused" to if (hasFocus() && hasWindowFocus()) "1" else "0",
         ) + selection.debugState()
     }
 

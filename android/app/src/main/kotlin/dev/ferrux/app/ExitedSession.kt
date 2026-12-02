@@ -13,11 +13,13 @@ object ExitNotice {
     fun status(code: Int): String = if (code > 128) "Signal ${code - 128}" else "Exit code $code"
 
     /**
-     * Reset attributes and start below the final output. Wrap the dim notice on
-     * word boundaries in the session's current grid, then hide the cursor.
+     * Reset attributes and start below the final output. Wrap the notice on word
+     * boundaries in the session's current grid, then hide the cursor. It is drawn in the
+     * theme's normal foreground, not SGR dim (which painted it at about 3:1 on the dark
+     * themes); a program's own dim text is left alone.
      */
     fun text(code: Int, columns: Int): String = buildString {
-        append("$ESC[0m\r\n$ESC[2m")
+        append("$ESC[0m\r\n")
         val lines = listOf("Process completed", status(code), "Press Enter to restart", "Swipe to close")
         lines.forEachIndexed { index, line ->
             if (index > 0) append("\r\n")

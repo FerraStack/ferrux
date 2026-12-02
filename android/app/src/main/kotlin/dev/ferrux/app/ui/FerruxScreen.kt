@@ -5,6 +5,7 @@ import android.media.AudioManager
 import android.media.ToneGenerator
 import android.view.HapticFeedbackConstants
 import android.view.View
+import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -256,12 +258,15 @@ private fun SessionsScreen(manager: SessionManager, onNewSession: () -> Unit, on
     // OSC 52: ask before a program replaces the clipboard.
     val snackbars = remember { SnackbarHostState() }
     val resources = LocalContext.current.resources
+    // A pending question must not survive a change of the policy, also while Settings is open.
+    val clipboardPolicy by settings.clipboardWrites.collectAsStateWithLifecycle()
+    LaunchedEffect(manager, clipboardPolicy) { manager.clipboardPolicyChanged() }
     LaunchedEffect(manager, settingsOpen) {
         // Leave the request pending while Settings owns the window. In particular,
         // don't queue up an invisible Allow button or expire the prompt behind Settings.
         if (settingsOpen) return@LaunchedEffect
         manager.clipboardRequest.collectLatest { request ->
-            if (request == null) return@collectLatest
+            if (request == null || !manager.isClipboardRequestCurrent(request)) return@collectLatest
             val result = snackbars.showSnackbar(
                 message = resources.getQuantityString(
                     R.plurals.clipboard_request, request.length, request.sessionTitle, request.length,
@@ -294,8 +299,12 @@ private fun SessionsScreen(manager: SessionManager, onNewSession: () -> Unit, on
         ActiveTerminal.openDrawer = { scope.launch { drawerState.open() } }
         onDispose { ActiveTerminal.openDrawer = null }
     }
+    // Whether the soft keyboard was up when Settings opened; closing Settings must not
+    // bring it back if it was not (rememberSaveable: Settings survives recreation).
+    var imeWasUpForSettings by rememberSaveable { mutableStateOf(false) }
     val openSettings = {
         terminalView?.let { view ->
+            imeWasUpForSettings = view.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == true
             view.context.getSystemService(InputMethodManager::class.java)
                 ?.hideSoftInputFromWindow(view.windowToken, 0)
         }
@@ -336,7 +345,10 @@ private fun SessionsScreen(manager: SessionManager, onNewSession: () -> Unit, on
                 .background(TerminalColors.Background)
                 // Status bar, navigation bar, display cutout and the IME: the
                 // terminal shrinks above the keyboard and the grid is resized.
-                .windowInsetsPadding(WindowInsets.safeDrawing),
+                // The tappable-element inset is the navigation bar as far as touches are
+                // concerned; it can be taller than the drawing inset (three-button
+                // navigation on API 30), which would leave the bottom key row partly under it.
+                .windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.tappableElement)),
         ) {
             val closeExited by rememberUpdatedState(
                 current?.takeIf { it.exitCode != null }?.let { exited -> { manager.kill(exited.id) } },
@@ -418,10 +430,17 @@ private fun SessionsScreen(manager: SessionManager, onNewSession: () -> Unit, on
     if (settingsOpen) {
         SettingsWindow(settings, onClose = { settingsOpen = false })
     }
-    // Wait for the modal window to return input focus before restoring terminal focus.
+    // Wait for the modal window to return input focus before restoring terminal focus, to
+    // the same terminal. Focusing an editor can make the system restore a keyboard that
+    // was hidden, so a hidden keyboard is asked to stay hidden.
     LaunchedEffect(settingsOpen, terminalView) {
-        if (!settingsOpen) terminalView?.let { view ->
-            view.whenWindowFocused { if (!settingsOpen && view.isAttachedToWindow) view.requestFocus() }
+        val view = terminalView ?: return@LaunchedEffect
+        if (settingsOpen) return@LaunchedEffect
+        view.whenWindowFocused {
+            if (!settingsOpen && view.isAttachedToWindow) {
+                view.requestFocus()
+                if (!imeWasUpForSettings) view.keepKeyboardHidden()
+            }
         }
     }
 }
@@ -440,11 +459,6 @@ private fun SettingsWindow(settings: FerruxSettings, onClose: () -> Unit) {
         val host = LocalView.current
         val window = (host.parent as DialogWindowProvider).window
         val dark = LocalChrome.current.dark
-        DisposableEffect(window) {
-            WindowCompat.enableEdgeToEdge(window)
-            window.isNavigationBarContrastEnforced = false
-            onDispose { }
-        }
         SideEffect {
             // On API 30 the dialog may initially be measured within the bars.
             // Explicitly size it to the whole window, like the Activity behind it.
@@ -452,6 +466,23 @@ private fun SettingsWindow(settings: FerruxSettings, onClose: () -> Unit) {
             if (window.attributes.width != match || window.attributes.height != match) {
                 window.setLayout(match, match)
             }
+            // A dialog window paints the system bars itself: unless it is told to draw them
+            // transparent it gets the dialog theme's black status bar with light icons
+            // (the Activity behind it is edge-to-edge, so its own bar settings do not apply).
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+            window.clearFlags(
+                WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS or
+                    WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION,
+            )
+            @Suppress("DEPRECATION")
+            window.statusBarColor = android.graphics.Color.TRANSPARENT
+            @Suppress("DEPRECATION")
+            window.navigationBarColor = android.graphics.Color.TRANSPARENT
+            window.isNavigationBarContrastEnforced = false
+            @Suppress("DEPRECATION")
+            window.isStatusBarContrastEnforced = false
+            // Dark icons on the light themes, light icons on the dark ones.
             WindowCompat.getInsetsController(window, host).apply {
                 isAppearanceLightStatusBars = !dark
                 isAppearanceLightNavigationBars = !dark
@@ -547,6 +578,20 @@ private fun android.view.View.whenWindowFocused(action: () -> Unit) {
         }
     })
 }
+
+/** Hides the soft keyboard now, and once more after the system's own restore has had time to run. */
+private fun View.keepKeyboardHidden() {
+    val imm = context.getSystemService(InputMethodManager::class.java) ?: return
+    fun hide() = imm.hideSoftInputFromWindow(windowToken, 0)
+    hide()
+    for (delayMs in KEYBOARD_RECHECK_MS) {
+        postDelayed({
+            if (isAttachedToWindow && rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == true) hide()
+        }, delayMs)
+    }
+}
+
+private val KEYBOARD_RECHECK_MS = longArrayOf(100, 300)
 
 private fun androidx.compose.ui.unit.Dp.px(context: android.content.Context): Int =
     (value * context.resources.displayMetrics.density).toInt()

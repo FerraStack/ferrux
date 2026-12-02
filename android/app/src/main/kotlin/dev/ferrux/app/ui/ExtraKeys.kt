@@ -181,7 +181,9 @@ enum class ModState { Off, Once, Locked }
  * ([ModState.Once]); a double tap locks it until tapped again.
  */
 @Stable
-class StickyModifierState : StickyModifiers {
+class StickyModifierState(
+    private val uptimeMillis: () -> Long = SystemClock::uptimeMillis,
+) : StickyModifiers {
     var ctrl by mutableStateOf(ModState.Off)
     var alt by mutableStateOf(ModState.Off)
     private val lastTap = LongArray(2)
@@ -190,7 +192,7 @@ class StickyModifierState : StickyModifiers {
 
     fun tap(mod: Int) {
         val slot = if (mod == TerminalKeys.MOD_CTRL) 0 else 1
-        val now = SystemClock.uptimeMillis()
+        val now = uptimeMillis()
         val doubleTap = now - lastTap[slot] < DOUBLE_TAP_MS
         lastTap[slot] = now
         val next = when (state(mod)) {

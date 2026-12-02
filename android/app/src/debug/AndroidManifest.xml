@@ -17,6 +17,7 @@
                 <action android:name="dev.ferrux.debug.KEEP_SCREEN_ON" />
                 <action android:name="dev.ferrux.debug.OPEN_DRAWER" />
                 <action android:name="dev.ferrux.debug.SET_UI_FIXTURE" />
+                <action android:name="dev.ferrux.debug.SET_MODIFIER" />
             </intent-filter>
         </receiver>
     </application>

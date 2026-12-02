@@ -3,6 +3,7 @@ package dev.ferrux.app
 
 import dev.ferrux.terminal.TerminalKeys
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -20,9 +21,10 @@ class ExitedSessionTest {
         val expected = "Process completed Signal 9 Press Enter to restart Swipe to close"
         for (columns in listOf(40, 24, 13, 10)) {
             val text = ExitNotice.text(137, columns)
-            assertTrue(text.startsWith("\u001b[0m\r\n\u001b[2m"))
+            assertTrue(text.startsWith("\u001b[0m\r\n"))
+            assertFalse("the notice must not be dimmed", text.contains("\u001b[2m"))
             assertTrue(text.endsWith("\u001b[0m\u001b[?25l"))
-            val lines = text.removePrefix("\u001b[0m\r\n\u001b[2m")
+            val lines = text.removePrefix("\u001b[0m\r\n")
                 .removeSuffix("\u001b[0m\u001b[?25l").split("\r\n")
             assertEquals(expected, lines.joinToString(" "))
             assertTrue("fits $columns columns: $lines", lines.all { it.length <= columns })

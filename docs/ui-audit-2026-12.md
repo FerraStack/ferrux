@@ -21,7 +21,7 @@ Unqualified app UI filenames are under `android/app/src/main/kotlin/dev/ferrux/a
   the other five are dark. The chrome (settings, drawer, extra keys, setup) is derived from
   the theme, so contrast was computed for all six (WCAG 2.x ratio, 4.5:1 for normal text).
 - The baseline audit found no P0 or P1 app-interface issue. The follow-up review found a
-  P1 build regression on the first audit revision, recorded as UI-29.
+  P1 build regression on the first audit revision, recorded as UI-29, and the CI run of the first fix head found UI-30 to UI-34.
 
 Severity: **P0** crash/unusable, **P1** core flow broken, **P2** visible bug,
 **P3** polish. "Evidence" is a CI screenshot (`ci-screenshots` branch, run directory
@@ -60,6 +60,11 @@ abbreviated to `pr-56/…`) or `file:line`.
 | UI-27 | Sample API client app | n/a | `apiclient-sample` has fixed colours and an English label; it is a CI fixture, not a shipped screen. | `apiclient-sample/.../SampleActivity.kt:44-62` | P3 | deferred: out of scope (test fixture) |
 | UI-28 | Settings theme-card preview | all preview palettes · 320 dp phone and large font | A preview has about 102 dp after horizontal padding. The 19-column filename sample takes 114 dp at default font scale and roughly 171 dp at 1.5× linear scale. The old single-line renderer cuts the filenames off. | `SettingsScreen.kt:382-392,444-470` (base), bundled JetBrains Mono 600/1000-em glyph advance; new frame target `audit-theme-preview-*-320.png` | P3 | fixed: allow preview lines and theme titles to wrap; text range test checks that all sample filenames are intact |
 | UI-29 | Android build of the original audit revision | all | Kotlin rejects the original fix's `vararg backgrounds: Color` because Compose Color is a value class. Android CI could not assemble or run unit tests, so both emulator jobs were skipped. | [Android compilation log](https://github.com/FerraStack/ferrux/actions/runs/46979849436/job/143817531095) | P1 | fixed in code: fixed-arity contrast helper; compilation and emulator runs must be verified on the published revision |
+| UI-30 | Closing Settings, keyboard hidden before | all · phone (API 35) | Closing the Settings window restored focus to the terminal and the system then revived the soft keyboard that had been hidden, shrinking the terminal (24 rows instead of 40). On `main` the same step (`31-terminal-16sp.png`, `32-extra-keys-one-row.png`) has no keyboard. Introduced by the first revision of the modal Settings fix. | API 35 run 46986245331: `31-terminal-16sp.png`, `32-extra-keys-one-row.png` against `main`; `ci-screenshots.sh` step 33, `imeBottom=883`, `SHOW_RESTORE_IME_VISIBILITY` in logcat; `FerruxScreen.kt` (`SettingsWindow`, focus restore) | P2 | fixed in code: the keyboard state is recorded when Settings opens and a hidden keyboard is asked to stay hidden when focus returns. `close_settings` now asserts the terminal has focus and no keyboard appeared; step 33 asserts the full grid. Not run on a device yet |
+| UI-31 | Settings status bar | Solarized Light, Nord · phone (API 35) | The separate Settings window drew the dialog theme's solid black status bar with white icons (first 128 px `#000000` where `main` has `#FDF6E3` with dark icons; Nord likewise `#2E3440`). Introduced by the first revision of the modal Settings fix. | API 35 run 46986245331: `26-settings-solarized-light.png`, `26-settings-nord.png` against `main`; `FerruxScreen.kt` (`SettingsWindow`) | P2 | fixed in code: the window draws transparent bars and sets icon contrast from the theme. `expect_status_bar` reads the painted frame (bar colour equals the screen below, icon contrast ≥ 4.5:1) for all six `26-settings-*` frames and the paired audit frames. Not run on a device yet |
+| UI-32 | OSC 52 request raised while Settings is open | all · phone | A request deferred while Settings is open was replayed on close even if the policy had been changed from Ask to Deny meanwhile, and the write boundary only checked that the request was the one pending, so Allow could still overwrite the clipboard, even after the prompt would have timed out. | `FerruxScreen.kt` clipboard collector, `SessionManager.kt` (`answerClipboard`) on the review revision | P2 | fixed: `ClipboardPrompts` drops a pending request when the policy changes, revalidates policy, identity and age (60 s) at the write, and each request has a serial. `ClipboardPromptsTest` covers Deny after Ask, Allow, Dismiss, timeout and replacement |
+| UI-33 | Bottom extra-key row at 320×720 mdpi, font scale 1.5, API 30 | all · small phone, three-button navigation | The bottom row's accessibility bounds were 42 dp high (Ctrl `[37,622][76,664]`) because the 48 dp cell ended under the navigation bar: the drawing inset was smaller than the bar that blocks touches. The check only measured the top row. | `ui-node-failed.xml` of the API 30 job in run 46986245331; `FerruxScreen.kt` (root column insets) | P2 | fixed in code: the root column also pads by the tappable-element inset (the larger of the two). `large_font_keys` and step 33 measure a top-row and a bottom-row key. Not run on a device yet |
+| UI-34 | Exited session notice contrast | all dark themes · phone | The notice used SGR dim for the status and both instructions; the painted glyphs are `#5E6165` on `#0E1116` (3.04:1) in Ferrux Night, below 4.5:1. Same on `main`; UI-13 only recorded the wrapping. | API 35 `19-exited.png` (Ferrux Night); `ExitedSession.kt` | P2 | fixed: the notice is plain foreground text; a program's own dim text is untouched. `ExitedSessionTest` asserts no SGR dim; step 19 measures each notice row on the painted frame (≥ 4.5:1) |
 
 
 ## Checked and fine
@@ -79,15 +84,22 @@ abbreviated to `pr-56/…`) or `file:line`.
 - In `27-terminal-solarized-light.png` the shell prompt's `$` is invisible: the test shell
   draws it in the palette's bright white, which in Solarized Light equals the background.
 
-## Regression evidence to collect in CI
+## Regression evidence
 
-The earlier reviewed head has no emulator artifacts. The light and dark API 35
-phone frames from the base-matched [baseline run](https://github.com/FerraStack/ferrux/actions/runs/44910653170)
-were opened. The table names target frames on the next successful head, not
-already published or inspected results. The review gate must reopen those
-frames before merge. English is the only shipped UI language. Selected theme cards
-are captured in all six palettes on the Pixel profile. The paired matrix uses Nord
-and Solarized Light, the only light palette, and contrast tests cover all six.
+**Actually produced so far** (CI run 46986245331 on the first fix head): Rust checks and the
+Android assembly and unit tests passed; both emulator jobs failed, so the API 35 job produced
+48 frames and the API 30 job 3, none named `audit-*`. Compared with the base-matched
+[baseline run](https://github.com/FerraStack/ferrux/actions/runs/44910653170): the setup
+button contrast improved from 2.15:1 to 8.75:1, the dark rename draft survived Activity
+recreation (`27b-rename-recreated.png`), and the keyboard and status-bar regressions
+(UI-30, UI-31) and the clipped bottom key row (UI-33) were found.
+
+**Planned, not yet produced**: everything below is the target of the next successful head; the
+review gate must open those frames against `main` where a matching state exists. The
+light paired frame of the rename draft is among them. English is the only shipped UI
+language. Selected theme cards are captured in all six palettes on the Pixel profile. The
+paired matrix uses Nord and Solarized Light, the only light palette, and contrast tests
+cover all six.
 
 | Fixed | Assertion and frames (API 35 unless noted) |
 |-------|--------------------------------------------|
@@ -100,6 +112,10 @@ and Solarized Light, the only light palette, and contrast tests cover all six.
 | UI-09 | Check draft and focus after a system font-scale change recreates the Activity in step 27. `27b-rename-recreated.png`, paired `audit-rename-*.png`. |
 | UI-11 | `NotificationTextTest`; use two exited sessions, a wake lock and the actual sample client's keep-alive to check the expanded long summary in light/dark System UI. `audit-notification-expanded-*.png`. |
 | UI-12 | Tap 2 dp outside the visible jump button and assert a return to live output. `audit-jump-target-*.png`. |
-| UI-13 | `ExitedSessionTest`; at 360 dp and 24 sp check exit 0/3 and dedicated lines for restart/close. `audit-exit{0,3}-360-*.png`. |
+| UI-13, UI-34 | `ExitedSessionTest`; at 360 dp and 24 sp check exit 0/3 and dedicated lines for restart/close. `audit-exit{0,3}-360-*.png`. Step 19 measures the painted contrast of each notice row (`expect_row_contrast`). |
+| UI-30, UI-31 | `close_settings` asserts terminal focus and no revived keyboard after every Settings close; step 33 asserts the full grid. `expect_status_bar` on `26-settings-*.png` and `audit-settings-modal-top-*.png` (light and dark). |
+| UI-32 | `ClipboardPromptsTest`; the audit's Settings-open OSC 52 request is answered with Allow and Dismiss after close. |
+| UI-33 | `expect_touch_target` on a top-row and a bottom-row key at 320, 340 and 360 dp, font scale 1.5, both presets, on API 30 and 35. |
+| CTRL lock | `StickyModifierStateTest` (frozen clock) covers Off/Once/Locked; CI sets Locked through a debug hook, checks the node is on and that two keys in a row both get CTRL (`^A^B`), then unlocks with a real tap. The 350 ms double tap cannot be driven by two `adb input` processes. |
 | UI-14 | `audit-settings-landscape-*.png` and `audit-settings-tablet-*.png`. The tablet check verifies the list's 640 dp width and centring at 1000×1200 dp. |
 | UI-15 | `audit-first-activity-frame-*.png` is captured immediately after the Activity launch command returns and the check reads the system bar appearance bits. It is not the OS splash or a recording of every compositor frame. |

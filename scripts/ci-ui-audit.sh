@@ -45,6 +45,7 @@ SCRIPT
   y=$(("${dim#*x}" / 2))
 
   open_settings
+  expect_status_bar "Settings modal, theme $theme"
   shot "audit-settings-modal-top-$theme"
   send_text 'sh osc52-modal.sh\n'
   expect_screen '^MODAL-OSC-SENT$' "a running shell asked for clipboard permission while Settings was open"
@@ -93,6 +94,32 @@ SCRIPT
 }
 
 clipboard_equals() { [ "$(ui_field clipboard)" = "$1" ]; }
+
+# A request raised under Ask while Settings is open must not survive switching to Deny.
+audit_clipboard_deny_after_ask() {
+  local value="deny-after-ask" b64 before
+  b64="$(printf '%s' "$value" | base64 | tr -d '\n')"
+  adb shell "run-as $PKG sh -c 'cat > files/home/osc52-deny.sh'" <<SCRIPT
+printf '\033]52;c;$b64\007'
+echo DENY-OSC-SENT
+SCRIPT
+  fixture_settings --es clipboard ASK
+  expect_ui settings ',clipboard:ASK$' "policy Ask"
+  before="$(ui_field clipboard)"
+  open_settings
+  send_text 'sh osc52-deny.sh\n'
+  expect_screen '^DENY-OSC-SENT$' "a program asked for the clipboard while Settings was open"
+  settings_tap 'text="Deny"'
+  expect_ui settings ',clipboard:OFF$' "Deny saved while the request was waiting"
+  close_settings
+  sleep 3
+  [ -z "$(node 'wants to copy')" ] || fail "a request raised under Ask was offered after Deny"
+  [ "$(ui_field clipboard)" = "$before" ] || fail "the clipboard changed after Deny"
+  log "ok: Deny discarded the request raised under Ask"
+  fixture_settings --es clipboard ASK
+  expect_ui settings ',clipboard:ASK$' "policy back to Ask"
+  clear_prompt
+}
 
 audit_rename() {
   local theme="$1" title
@@ -310,6 +337,7 @@ run_ui_audit() {
     log "38: UI audit evidence ($theme, API 35)"
     audit_first_frame "$theme" "$bars"
     audit_settings_modal "$theme"
+    audit_clipboard_deny_after_ask
     audit_rename "$theme"
     audit_jump "$theme"
 

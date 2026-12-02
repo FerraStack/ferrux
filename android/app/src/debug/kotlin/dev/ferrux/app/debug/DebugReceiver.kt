@@ -16,6 +16,8 @@ import dev.ferrux.app.FerruxApplication
 import dev.ferrux.app.FerruxSettings
 import dev.ferrux.app.SessionManager
 import dev.ferrux.app.ui.ActiveTerminal
+import dev.ferrux.app.ui.ModState
+import dev.ferrux.app.ui.StickyModifierState
 import dev.ferrux.terminal.SnapshotLayout
 import dev.ferrux.terminal.TerminalNative
 import java.io.File
@@ -62,6 +64,17 @@ class DebugReceiver : BroadcastReceiver() {
             // Lets CI bring the soft keyboard up before typing, so no keystroke is
             // injected while the IME is still starting.
             ActiveTerminal.view?.get()?.showKeyboard()
+            return
+        }
+        if (intent.action == ACTION_SET_MODIFIER) {
+            // Puts CTRL or ALT in a given state (Off, Once, Locked) without relying on the timing
+            // of two adb taps; the gesture itself is covered by StickyModifierStateTest.
+            val sticky = ActiveTerminal.view?.get()?.stickyModifiers as? StickyModifierState
+            val state = ModState.valueOf(intent.getStringExtra("state") ?: "Off")
+            when (intent.getStringExtra("mod")) {
+                "CTRL" -> sticky?.ctrl = state
+                "ALT" -> sticky?.alt = state
+            }
             return
         }
         if (intent.action == ACTION_KEEP_SCREEN_ON) {
@@ -181,6 +194,7 @@ class DebugReceiver : BroadcastReceiver() {
         const val ACTION_TYPE = "dev.ferrux.debug.TYPE"
         const val ACTION_KEEP_SCREEN_ON = "dev.ferrux.debug.KEEP_SCREEN_ON"
         const val ACTION_OPEN_DRAWER = "dev.ferrux.debug.OPEN_DRAWER"
+        const val ACTION_SET_MODIFIER = "dev.ferrux.debug.SET_MODIFIER"
         const val ACTION_SET_UI_FIXTURE = "dev.ferrux.debug.SET_UI_FIXTURE"
     }
 }
