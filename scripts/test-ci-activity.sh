@@ -29,9 +29,10 @@ check() {
 
 # One task member of $PKG followed by another app's STOPPED member.
 # <label> is "Hist " (API 30) or "Hist  " (API 35) up to the "#";
-# <state-line> carries state=, <extra> is an optional further field line.
+# <state-line> carries state=, <extra> is an optional further field line after it,
+# <before> an optional field line ahead of it (e.g. a taskDescription label).
 dump_with() {
-  local label="$1" state_line="$2" extra="${3:-}"
+  local label="$1" state_line="$2" extra="${3:-}" before="${4:-}"
   printf '%s\n' \
     'ACTIVITY MANAGER ACTIVITIES (dumpsys activity activities)' \
     'Display #0 (activities from top to bottom):' \
@@ -40,6 +41,7 @@ dump_with() {
     "    * ${label}#0: ActivityRecord{d4e5f6 u0 $PKG/dev.ferrux.app.MainActivity t12}" \
     "        packageName=$PKG processName=$PKG" \
     '        launchedFromUid=2000 launchedFromPackage=null userId=0' \
+    "${before:-        packageName=$PKG}" \
     "$state_line" \
     "$extra" \
     '        configuration={1.0 ?mcc?mnc [en_US] ldltr sw411dp}' \
@@ -54,9 +56,22 @@ stopped_line='        state=STOPPED stopped=true delayedResume=false finishing=f
 
 check "API 30 STOPPED"                    stopped 1 "$(dump_with "$API30" "$stopped_line")"
 check "API 35 STOPPED (two spaces)"       stopped 1 "$(dump_with "$API35" "$stopped_line")"
-check "API 35 STOPPED, finishing on its own line" stopped 1 \
+# A genuine record has finishing=false on its state line; anything less is no proof.
+check "API 35 STOPPED, finishing on another line" not-stopped 1 \
   "$(dump_with "$API35" '        state=STOPPED  stopped=true' '        delayedResume=false finishing=false')"
-check "API 35 STOPPED, no finishing field" stopped 1 "$(dump_with "$API35" '        state=STOPPED stopped=true')"
+check "API 35 STOPPED, no finishing field" not-stopped 1 "$(dump_with "$API35" '        state=STOPPED stopped=true')"
+
+# Look-alike tokens in other lines of the record (a task label) must not be read.
+paused_line='        state=PAUSED stopped=false delayedResume=false finishing=false'
+check "API 35 label mimics state=STOPPED before a PAUSED state line" not-stopped 1 \
+  "$(dump_with "$API35" "$paused_line" '' '        taskDescription: label="example state=STOPPED label" icon=null')"
+check "API 35 label mimics finishing=false before a finishing STOPPED line" not-stopped 1 \
+  "$(dump_with "$API35" '        state=STOPPED stopped=true delayedResume=false finishing=true' '' \
+    '        taskDescription: label="example finishing=false label" icon=null')"
+check "API 30 label mimics state=STOPPED finishing=false before a PAUSED state line" not-stopped 1 \
+  "$(dump_with "$API30" "$paused_line" '' '        taskDescription: label="x state=STOPPED finishing=false" icon=null')"
+check "API 35 STOPPED with a label that mimics other values still counts" stopped 1 \
+  "$(dump_with "$API35" "$stopped_line" '' '        taskDescription: label="a state=PAUSED finishing=true b" icon=null')"
 
 # Not a proof of onStop, but the member is still seen (the Exit preflight and
 # teardown wait need to detect it).

@@ -653,6 +653,19 @@ for i in $(seq 1 600); do
   before="$(setup_of "$(sed -n 1p <<< "$out")")"
   after="$(setup_of "$(sed -n 2p <<< "$out")")"
   [ "$before" = "${seen##* }" ] || seen="$seen $before"
+  # A tap that did not start the download (a run of the full job saw 1200 idle
+  # dumps in a row) is repeated, as a user would, instead of waiting it out.
+  if [ "$after" = idle ]; then
+    idle_run=$((${idle_run:-0} + 1))
+    if [ "$idle_run" -ge 20 ] && [ "${idle_taps:-0}" -lt 3 ]; then
+      idle_taps=$((${idle_taps:-0} + 1)); idle_run=0
+      echo "::warning::setup still idle after the tap; tapping Download and install again ($idle_taps/3)"
+      dump_screen
+      tap_node 'text="Download and install"'
+    fi
+  else
+    idle_run=0
+  fi
   case "$after" in
     failed)
       dump_screen
