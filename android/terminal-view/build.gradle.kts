@@ -33,6 +33,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    testOptions {
+        // Robolectric: real MotionEvent / GestureDetector for the touch regression tests.
+        unitTests.isIncludeAndroidResources = true
+    }
+
     publishing {
         singleVariant("release") {
             withSourcesJar()
@@ -43,6 +48,7 @@ android {
 dependencies {
     // Plain JVM tests for the pure-Kotlin parts (layout decoding, tap counting, links).
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
 }
 
 publishing {

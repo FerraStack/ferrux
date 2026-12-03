@@ -95,8 +95,11 @@ expect_row_contrast() {
 
 # --- terminal state ----------------------------------------------------------
 
+# dump_screen [scroll rows]: optionally scroll before reading the native viewport.
 dump_screen() {
-  adb shell am broadcast -n "$RECEIVER" -a dev.ferrux.debug.DUMP_SCREEN > /dev/null || return
+  local -a extra=()
+  if [ "$#" -gt 0 ]; then extra=(--ei scrollRows "$1"); fi
+  adb shell am broadcast -n "$RECEIVER" -a dev.ferrux.debug.DUMP_SCREEN "${extra[@]}" > /dev/null || return
   adb exec-out run-as "$PKG" cat files/debug-screen.txt
 }
 
@@ -471,6 +474,58 @@ service_running() {
   adb shell dumpsys activity services "$PKG" | grep "ServiceRecord.*FerruxService" > /dev/null
 }
 
+activity_dump() {
+  local dump
+  dump="$(adb shell dumpsys activity activities)" || return 1
+  [[ "$dump" == *'ACTIVITY MANAGER ACTIVITIES'* ]] || return 1
+  printf '%s\n' "$dump"
+}
+
+# shellcheck source=ci-activity.sh
+. "$HERE/ci-activity.sh"
+
+# wait_activity_stopped <what>: like wait_for, but a timeout shows the Activity
+# records it saw, so an unrecognized dump format fails with evidence.
+wait_activity_stopped() {
+  local i records=""
+  for i in $(seq 1 20); do
+    records="$(activity_dump | app_activity_records)" || records="(could not read activity state)"
+    if app_activity_stopped <<< "$records"; then
+      log "ok: $1"
+      return 0
+    fi
+    sleep 0.5
+  done
+  log "Activity records at timeout:"
+  printf '%s\n' "${records:-(none)}"
+  adb shell dumpsys activity activities | grep -F "$PKG/" | head -n 20 || true
+  fail "$1"
+}
+
+# Android keeps a finishing activity in the task until teardown completes.
+# Show the actual records while waiting so a persistent Activity fails visibly.
+wait_exit_activity_gone() {
+  local i dump records last=""
+  for i in $(seq 1 20); do
+    dump="$(activity_dump)" || fail "could not read activity state after Exit"
+    records="$(app_activity_records <<< "$dump")"
+    if [ -z "$records" ]; then
+      if grep 'ActivityRecord' <<< "$dump" | grep -F " $PKG/" > /dev/null; then
+        log "only non-task references to the Activity remain after Exit"
+      fi
+      log "ok: no Activity left ($i teardown probes)"
+      return 0
+    fi
+    if [ "$records" != "$last" ]; then
+      log "activity still present after Exit:"
+      printf '%s\n' "$records"
+      last="$records"
+    fi
+    sleep 0.5
+  done
+  fail "an Activity is still around after waiting for Exit teardown"
+}
+
 # shade_node <fixed-string>: opens the notification shade and waits for a node,
 # expanding our notification if its actions are folded away.
 shade_node() {
@@ -784,6 +839,19 @@ for i in $(seq 1 600); do
   before="$(setup_of "$(sed -n 1p <<< "$out")")"
   after="$(setup_of "$(sed -n 2p <<< "$out")")"
   [ "$before" = "${seen##* }" ] || seen="$seen $before"
+  # A tap that did not start the download (a run of the full job saw 1200 idle
+  # dumps in a row) is repeated, as a user would, instead of waiting it out.
+  if [ "$after" = idle ]; then
+    idle_run=$((${idle_run:-0} + 1))
+    if [ "$idle_run" -ge 20 ] && [ "${idle_taps:-0}" -lt 3 ]; then
+      idle_taps=$((${idle_taps:-0} + 1)); idle_run=0
+      echo "::warning::setup still idle after the tap; tapping Download and install again ($idle_taps/3)"
+      dump_screen
+      tap_node 'text="Download and install"'
+    fi
+  else
+    idle_run=0
+  fi
   case "$after" in
     failed)
       dump_screen
@@ -1303,6 +1371,85 @@ expect_ime_shown "keyboard back after returning"
 sleep 1
 shot 17-resumed
 
+log "18a: the view, the current session and the scrollback survive HOME, relaunch and rotation"
+# background_and_return: wait for onStop before starting the same activity again.
+background_and_return() {
+  adb shell input keyevent KEYCODE_HOME
+  wait_activity_stopped "HOME stopped the Activity"
+  adb shell am start -W -n "$ACTIVITY" > /dev/null
+  expect_focus yes "relaunch brought the app to the foreground"
+}
+
+# rotate_to <0|1>: portrait / landscape, with auto-rotate off so the choice sticks.
+rotate_to() {
+  adb shell settings put system accelerometer_rotation 0
+  adb shell settings put system user_rotation "$1"
+}
+
+# keepview_check <what>: same view/session/zoom and the full numbered seed in order.
+# Page through the native viewport. If the oldest page is clamped and overlaps
+# the previous one, read only the newly exposed rows. Step 12 tests touch scrolling.
+keepview_check() {
+  local dump rows offset=0 next moved page seen expected
+  local header=' rows=([1-9][0-9]*) cols=[0-9]+ offset=([0-9]+) '
+  expect_screen "^sessions=2 current=$current0 " "$1: same sessions, same current session"
+  expect_field view "v == $view0" "$1: same TerminalView instance"
+  expect_field textSizeSp "v == $size1" "$1: same zoom"
+  expect_screen '^KEEPVIEW-DONE$' "$1: the last seeded line is on the live screen"
+  dump="$(dump_screen)" || fail "$1: could not read the live viewport"
+  [[ "${dump%%$'\n'*}" =~ $header && "${BASH_REMATCH[2]}" == 0 ]] || fail "$1: expected a live viewport"
+  rows="${BASH_REMATCH[1]}"
+  seen="$(sed -n '/^KEEPVIEW-/p' <<< "$dump")"
+  expected="$(sh "$HERE/ci-keepview.sh")"
+  # DONE is in the live viewport, so at most 300 rows back can contain the first seed line.
+  while (( offset < 300 )) && [[ "${seen%%$'\n'*}" != KEEPVIEW-1 ]]; do
+    dump="$(dump_screen "$rows")" || fail "$1: could not read scrollback"
+    [[ "${dump%%$'\n'*}" =~ $header && "${BASH_REMATCH[1]}" == "$rows" ]] || fail "$1: grid changed during the scrollback check"
+    next="${BASH_REMATCH[2]}"
+    moved=$((next - offset))
+    (( moved >= 0 && moved <= rows )) || fail "$1: unexpected viewport movement ($offset -> $next)"
+    (( moved > 0 )) || break
+    page="$(sed '1,/^---$/d' <<< "$dump" | sed -n "1,${moved}{ /^KEEPVIEW-/p; }")"
+    if [ -n "$page" ]; then seen="$page"$'\n'"$seen"; fi
+    offset="$next"
+  done
+  if [ "$seen" != "$expected" ]; then
+    diff -u --label expected-seed --label observed-seed <(printf '%s\n' "$expected") <(printf '%s\n' "$seen") || true
+    fail "$1: seeded scrollback changed (read up to $offset rows back)"
+  fi
+  log "ok: $1: KEEPVIEW-1 through KEEPVIEW-300 and DONE intact ($offset rows back)"
+  dump="$(dump_screen "$((-offset))")" || fail "$1: could not return to the live viewport"
+  [[ "${dump%%$'\n'*}" =~ $header && "${BASH_REMATCH[2]}" == 0 ]] || fail "$1: did not return to the live viewport"
+  grep -Fx 'KEEPVIEW-DONE' <<< "$dump" > /dev/null || fail "$1: live marker missing after scrolling"
+}
+
+hide_ime
+adb shell "run-as $PKG sh -c 'cat > files/home/keepview.sh'" < "$HERE/ci-keepview.sh"
+run_line 'clear'
+type_line 'sh%skeepview.sh'
+expect_screen '^KEEPVIEW-DONE$' "300 numbered lines printed"
+hide_ime
+cols_p="$(header_field cols)"
+rows_p="$(header_field rows)"
+acc0="$(adb shell settings get system accelerometer_rotation | tr -d '\r')"
+keepview_check "seeded"
+
+background_and_return
+keepview_check "after HOME and relaunch"
+
+rotate_to 1
+expect_field cols "v > $cols_p" "landscape widened the grid"
+expect_field rows "v < $rows_p" "landscape shortened the grid"
+keepview_check "in landscape"
+
+rotate_to 0
+expect_field cols "v == $cols_p" "portrait restored the grid width"
+expect_field rows "v == $rows_p" "portrait restored the grid height"
+keepview_check "after portrait-landscape-portrait"
+
+# Leave auto-rotate as it was found (portrait is already selected).
+case "$acc0" in 0 | 1) adb shell settings put system accelerometer_rotation "$acc0" ;; esac
+
 log "19: the zoom is saved across a process restart"
 hide_ime
 sleep 1 # DataStore writes asynchronously; give it a moment before the kill
@@ -1390,6 +1537,8 @@ shot 22-notification
 tap_bounds "$(shade_node 'text="2 sessions"')"
 expect_focus yes "tapping the notification opened the app"
 expect_screen "^sessions=2 current=$current2 " "same sessions, same current session"
+exit_records="$(activity_dump | app_activity_records)" || fail "could not read active Activity before Exit"
+[ -n "$exit_records" ] || fail "no Activity detected before Exit"
 tap_bounds "$(shade_node 'text="Exit"')"
 for i in $(seq 1 20); do
   service_running || break
@@ -1399,8 +1548,7 @@ service_running && fail "the service still runs after Exit"
 log "ok: Exit stopped the service"
 adb shell cmd statusbar collapse
 expect_focus no "Exit closed the app"
-adb shell dumpsys activity activities | grep "ActivityRecord.*$PKG/" > /dev/null && fail "an Activity is still around after Exit"
-log "ok: no Activity left"
+wait_exit_activity_gone
 adb shell dumpsys notification --noredact | grep -E "NotificationRecord.*pkg=$PKG" > /dev/null && fail "the notification is still posted after Exit"
 log "ok: notification removed"
 adb shell am start -W -n "$ACTIVITY" > /dev/null

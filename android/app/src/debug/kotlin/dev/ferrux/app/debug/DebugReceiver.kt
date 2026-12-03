@@ -39,6 +39,8 @@ import kotlinx.coroutines.launch
  * ```
  *
  * Format: one `key=value` header line, then `---`, then the grid text.
+ * An optional `scrollRows` integer moves through history before the dump, so CI
+ * can read deep scrollback in exact pages without relying on fling timing.
  *
  * It also writes `files/debug-ui.txt`, one `key=value` per line: the terminal
  * view's geometry and selection state ([dev.ferrux.terminal.TerminalView.debugState]),
@@ -125,6 +127,10 @@ class DebugReceiver : BroadcastReceiver() {
         var offset = 0
         var text = ""
         if (current != 0L && FerruxAppNative.loadError == null) {
+            if (intent.action == ACTION_DUMP_SCREEN) {
+                val scrollRows = intent.getIntExtra("scrollRows", 0)
+                if (scrollRows != 0) TerminalNative.scroll(current, scrollRows)
+            }
             val header = IntArray(SnapshotLayout.requiredSize(1, 1))
             var buf = header
             var n = TerminalNative.snapshot(current, buf)
@@ -203,6 +209,7 @@ class DebugReceiver : BroadcastReceiver() {
 
     private companion object {
         const val TAG = "FerruxDump"
+        const val ACTION_DUMP_SCREEN = "dev.ferrux.debug.DUMP_SCREEN"
         const val ACTION_SHOW_IME = "dev.ferrux.debug.SHOW_IME"
         const val ACTION_TYPE = "dev.ferrux.debug.TYPE"
         const val ACTION_KEEP_SCREEN_ON = "dev.ferrux.debug.KEEP_SCREEN_ON"
