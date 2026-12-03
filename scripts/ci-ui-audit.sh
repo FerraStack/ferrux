@@ -324,7 +324,10 @@ audit_ime_explicit_show() {
   send_text q
   expect_screen '^ALTSCREEN done$' "the probe exited"
   hide_keyboard
-  adb shell am broadcast -n "$RECEIVER" -a dev.ferrux.debug.SET_KEYBOARD_RECHECK --es ms "" > /dev/null
+  # Back to the default delays. The empty value is quoted for the device's shell: `adb shell`
+  # joins its arguments, drops an empty one, and `am` then exits 255 ("Argument expected after
+  # ms"), which audit_adb reads as a dropped transport.
+  adb shell "am broadcast -n $RECEIVER -a dev.ferrux.debug.SET_KEYBOARD_RECHECK --es ms ''" > /dev/null
 }
 
 clipboard_equals() { [ "$(ui_field clipboard)" = "$1" ]; }

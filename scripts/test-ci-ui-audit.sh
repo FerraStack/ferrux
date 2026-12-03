@@ -151,6 +151,12 @@ check "run_ui_audit runs the exit fixture and the notification as one unit" "$?"
 grep -qE 'audit_step audit_(narrow_exits|long_notification)' "$HERE/ci-ui-audit.sh"
 check "run_ui_audit has no separate step for the fixture or the notification" "$?" 1
 
+# `adb shell` drops an empty argument, and `am` then exits 255, which the wrapper reads as a
+# dropped transport (it did, at the end of audit_ime_explicit_show, in the first and the retried
+# run). An empty extra is quoted inside one command string instead.
+grep -qE -- "--es [A-Za-z_]+ \"\"" "$HERE/ci-ui-audit.sh"
+check "no adb call passes an empty extra as a separate argument" "$?" 1
+
 # The producer-to-dump contract of the keyboard recheck (UI-38). The line below is the text the
 # app's unit test pins (KeyboardAutoHideTest, theDumpLinesAreTheTextTheAuditParses); it goes
 # through the real ui_field and recheck_field, as the audit reads the debug dump.
