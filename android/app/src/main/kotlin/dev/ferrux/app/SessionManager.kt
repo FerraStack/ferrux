@@ -149,6 +149,7 @@ class SessionManager(private val context: Context) {
         if (_current.value == id) _current.value = newId
         TerminalNative.destroySession(id)
         lastCwd.remove(id)
+        noticed.remove(id)
         drainEvents(newId)
         return newId
     }

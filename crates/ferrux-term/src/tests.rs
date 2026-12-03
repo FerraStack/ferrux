@@ -100,12 +100,28 @@ fn osc4_slot_recolours_cells_already_on_screen_and_survives_a_theme_change() {
     t.feed(b"\x1b[38;5;255mN\x1b[0mP");
     t.feed(b"\x1b]4;255;rgb:11/22/33\x1b\\");
     let s = t.snapshot();
-    assert_eq!(s.cell(0, 0).fg, Rgb::new(0x11, 0x22, 0x33), "existing cell recoloured");
-    assert_ne!(s.cell(0, 1).fg, Rgb::new(0x11, 0x22, 0x33), "other text untouched");
+    assert_eq!(
+        s.cell(0, 0).fg,
+        Rgb::new(0x11, 0x22, 0x33),
+        "existing cell recoloured"
+    );
+    assert_ne!(
+        s.cell(0, 1).fg,
+        Rgb::new(0x11, 0x22, 0x33),
+        "other text untouched"
+    );
     t.set_palette(Theme::by_id("nord").unwrap().palette());
-    assert_eq!(t.snapshot().cell(0, 0).fg, Rgb::new(0x11, 0x22, 0x33), "kept across the switch");
+    assert_eq!(
+        t.snapshot().cell(0, 0).fg,
+        Rgb::new(0x11, 0x22, 0x33),
+        "kept across the switch"
+    );
     t.feed(b"\x1b]4;255;rgb:aa/bb/cc\x1b\\");
-    assert_eq!(t.snapshot().cell(0, 0).fg, Rgb::new(0xaa, 0xbb, 0xcc), "re-sent colour applies");
+    assert_eq!(
+        t.snapshot().cell(0, 0).fg,
+        Rgb::new(0xaa, 0xbb, 0xcc),
+        "re-sent colour applies"
+    );
 }
 
 #[test]
