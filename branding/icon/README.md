@@ -28,11 +28,13 @@ plus monochrome (themed icon) layer.
 
 ```
 branding/icon/tools/build.sh    # SVG layers -> VectorDrawables (python3)
-branding/icon/tools/verify.sh   # VectorDrawables -> SVG -> PNG, compared with icon-512.png
+branding/icon/tools/verify.sh   # (no arguments) VectorDrawables -> SVG -> PNG, compared with icon-512.png
 ```
 
 `tools/svg2vd.py` converts the layers (it accepts only what they use: `<path>` and
-`<rect>`, solid or gradient fills and strokes, `stop-opacity`) and refuses anything else.
+`<rect>`, solid or gradient fills and strokes, `stop-opacity`) and refuses anything else:
+an unsupported element or attribute (`opacity`, `fill-opacity`, `transform`, `style`, ...)
+is an error rather than being dropped, and so is a stroke width of zero or less.
 `tools/vd2svg.py` is its independent inverse, so `verify.sh` renders the shipped
 VectorDrawables rather than the masters: it rasterises background plus foreground over
 the 72 dp window at 512 px with `rsvg-convert`, compares the result with `icon-512.png`
@@ -44,8 +46,13 @@ decodes all four Android colour literals (`#RGB`, `#ARGB`, `#RRGGBB`, `#AARRGGBB
 rejects any other form. Anything it does not render is an error rather than ignored: any
 attribute on `<vector>` other than the size and viewport (so `alpha`, `tint`, `tintMode`,
 `autoMirrored`, ...), any element other than `<path>`, and any path or gradient attribute
-outside the list above (`tools:` design-time attributes are allowed). `verify.sh` fails
-when the reference is missing or unreadable or the comparison gives no numeric result.
+outside the list above (`tools:` design-time attributes are allowed). It also rejects what
+Android itself cannot draw or inflate, so the SVG render never stands in for a different
+result: a painted stroke whose `strokeWidth` is zero or omitted (Android draws a hairline,
+SVG draws nothing), a radial gradient with a radius of zero or less, a gradient with fewer
+than two `<item>` stops, and an `<item>` that has child elements. `verify.sh` takes no
+arguments (the limit is fixed at RMSE 0.01) and fails when the reference is missing or
+unreadable or the comparison gives no numeric result.
 
 ```
 python3 -I branding/icon/tools/test_verify.py   # probes: hostile variants must be rejected

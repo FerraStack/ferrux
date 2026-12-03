@@ -5,13 +5,17 @@
 # visible window at 512 px and compares the result with icon-512.png.
 # Also checks the monochrome layer's alpha coverage against the foreground's.
 # Needs python3, rsvg-convert (librsvg) and ImageMagick.
-# usage: branding/icon/tools/verify.sh [max-RMSE-fraction, default 0.01]
+# usage: branding/icon/tools/verify.sh   (no arguments; the limit is fixed at RMSE 0.01)
 set -eu
+if [ "$#" -ne 0 ]; then
+  echo "usage: verify.sh (takes no arguments; the RMSE limit is fixed)" >&2
+  exit 2
+fi
 export PYTHONDONTWRITEBYTECODE=1
 TOOLS=$(cd "$(dirname "$0")" && pwd)
 ICON=$TOOLS/..
 RES=${RES:-$ICON/../../android/app/src/main/res}
-MAX=${1:-0.01}
+MAX=0.01
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 python3 "$TOOLS/vd2svg.py" "$tmp/vd.svg" 18 18 72 72 \
@@ -29,9 +33,11 @@ metric() {
     exit 1
   fi
   FRAC=$(printf '%s' "$RAW" | sed -n 's/.*(\(.*\)).*/\1/p')
-  case $FRAC in
-    ''|*[!0-9.eE+-]*) echo "FAIL: no numeric metric from compare: $RAW" >&2; exit 1 ;;
-  esac
+  # a plain decimal fraction, optionally with an exponent; nothing else is a measurement
+  if ! printf '%s\n' "$FRAC" | grep -Eq '^[0-9]+(\.[0-9]+)?([eE][-+]?[0-9]+)?$'; then
+    echo "FAIL: no numeric metric from compare: $RAW" >&2
+    exit 1
+  fi
 }
 metric "$tmp/vd-512.png" "$ICON/icon-512.png" "$tmp/diff.png"
 frac=$FRAC

@@ -90,18 +90,24 @@ def main():
             fail(f"unsupported gradient type {kind!r} in {layer}")
         unsupported(g, GRADIENT_ATTRS[kind], layer, "gradient")
         values = {k: num(g.get(A + k), f"gradient {k}") for k in GRADIENT_ATTRS[kind] - {"type"}}
+        # Android refuses these at inflate time (a radial radius must be > 0, a
+        # gradient needs at least two colours), so they must not render here either.
+        if kind == "radial" and values["gradientRadius"] <= 0:
+            fail(f"radial gradientRadius {values['gradientRadius']:g} must be positive in {layer}")
         stops = []
         for item in g:
             if item.tag != "item":
                 fail(f"unsupported gradient element <{item.tag}> in {layer}")
+            if len(item):
+                fail(f"gradient <item> must be a leaf, found <{item[0].tag}> inside it in {layer}")
             unsupported(item, {"offset", "color"}, layer, "gradient item")
             offset = num(item.get(A + "offset"), "gradient offset")
             if not 0 <= offset <= 1:
                 fail(f"gradient offset {offset} outside 0..1 in {layer}")
             c, op = colour(item.get(A + "color"))
             stops.append(f'<stop offset="{offset:g}" stop-color="{c}" stop-opacity="{op:.4f}"/>')
-        if not stops:
-            fail(f"gradient without <item> stops in {layer}")
+        if len(stops) < 2:
+            fail(f"gradient needs at least two <item> stops, found {len(stops)} in {layer}")
         gid += 1
         ident = f"g{gid}"
         if kind == "linear":
@@ -174,6 +180,13 @@ def main():
                 if width < 0:
                     fail(f"strokeWidth {width:g} is negative in {layer}")
                 attrs.append(f'stroke-width="{width:g}"')
+            else:
+                width = 0.0
+            if (p.get(A + "strokeColor") is not None or "android:strokeColor" in holders) and width <= 0:
+                # Android draws a zero (or default, omitted) width as a one-pixel hairline;
+                # SVG draws nothing, so the render cannot stand in for the device.
+                fail(f"painted stroke needs a strokeWidth above 0 (found "
+                     f"{'none' if p.get(A + 'strokeWidth') is None else p.get(A + 'strokeWidth')}) in {layer}")
             for attr, svg_name, allowed in (("strokeLineCap", "stroke-linecap", LINE_CAPS),
                                             ("strokeLineJoin", "stroke-linejoin", LINE_JOINS)):
                 value = p.get(A + attr)

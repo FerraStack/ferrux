@@ -17,6 +17,23 @@ NS = "{http://www.w3.org/2000/svg}"
 SKIP = ("svg", "defs", "title", "linearGradient", "radialGradient", "stop")
 
 
+# Allowlist: an attribute the converter does not carry over (opacity, fill-opacity,
+# transform, style, ...) is rejected instead of silently dropped.
+PAINT_ATTRS = {"id", "fill", "fill-rule", "stroke", "stroke-width", "stroke-linecap",
+               "stroke-linejoin"}
+ATTRS = {"path": PAINT_ATTRS | {"d"},
+         "rect": PAINT_ATTRS | {"x", "y", "width", "height", "rx", "ry"},
+         "linearGradient": {"id", "x1", "y1", "x2", "y2", "gradientUnits"},
+         "radialGradient": {"id", "cx", "cy", "r", "gradientUnits"},
+         "stop": {"offset", "stop-color", "stop-opacity"}}
+
+
+def check_attrs(el, tag):
+    bad = sorted(k for k in el.attrib if k not in ATTRS[tag])
+    if bad:
+        raise SystemExit(f"unsupported <{tag}> attributes {bad}; the converter would drop them")
+
+
 def num(v):
     s = f"{float(v):.4f}".rstrip("0").rstrip(".")
     return "0" if s in ("", "-0") else s
@@ -80,6 +97,8 @@ def main():
     uses_aapt = False
     for el in root.iter():
         tag = el.tag.replace(NS, "")
+        if tag in ATTRS:
+            check_attrs(el, tag)
         if tag in SKIP:
             continue
         box = None
@@ -106,6 +125,9 @@ def main():
         if stroke and stroke != "none":
             kind, x = paint_xml("strokeColor", stroke, 8, box)
             (children if kind == "aapt" else attrs).append(x)
+            width = float(el.get("stroke-width", "1"))
+            if not 0 < width < float("inf"):  # SVG draws nothing; Android would draw a hairline
+                raise SystemExit(f"stroke-width {el.get('stroke-width')!r} must be above 0")
             attrs.append(f'android:strokeWidth="{el.get("stroke-width", "1")}"')
             if el.get("stroke-linecap"):
                 attrs.append(f'android:strokeLineCap="{el.get("stroke-linecap")}"')
