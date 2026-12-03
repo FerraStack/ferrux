@@ -120,7 +120,7 @@ expect_settings_nav_bar() {
     fail "$what: the Settings list runs under the navigation bar (ends at y=$list_bottom of $screen_h)"
   [ "$footer_bottom" -le "$list_bottom" ] ||
     fail "$what: the last Settings item is cut by the list edge (ends at y=$footer_bottom, list at $list_bottom)"
-  text="$(adb exec-out screencap | python3 -I "$HERE/ci-frame.py" region "$footer_left" "$footer_top" "$footer_right" "$footer_bottom")" ||
+  text="$(frame_fact region "$footer_left" "$footer_top" "$footer_right" "$footer_bottom")" ||
     fail "$what: could not read the screen buffer"
   log "Settings end text contrast ($what): $text"
   awk -v r="${text#* }" 'BEGIN { exit !(r >= 4.5) }' || fail "$what: the last item's painted text is only ${text#* }:1"
@@ -413,7 +413,7 @@ row_paint() {
   x0="${origin%,*}"
   y0="${origin#*,}"
   y0=$(awk -v y="$y0" -v r="$row" -v c="$ch" 'BEGIN { printf "%d", y + r * c }')
-  adb exec-out screencap | python3 -I "$HERE/ci-frame.py" glyph "$x0" "$y0" \
+  frame_fact glyph "$x0" "$y0" \
     "$(awk -v x="$x0" -v n="$2" -v c="$cw" 'BEGIN { printf "%d", x + n * c }')" \
     "$(awk -v y="$y0" -v c="$ch" 'BEGIN { printf "%d", y + c }')" || fail "could not read the screen buffer"
 }

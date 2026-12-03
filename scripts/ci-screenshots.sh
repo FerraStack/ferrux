@@ -41,7 +41,7 @@ shot() {
 # ci-frame.py, which reads the raw frame buffer).
 expect_status_bar() {
   local result
-  result="$(adb exec-out screencap | python3 -I "$HERE/ci-frame.py" status-bar)" ||
+  result="$(frame_fact status-bar)" ||
     fail "$1: could not read the screen buffer"
   log "status bar ($1): $result"
   set -- "$1" $result
@@ -49,12 +49,27 @@ expect_status_bar() {
   awk -v r="$5" 'BEGIN { exit !(r >= 4.5) }' || fail "$1: status bar icons are only $5:1 against $3"
 }
 
+# frame_fact <ci-frame.py arguments>: a fact about the painted frame. A screen capture that comes
+# back cut short (ci-frame.py exits 3) is captured again, up to three times; any other failure
+# is the caller's.
+frame_fact() {
+  local attempt rc=0
+  for attempt in 1 2 3; do
+    rc=0
+    adb exec-out screencap | python3 -I "$HERE/ci-frame.py" "$@" || rc=$?
+    [ "$rc" -eq 3 ] || return "$rc"
+    log "the screen capture was cut short ($attempt/3)" >&2
+    sleep 1
+  done
+  return "$rc"
+}
+
 # nav_icons <what>: "<background> <glyph> <ratio>" for the three navigation buttons of the
 # current frame (they occupy the bottom 48 dp; their glyph colour is the system's, not the app's).
 nav_icons() {
   local y0
   y0=$(($(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -n1 | cut -dx -f2) - $(px_of_dp 40)))
-  adb exec-out screencap | python3 -I "$HERE/ci-frame.py" nav-icons "$y0" ||
+  frame_fact nav-icons "$y0" ||
     fail "$1: could not read the screen buffer"
 }
 
@@ -70,7 +85,7 @@ expect_row_contrast() {
   x0="${origin%,*}"
   y0="${origin#*,}"
   y0=$(awk -v y="$y0" -v r="$1" -v c="$ch" 'BEGIN { printf "%d", y + r * c }')
-  result="$(adb exec-out screencap | python3 -I "$HERE/ci-frame.py" region "${x0}" "${y0}" \
+  result="$(frame_fact region "${x0}" "${y0}" \
     "$(awk -v x="$x0" -v n="$cols" -v c="$cw" 'BEGIN { printf "%d", x + n * c }')" \
     "$(awk -v y="$y0" -v c="$ch" 'BEGIN { printf "%d", y + c }')")" || fail "$2: could not read the screen buffer"
   ratio="${result#* }"

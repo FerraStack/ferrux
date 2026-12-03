@@ -8,6 +8,8 @@ and prints facts about painted pixels, so CI can check colours without an image 
   ci-frame.py nav-icons Y0        -> "<background> <glyph> <ratio> all=<back>,<home>,<recents>"
   ci-frame.py glyph X0 Y0 X1 Y1   -> "<background> <glyph> <ratio>"
 
+Exit status 3 means the frame was cut short (nothing was measured).
+
 The ratio is the best WCAG contrast between any pixel of the region (the glyphs) and the
 background (for `nav-icons`, the worst of the three buttons, each against its own background). For `status-bar` the region is the clock's area and the background is the bar
 between the clock and the icons; for `region` it is the pixel at the right edge of the
@@ -22,6 +24,11 @@ def main() -> int:
     w = int.from_bytes(data[0:4], "little")
     h = int.from_bytes(data[4:8], "little")
     off = len(data) - w * h * 4
+    # A capture cut short (the emulator can drop the end of the stream) has no header of a known
+    # size: say so with its own status, so the caller captures again instead of reading garbage.
+    if w <= 0 or h <= 0 or off not in (12, 16):
+        print("truncated frame: %d bytes for %dx%d" % (len(data), w, h), file=sys.stderr)
+        return 3
 
     def px(x, y):
         i = off + (y * w + x) * 4

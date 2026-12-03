@@ -102,5 +102,18 @@ class NavIcons(unittest.TestCase):
         self.assertLess(worst, 3.0)
 
 
+class Truncated(unittest.TestCase):
+    def test_a_cut_short_capture_is_reported_not_measured(self):
+        data = frame(320, 720, NORD, NORD, (DARK_GLYPH,) * 3)
+        for cut in (len(data) // 2, len(data) - 1, 5):
+            r = subprocess.run(
+                [sys.executable, "-I", FRAME, "region", "0", "0", "320", "10"],
+                input=data[:cut], capture_output=True,
+            )
+            self.assertEqual(r.returncode, 3, (cut, r.stderr))
+            self.assertIn(b"truncated", r.stderr)
+            self.assertEqual(r.stdout, b"")
+
+
 if __name__ == "__main__":
     unittest.main()

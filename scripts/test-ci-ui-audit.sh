@@ -157,6 +157,38 @@ check "run_ui_audit has no separate step for the fixture or the notification" "$
 grep -qE -- "--es [A-Za-z_]+ \"\"" "$HERE/ci-ui-audit.sh"
 check "no adb call passes an empty extra as a separate argument" "$?" 1
 
+# A screen capture cut short is captured again (frame_fact in ci-screenshots.sh), a failure that is
+# not a short capture is not.
+frame_rc="$(
+  export STUB="$WORK/frame" HERE
+  mkdir -p "$STUB"
+  : > "$STUB/count"
+  log() { :; }
+  sleep() { :; }
+  eval "$(sed -n '/^frame_fact()/,/^}/p' "$HERE/ci-screenshots.sh")"
+  # The first capture is cut short; the second is a 4x2 frame whose first row is white.
+  adb() {
+    echo x >> "$STUB/count"
+    if [ "$(wc -l < "$STUB/count" | tr -d ' ')" -eq 1 ]; then printf 'abc'; return 0; fi
+    python3 -I -c 'import sys; sys.stdout.buffer.write((4).to_bytes(4,"little")+(2).to_bytes(4,"little")+(1).to_bytes(4,"little")+b"\xff\xff\xff\xff"*8)'
+  }
+  out="$(frame_fact region 0 0 4 1)"
+  echo "$? $(wc -l < "$STUB/count" | tr -d ' ') $out"
+)"
+check "a cut short capture is taken again once, then measured" "$frame_rc" "0 2 #ffffff 1.00"
+frame_rc="$(
+  export STUB="$WORK/frame2" HERE
+  mkdir -p "$STUB"
+  : > "$STUB/count"
+  log() { :; }
+  sleep() { :; }
+  eval "$(sed -n '/^frame_fact()/,/^}/p' "$HERE/ci-screenshots.sh")"
+  adb() { echo x >> "$STUB/count"; printf 'abc'; }
+  frame_fact region 0 0 4 1 > /dev/null 2>&1
+  echo "$? $(wc -l < "$STUB/count" | tr -d ' ')"
+)"
+check "a capture that stays cut short is given up after three tries" "$frame_rc" "3 3"
+
 # The producer-to-dump contract of the keyboard recheck (UI-38). The line below is the text the
 # app's unit test pins (KeyboardAutoHideTest, theDumpLinesAreTheTextTheAuditParses); it goes
 # through the real ui_field and recheck_field, as the audit reads the debug dump.
