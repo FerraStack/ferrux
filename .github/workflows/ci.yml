@@ -36,6 +36,8 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
+      - name: Replay Activity dump parser (API 30 and API 35 formats)
+        run: scripts/test-ci-activity.sh
 
   android:
     name: Android (cargo-ndk + assembleDebug)
