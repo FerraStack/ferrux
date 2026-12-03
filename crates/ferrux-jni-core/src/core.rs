@@ -250,6 +250,21 @@ pub fn feed_local(id: i64, text: &str) {
     }
 }
 
+/// Shows `text` on the session's screen in the notice colour `rgb` (0xRRGGBB) without sending
+/// it to the program; a program's own colours are untouched.
+pub fn feed_notice(id: i64, text: &str, rgb: i32) {
+    if let Some(s) = session(id) {
+        s.feed_notice(text.as_bytes(), Rgb::from_u32(rgb as u32 & 0xFF_FFFF));
+    }
+}
+
+/// Recolours the notices already on session `id`'s screen (a theme change).
+pub fn set_notice_color(id: i64, rgb: i32) {
+    if let Some(s) = session(id) {
+        s.with_terminal(|t| t.set_notice_color(Rgb::from_u32(rgb as u32 & 0xFF_FFFF)));
+    }
+}
+
 /// The session process's working directory while it runs.
 pub fn cwd(id: i64) -> Option<String> {
     Some(session(id)?.cwd()?.to_string_lossy().into_owned())

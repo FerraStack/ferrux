@@ -69,6 +69,15 @@ class TerminalView @JvmOverloads constructor(
     /** Selection handles and the Copy/Paste action mode. */
     internal val selection = TerminalSelection(this)
 
+    /** The jump button's touch target: at least the platform minimum, around the round button. */
+    private fun jumpHitRect(): RectF {
+        val half = max(jumpRect.width(), MIN_TARGET_DP * resources.displayMetrics.density) / 2
+        return RectF(
+            jumpRect.centerX() - half, jumpRect.centerY() - half,
+            jumpRect.centerX() + half, jumpRect.centerY() + half,
+        )
+    }
+
     /** The terminal being shown. Setting it resizes the backend to this view's grid. */
     var backend: TerminalBackend? = null
         set(value) {
@@ -309,7 +318,7 @@ class TerminalView @JvmOverloads constructor(
     init {
         isFocusable = true
         isFocusableInTouchMode = true
-        contentDescription = "Terminal"
+        contentDescription = context.getString(R.string.ferrux_terminal_description)
         updateFontMetrics()
     }
 
@@ -414,7 +423,16 @@ class TerminalView @JvmOverloads constructor(
     /** Top of [row] in view coordinates (rows below the grid continue the pattern). */
     internal fun rowTop(row: Int): Float = paddingTop + row * cellHeight
 
+    /**
+     * How many times the keyboard was asked for (a tap, the ☰ key row, a return to the app).
+     * A caller that hides the keyboard automatically compares it before and after, so it
+     * never cancels a request the user made in between.
+     */
+    var keyboardRequests: Int = 0
+        private set
+
     fun showKeyboard() {
+        keyboardRequests++
         requestFocus()
         inputMethodManager.showSoftInput(this, 0)
     }
@@ -842,7 +860,7 @@ class TerminalView @JvmOverloads constructor(
             tapCounter.reset()
             return
         }
-        if (!jumpRect.isEmpty && jumpRect.contains(e.x, e.y)) {
+        if (!jumpRect.isEmpty && jumpHitRect().contains(e.x, e.y)) {
             tapCounter.reset()
             backend?.scroll(-frameDisplayOffset)
             invalidate()
@@ -988,6 +1006,8 @@ class TerminalView @JvmOverloads constructor(
             "cursorDrawn" to cursorDrawn,
             "cursorBlink" to if (cursorBlink) "1" else "0",
             "textSizeSp" to "%.1f".format(java.util.Locale.ROOT, textSizeSp),
+            // The view holds focus and its window has input focus (hardware keys reach it).
+            "focused" to if (hasFocus() && hasWindowFocus()) "1" else "0",
         ) + selection.debugState()
     }
 
@@ -1256,6 +1276,7 @@ class TerminalView @JvmOverloads constructor(
         private const val SCROLLBAR_FADE_MS = 300L
         private const val JUMP_RADIUS_DP = 20f
         private const val JUMP_MARGIN_DP = 14f
+        private const val MIN_TARGET_DP = 48f
 
         /** Font size change per Ctrl+Alt+= / Ctrl+Alt+- press. */
         private const val ZOOM_STEP = 1.1f

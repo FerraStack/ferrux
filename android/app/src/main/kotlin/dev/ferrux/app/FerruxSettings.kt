@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
@@ -79,6 +80,23 @@ class FerruxSettings internal constructor(
     /** What happens when a program writes the clipboard with OSC 52. */
     val clipboardWrites: StateFlow<ClipboardPolicy> = _clipboardWrites.asStateFlow()
 
+    private val _clipboardPolicyEpoch = MutableStateFlow(0L)
+
+    /**
+     * Counts every change of [clipboardWrites]. The policy flow is conflated, so an
+     * observer can miss Ask → Deny → Ask; the count cannot be missed: a pending clipboard
+     * question carries the value it was asked under and is void once it differs.
+     */
+    val clipboardPolicyEpoch: StateFlow<Long> = _clipboardPolicyEpoch.asStateFlow()
+
+    /** The count goes up before the policy changes, so a reader of the new policy never sees the old count. */
+    @Synchronized
+    private fun setClipboardPolicy(value: ClipboardPolicy) {
+        if (_clipboardWrites.value == value) return
+        _clipboardPolicyEpoch.update { it + 1 }
+        _clipboardWrites.value = value
+    }
+
     private val _closeOnCleanExit = MutableStateFlow(true)
 
     /**
@@ -125,9 +143,11 @@ class FerruxSettings internal constructor(
 
     private fun apply(prefs: Preferences) {
         _fontSizeSp.value = prefs[FONT_SIZE_SP]
-        _clipboardWrites.value = prefs[CLIPBOARD_WRITES]
-            ?.let { name -> ClipboardPolicy.entries.firstOrNull { it.name == name } }
-            ?: ClipboardPolicy.ASK
+        setClipboardPolicy(
+            prefs[CLIPBOARD_WRITES]
+                ?.let { name -> ClipboardPolicy.entries.firstOrNull { it.name == name } }
+                ?: ClipboardPolicy.ASK,
+        )
         _closeOnCleanExit.value = prefs[CLOSE_ON_CLEAN_EXIT] ?: true
         _keepScreenOn.value = prefs[KEEP_SCREEN_ON] ?: false
         _theme.value = prefs[THEME] ?: DEFAULT_THEME
@@ -144,7 +164,7 @@ class FerruxSettings internal constructor(
     }
 
     fun setClipboardWrites(value: ClipboardPolicy): Job {
-        _clipboardWrites.value = value
+        setClipboardPolicy(value)
         return scope.launch { store.edit { it[CLIPBOARD_WRITES] = value.name } }
     }
 

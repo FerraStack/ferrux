@@ -178,6 +178,8 @@ pub struct Terminal {
     /// Spots screen clears in the output, alongside the engine's parser.
     clears: vte::Parser,
     clear_seen: ClearDetector,
+    /// The colour of text written with [`Terminal::feed_notice`], or `None` before the first.
+    notice_color: Option<Rgb>,
 }
 
 /// Records whether the output cleared the screen: ED 2/3 (`CSI 2 J`, as sent
@@ -226,6 +228,7 @@ impl Terminal {
             pullable: 0,
             clears: vte::Parser::new(),
             clear_seen: ClearDetector::default(),
+            notice_color: None,
         }
     }
 
@@ -260,6 +263,28 @@ impl Terminal {
             // Same engine options: only forces full damage.
             self.apply_engine_config();
         }
+    }
+
+    /// Sets the colour of the app's own notice text (see [`Terminal::feed_notice`]) and redraws
+    /// it, including notice cells already on the screen.
+    pub fn set_notice_color(&mut self, color: Rgb) {
+        if self.notice_color != Some(color) {
+            self.notice_color = Some(color);
+            // Same engine options: only forces full damage.
+            self.apply_engine_config();
+        }
+    }
+
+    /// Shows `bytes` (plain text and cursor movement, no colour selection) in the notice colour
+    /// on the screen, then resets the attributes. The colour is a slot that no escape sequence
+    /// can select ([`NamedColor::BrightForeground`], which the parser never produces), so a
+    /// program's own text, in any palette index or the default colours, is never recoloured by
+    /// the notice, and the notice follows [`Terminal::set_notice_color`].
+    pub fn feed_notice(&mut self, bytes: &[u8]) {
+        self.feed(b"\x1b[0m");
+        self.term.grid_mut().cursor.template.fg = Color::Named(NamedColor::BrightForeground);
+        self.feed(bytes);
+        self.feed(b"\x1b[0m");
     }
 
     /// Changes the cursor shape used until a program picks one (DECSCUSR).
@@ -782,9 +807,12 @@ impl Terminal {
                 match n {
                     _ if i < 8 && brighten => indexed(i + 8),
                     _ if i < 16 => indexed(i),
-                    NamedColor::Foreground
-                    | NamedColor::BrightForeground
-                    | NamedColor::DimForeground => colors[NamedColor::Foreground]
+                    // Only `feed_notice` writes this slot; no program can select it.
+                    NamedColor::BrightForeground => {
+                        return self.notice_color.unwrap_or(palette.foreground);
+                    }
+                    NamedColor::Foreground | NamedColor::DimForeground => colors
+                        [NamedColor::Foreground]
                         .map(Rgb::from)
                         .unwrap_or(palette.foreground),
                     NamedColor::Background => colors[NamedColor::Background]

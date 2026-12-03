@@ -54,16 +54,16 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Edge-to-edge with transparent bars over the terminal background; the
-        // content applies the insets itself (see FerruxScreen).
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-        )
-        requestNotificationPermission()
-
         val loadError = FerruxAppNative.loadError
         val settings = FerruxSettings.get(this)
+        // Edge-to-edge with transparent bars over the terminal background; the content
+        // applies the insets itself (see FerruxScreen). The first frame already has the bar
+        // icons of the chosen theme (dark icons on a light one); later changes go through
+        // applyWindowColors.
+        val firstTheme = TerminalTheme.byId(settings.theme.value)
+        enableEdgeToEdge(statusBarStyle = barStyle(firstTheme), navigationBarStyle = barStyle(firstTheme))
+        requestNotificationPermission()
+
         val installer = (application as FerruxApplication).bootstrap
         setupDone = installer == null || !installer.available ||
             installer.state.value == BootstrapState.Installed
@@ -97,14 +97,14 @@ class MainActivity : ComponentActivity() {
 
     /** System bar icons and the window background follow the terminal theme. */
     private fun applyWindowColors(theme: TerminalTheme) {
-        val transparent = android.graphics.Color.TRANSPARENT
-        val style = if (theme.dark) {
-            SystemBarStyle.dark(transparent)
-        } else {
-            SystemBarStyle.light(transparent, transparent)
-        }
-        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+        enableEdgeToEdge(statusBarStyle = barStyle(theme), navigationBarStyle = barStyle(theme))
         window.setBackgroundDrawable(ColorDrawable(theme.background.toArgb()))
+    }
+
+    /** Transparent bars over the terminal background, with icons that contrast with it. */
+    private fun barStyle(theme: TerminalTheme): SystemBarStyle {
+        val transparent = android.graphics.Color.TRANSPARENT
+        return if (theme.dark) SystemBarStyle.dark(transparent) else SystemBarStyle.light(transparent, transparent)
     }
 
     override fun onStart() {

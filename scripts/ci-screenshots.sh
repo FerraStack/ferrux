@@ -4,12 +4,12 @@
 # the terminal grid (via the debug-only DebugReceiver dump), UI nodes (via
 # uiautomator) and crashes (logcat). Any failed assertion fails the job.
 #
-#   ci-screenshots.sh <app-debug.apk> [full|smoke]
+#   ci-screenshots.sh <app-debug.apk> [full|smoke] [api-apk-directory]
 #
 # Both modes start from a fresh install: the first-run setup downloads and
 # installs the bootstrap, and the session must be $PREFIX/bin/bash.
 # full:  + pkg install python git, then the UI checks (API 35, screenshots posted).
-# smoke: bootstrap + bash + echo only (used for the API 30 job).
+# smoke: bootstrap + bash + echo and narrow large-font keys (API 30).
 set -euo pipefail
 
 APK="${1:?usage: ci-screenshots.sh <app-debug.apk> [full|smoke]}"
@@ -20,6 +20,8 @@ RECEIVER="$PKG/dev.ferrux.app.debug.DebugReceiver"
 OUT="${OUT:-screenshots}"
 mkdir -p "$OUT"
 HERE="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=scripts/ci-adb-guard.sh
+. "$HERE/ci-adb-guard.sh"
 
 log() { echo "== $*"; }
 fail() {
@@ -28,8 +30,67 @@ fail() {
 }
 
 shot() {
+  # An adb transport that dropped ("device offline") is not a test failure: reconnect first.
+  ensure_device "screenshot $1" || fail "emulator unavailable before screenshot $1"
   adb exec-out screencap -p > "$OUT/$1.png"
   log "screenshot $1"
+}
+
+# expect_status_bar <what>: the status bar is painted in the colour of the screen below it,
+# and its icons (the clock at the left) contrast with that colour by at least 4.5:1 (see
+# ci-frame.py, which reads the raw frame buffer).
+expect_status_bar() {
+  local result
+  result="$(frame_fact status-bar)" ||
+    fail "$1: could not read the screen buffer"
+  log "status bar ($1): $result"
+  set -- "$1" $result
+  [ "$2" = same ] || fail "$1: the status bar is $3, but the screen below it is $4"
+  awk -v r="$5" 'BEGIN { exit !(r >= 4.5) }' || fail "$1: status bar icons are only $5:1 against $3"
+}
+
+# frame_fact <ci-frame.py arguments>: a fact about the painted frame. A screen capture that comes
+# back cut short (ci-frame.py exits 3) is captured again, up to three times; any other failure
+# is the caller's.
+frame_fact() {
+  local attempt rc=0
+  for attempt in 1 2 3; do
+    rc=0
+    adb exec-out screencap | python3 -I "$HERE/ci-frame.py" "$@" || rc=$?
+    [ "$rc" -eq 3 ] || return "$rc"
+    log "the screen capture was cut short ($attempt/3)" >&2
+    sleep 1
+  done
+  return "$rc"
+}
+
+# nav_icons <what>: "<background> <glyph> <ratio>" for the three navigation buttons of the
+# current frame (they occupy the bottom 48 dp; their glyph colour is the system's, not the app's).
+nav_icons() {
+  local y0
+  y0=$(($(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -n1 | cut -dx -f2) - $(px_of_dp 40)))
+  frame_fact nav-icons "$y0" ||
+    fail "$1: could not read the screen buffer"
+}
+
+# expect_row_contrast <row> <what>: the painted glyphs of a terminal row contrast with the
+# terminal background by at least 4.5:1 (the WCAG floor for text), measured on the frame.
+expect_row_contrast() {
+  local origin cell cw ch x0 y0 cols result ratio
+  origin="$(ui_field origin)"
+  cell="$(ui_field cell)"
+  cols="$(ui_field cols)"
+  cw="${cell%,*}"
+  ch="${cell#*,}"
+  x0="${origin%,*}"
+  y0="${origin#*,}"
+  y0=$(awk -v y="$y0" -v r="$1" -v c="$ch" 'BEGIN { printf "%d", y + r * c }')
+  result="$(frame_fact region "${x0}" "${y0}" \
+    "$(awk -v x="$x0" -v n="$cols" -v c="$cw" 'BEGIN { printf "%d", x + n * c }')" \
+    "$(awk -v y="$y0" -v c="$ch" 'BEGIN { printf "%d", y + c }')")" || fail "$2: could not read the screen buffer"
+  ratio="${result#* }"
+  log "text contrast ($2): $result"
+  awk -v r="$ratio" 'BEGIN { exit !(r >= 4.5) }' || fail "$2: painted text is only $ratio:1 on ${result% *}"
 }
 
 # --- terminal state ----------------------------------------------------------
@@ -40,6 +101,12 @@ dump_screen() {
   if [ "$#" -gt 0 ]; then extra=(--ei scrollRows "$1"); fi
   adb shell am broadcast -n "$RECEIVER" -a dev.ferrux.debug.DUMP_SCREEN "${extra[@]}" > /dev/null || return
   adb exec-out run-as "$PKG" cat files/debug-screen.txt
+}
+
+# A negative assertion must not pass on a failed read or a prior dump.
+fresh_screen() {
+  adb shell run-as "$PKG" rm -f files/debug-screen.txt || return
+  dump_screen
 }
 
 # expect_screen <ERE> <what> [seconds]: waits (default 30 s) for the
@@ -86,7 +153,10 @@ grid_row() { grid_lines | grep -nE -- "$1" | tail -n1 | cut -d: -f1 | awk '{ pri
 
 # --- terminal view state (selection UI, geometry, clipboard) -----------------
 
+# The previous dump is removed first: after a dropped transport a failed broadcast must read as
+# no data, never as the old file.
 ui_state() {
+  adb shell run-as "$PKG" rm -f files/debug-ui.txt || return
   adb shell am broadcast -n "$RECEIVER" -a dev.ferrux.debug.DUMP_SCREEN > /dev/null
   adb exec-out run-as "$PKG" cat files/debug-ui.txt
 }
@@ -213,6 +283,7 @@ ctrl_alt() { adb shell input keycombination KEYCODE_CTRL_LEFT KEYCODE_ALT_LEFT "
 # --- UI nodes ----------------------------------------------------------------
 
 ui_dump() {
+  adb shell rm -f /sdcard/ui.xml > /dev/null 2>&1 || true
   adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
   adb exec-out cat /sdcard/ui.xml 2> /dev/null || true
 }
@@ -292,6 +363,59 @@ tap_text() {
   done
   ui_dump_windows > "$OUT/ui-missing.xml"
   fail "no UI node with text '$1' (see ui-missing.xml)"
+}
+
+# node_edge <fixed-string> <n>: the <n>th number (1 left, 2 top, 3 right, 4 bottom) of the
+# bounds of the first node matching it, in pixels.
+node_edge() {
+  node "$1" | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | grep -oE '[0-9]+' | sed -n "${2}p"
+}
+
+# px_of_dp <dp>: device pixels in <dp> density-independent pixels.
+px_of_dp() { echo $(($1 * $(adb shell wm density | grep -oE '[0-9]+' | tail -n1) / 160)); }
+
+# insets_evidence <name>: what the system says about its bars, for the artifact (the
+# cause of a clipped node is read from here, not guessed).
+insets_evidence() {
+  { echo "== wm size: $(adb shell wm size | tr '\n' ' ')"
+    echo "== wm density: $(adb shell wm density | tr '\n' ' ')"
+    adb shell dumpsys window 2> /dev/null | grep -iE 'InsetsSource|navigationBar|mStable|mDisplayFrame|mParentFrame' | head -n 40
+  } > "$OUT/insets-$1.txt" || true
+}
+
+# expect_touch_target <fixed-string> <what>: the node is at least 48dp tall (the platform's
+# minimum touch target; one pixel of rounding allowed).
+#
+# `uiautomator dump` clips every node at the end of the display's usable area, which on the
+# API 30 three-button emulator is above the end of the app's own layout (the root views
+# themselves report y=664 on a 720 px screen while the key row ends at 672). A bottom-row key
+# can therefore read short although it is whole. When the dump says "short", the target is
+# checked the way a user meets it: a tap on the last pixel of the nominal 48dp cell must
+# reach the key (only the CTRL toggle shows a tap, so only it can be probed this way).
+expect_touch_target() {
+  local top bottom min full x y
+  top="$(node_edge "$1" 2)"
+  bottom="$(node_edge "$1" 4)"
+  full=$(px_of_dp 48)
+  min=$((full - 1))
+  [ -n "$top" ] && [ -n "$bottom" ] || fail "$2: no node matching $1"
+  if [ $((bottom - top)) -ge "$min" ]; then
+    log "ok: $2 is $((bottom - top)) px tall (48dp = $full px)"
+    return 0
+  fi
+  insets_evidence "$(printf '%s' "$2" | tr -c 'A-Za-z0-9' '-')"
+  case "$1" in
+    *key-CTRL*) ;;
+    *) fail "$2: $((bottom - top)) px tall, below 48dp ($min px)" ;;
+  esac
+  x=$((($(node_edge "$1" 1) + $(node_edge "$1" 3)) / 2))
+  y=$((top + full - 2))
+  log "$2: the dump reports $((bottom - top)) px (clipped at the display edge); probing a tap at y=$y, the cell's last pixels"
+  adb shell input tap "$x" "$y"
+  expect_node "$1" 'checked="true"'
+  tap_node "$1"
+  expect_node "$1" 'checked="false"'
+  log "ok: $2 reacts to a tap on its last pixel row (48dp = $full px, dump clipped it to $((bottom - top)) px)"
 }
 
 # swipe_node <fixed-string> <from-x%> <to-x%>: a horizontal swipe across a node's
@@ -436,6 +560,68 @@ hide_ime() {
     sleep 0.5
   done
   fail "could not hide the soft keyboard ($rows < $ROWS_FULL rows)"
+}
+
+# Uses the IME's own state, independent of font and display changes.
+hide_keyboard() {
+  if ime_shown; then adb shell input keyevent KEYCODE_BACK; fi
+  wait_for "soft keyboard hidden" not ime_shown
+}
+
+fixture_settings() {
+  adb shell am broadcast -n "$RECEIVER" -a dev.ferrux.debug.SET_UI_FIXTURE "$@" > /dev/null
+}
+
+# The CTRL double tap has a 350 ms window, shorter than two separate `input tap` processes
+# take, so the Locked state is set through a debug hook (the gesture is a unit test with a
+# frozen clock). What this checks is the key as the user meets it: the accessibility node is
+# on, and the terminal really keeps the modifier for more than one key, which Once does not.
+lock_ctrl() {
+  local tag='resource-id="key-CTRL"'
+  expect_node "$tag" 'checked="false"'
+  adb shell am broadcast -n "$RECEIVER" -a dev.ferrux.debug.SET_MODIFIER --es mod CTRL --es state Locked > /dev/null
+  expect_node "$tag" 'checked="true"'
+}
+
+# unlock_ctrl: a real tap on a locked CTRL turns it off.
+unlock_ctrl() {
+  tap_node 'resource-id="key-CTRL"'
+  expect_node 'resource-id="key-CTRL"' 'checked="false"'
+}
+
+# expect_ctrl_locked_behaviour: two keys sent one after the other with CTRL locked are both
+# control characters (the line discipline echoes ^A^B), unlike an armed (Once) CTRL, which
+# applies to the first key only (StickyModifierStateTest).
+expect_ctrl_locked_behaviour() {
+  send_text 'cat\n'
+  sleep 1
+  lock_ctrl
+  send_text 'a'
+  send_text 'b'
+  expect_screen '\^A\^B' "a locked CTRL applied to two keys in a row"
+  send_text 'c' # ^C ends cat
+  expect_screen '^~ \$' "back at the prompt after ^C"
+  unlock_ctrl
+}
+
+# Pair the disputed widths and the midpoint on both Android font-scaling implementations.
+large_font_keys() {
+  local theme="$1" width="$2" layout="$3"
+  local prefix="audit-keys-$theme-$width-$layout"
+  adb shell wm size "${width}x720"
+  fixture_settings --es theme "$theme" --es keys "$layout"
+  expect_ui settings "^theme:$theme,.*extraKeys:$layout," "theme and key layout applied"
+  wait_node 'resource-id="key-CTRL"' > /dev/null
+  if [ "$layout" = TWO_ROWS ]; then
+    wait_node 'resource-id="key-HOME"' > /dev/null
+    expect_touch_target 'resource-id="key-PGUP"' "Page Up (top row) at 1.5 font scale, ${width}dp"
+    expect_touch_target 'resource-id="key-CTRL"' "Control (bottom row) at 1.5 font scale, ${width}dp"
+  else
+    expect_touch_target 'resource-id="key-CTRL"' "Control at 1.5 font scale, ${width}dp"
+  fi
+  lock_ctrl
+  shot "$prefix"
+  unlock_ctrl
 }
 
 # --- input -------------------------------------------------------------------
@@ -716,8 +902,95 @@ hide_ime
 shot 02-echo
 check_crash
 
+log "02c: CTRL locked keeps applying"
+expect_ctrl_locked_behaviour
+
+# --- Settings ----------------------------------------------------------------
+
+# open_settings: drawer → Settings (the ☰ extra key, or an edge swipe when the
+# extra keys are hidden), then waits for the theme picker.
+open_settings() {
+  hide_keyboard
+  if [ -n "$(node 'content-desc="Sessions"')" ]; then
+    tap_node 'content-desc="Sessions"'
+  else
+    local y
+    y="$(ui_field origin | cut -d, -f2)"
+    adb shell input swipe 12 $((y + 600)) 500 $((y + 600)) 250
+    sleep 0.5
+    if [ -z "$(node 'text="Settings"')" ]; then
+      adb shell am start -n "$ACTIVITY" > /dev/null 2>&1 || true
+      sleep 0.5
+      adb shell am broadcast -n "$RECEIVER" -a dev.ferrux.debug.OPEN_DRAWER > /dev/null
+    fi
+  fi
+  tap_node 'text="Settings"'
+  wait_node 'content-desc="Back"' > /dev/null
+}
+
+# close_settings [keyboard-up]: Back, then checks that the same terminal has focus and that
+# closing did not revive a keyboard that was hidden (open_settings hides it first).
+close_settings() {
+  adb shell input keyevent KEYCODE_BACK
+  local i closed=0
+  for i in $(seq 1 20); do
+    if [ -z "$(node 'content-desc="Back"')" ]; then closed=1; break; fi
+    sleep 0.5
+  done
+  [ "$closed" = 1 ] || fail "Settings did not close"
+  expect_ui focused '^1$' "the terminal has focus after Settings closed"
+  [ "${1:-}" = keyboard-up ] && return 0
+  # The system restores a keyboard asynchronously; give it time to show itself.
+  sleep 2
+  ime_shown && fail "closing Settings brought the soft keyboard back"
+  log "ok: the soft keyboard stayed hidden after Settings closed"
+}
+
+# settings_tap <fixed string>: scrolls the settings list until a node matching
+# it is on screen, then taps it.
+settings_tap() {
+  local i n bottom limit
+  # The list scrolls behind the navigation bar, so a node there is "visible" but a tap on
+  # it would hit the bar: only tap nodes that end above it.
+  limit=$(($(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -n1 | cut -dx -f2) - $(px_of_dp 72)))
+  for i in $(seq 1 8); do
+    n="$(node "$1")"
+    if [ -n "$n" ]; then
+      bottom="$(printf '%s' "$n" | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | grep -oE '[0-9]+' | sed -n 4p)"
+      if [ "${bottom:-0}" -le "$limit" ]; then
+        tap_bounds "$n"
+        return 0
+      fi
+    fi
+    adb shell input swipe 540 1700 540 1000 400
+    sleep 0.5
+  done
+  ui_dump > "$OUT/ui-missing.xml"
+  fail "no settings item matching $1 (see ui-missing.xml)"
+}
+
+# The audit scenarios (also run on API 30 for the large-font previews below).
+
+# The audit scenarios; the large-font previews also run on API 30 (smoke) below.
+# shellcheck source=scripts/ci-ui-audit.sh
+source "$HERE/ci-ui-audit.sh"
+
 if [ "$MODE" = smoke ]; then
-  log "smoke test passed"
+  adb shell wm density 160
+  adb shell settings put system font_scale 1.5
+  for theme in nord solarized-light; do
+    for width in 320 340 360; do
+      large_font_keys "$theme" "$width" TWO_ROWS
+      large_font_keys "$theme" "$width" ONE_ROW
+    done
+    # The two app-owned Settings previews (font sample, key cap) at the same narrow viewport.
+    audit_step audit_narrow_samples "$theme" 320
+  done
+  adb shell settings put system font_scale 1.0
+  adb shell wm size reset
+  adb shell wm density reset
+  check_crash
+  log "smoke and narrow-key checks passed"
   exit 0
 fi
 
@@ -934,11 +1207,24 @@ expect_ui jumpButton '^[0-9]+,[0-9]+,[0-9]+,[0-9]+$' "jump-to-live button shown"
 off1="$(ui_field offset)"
 expect_screen "^$((400 - ROWS_FULL - off1 + 3))\$" "the grid shows older lines"
 shot 11-scrollback
-drag_rows 10 60
-sleep 2 # let the fling settle
-off2="$(ui_field offset)"
-[ "$off2" -gt $((off1 + 15)) ] || fail "fling did not carry on: offset $off1 -> $off2"
-log "ok: fling carried on after the finger lifted (offset $off1 -> $off2)"
+# A fast swipe of 10 rows moves the view by exactly 10 lines when no fling follows, and by
+# more when the lift-off velocity starts one. A loaded emulator sometimes delivers the swipe
+# too slowly for the platform's fling threshold (offset 10 -> 20, nothing after the finger), so
+# a quick swipe gets up to three tries, each faster than the last, before it counts as a failure.
+flung=
+for swipe_ms in 60 40 25; do
+  before="$(ui_field offset)"
+  drag_rows 10 "$swipe_ms"
+  sleep 2 # let the fling settle
+  off2="$(ui_field offset)"
+  if [ "$off2" -gt $((before + 15)) ]; then
+    flung=1
+    break
+  fi
+  log "swipe of $swipe_ms ms moved the view $before -> $off2 without a fling; retrying faster"
+done
+[ -n "$flung" ] || fail "fling did not carry on after three quick swipes: last offset $before -> $off2"
+log "ok: fling carried on after the finger lifted (offset $before -> $off2)"
 tap_rect "$(ui_field jumpButton)"
 expect_ui offset '^0$' "jump button returned to the live screen"
 expect_screen '^400$' "live screen again"
@@ -1189,10 +1475,18 @@ type_line 'echo%sBEFORE-EXIT'
 expect_screen '^BEFORE-EXIT$' "marker line"
 failed="$(header_field current)"
 type_line 'exit%s3'
-expect_screen '^\[Process completed \(exit code 3\)' "exit notice in the grid"
+expect_screen '^Process completed$' "exit notice in the grid"
+expect_screen '^Exit code 3$' "the exit reason"
+expect_screen '^Press Enter to restart$' "the restart instruction is a whole line"
+expect_screen '^Swipe to close$' "the close instruction is a whole line"
 expect_screen "^sessions=1 current=$failed .* exits=3 " "the failed session stays open, marked exited"
 expect_screen '^BEFORE-EXIT$' "its output is still readable"
 hide_ime
+for notice_line in 'Process completed' 'Exit code 3' 'Press Enter to restart' 'Swipe to close'; do
+  notice_row="$(grid_row "^$notice_line")"
+  [ -n "$notice_row" ] || fail "no '$notice_line' row in the exit notice"
+  expect_row_contrast "$notice_row" "exit notice '$notice_line'"
+done
 shot 19-exited
 tap_node 'content-desc="Sessions"'
 wait_node 'Exited with code 3' > /dev/null
@@ -1213,7 +1507,7 @@ tap_node 'text="New session"'
 expect_screen '^sessions=2 ' "second session"
 expect_screen '^~ \$' "second session prompt"
 type_line 'exit%s1'
-expect_screen '^\[Process completed \(exit code 1\)' "exit notice"
+expect_screen '^Exit code 1$' "exit notice"
 hide_ime
 swipe_node 'content-desc="Terminal"' 80 15
 expect_screen '^sessions=1 .* exits=- ' "the swipe closed the exited session"
@@ -1368,6 +1662,8 @@ tap_node 'content-desc="Sessions"'
 tap_node "content-desc=\"Options for $last\""
 tap_text 'Rename'
 wait_node 'class="android.widget.EditText"' > /dev/null
+sleep 1
+shot 27a-rename-dialog
 # The field starts with the old name selected, so typing replaces it.
 for attempt in 1 2; do
   adb shell input text build
@@ -1377,9 +1673,16 @@ for attempt in 1 2; do
   adb shell input keycombination KEYCODE_CTRL_LEFT KEYCODE_A
   adb shell input keyevent KEYCODE_DEL
 done
-node 'class="android.widget.EditText"' | grep 'text="build"' > /dev/null || fail "could not type the new name"
+expect_node 'class="android.widget.EditText"' 'text="build"'
+view_before_rename_recreation="$(header_field view)"
+adb shell settings put system font_scale 1.05
+expect_field view "v != 0 && v != $view_before_rename_recreation" "the Activity was recreated"
+expect_node 'class="android.widget.EditText"' 'text="build"' 'focused="true"'
+shot 27b-rename-recreated
 tap_text 'Rename'
 expect_titles "$rest|build" "the session is renamed in place"
+adb shell settings put system font_scale 1.0
+wait_node 'content-desc="Options for build"' > /dev/null
 tap_node 'content-desc="Options for build"'
 tap_text 'Move up'
 expected="${rest%"$prev"}build|$prev"
@@ -1398,74 +1701,20 @@ type_line 'cd'
 expect_screen '^~ \$' "back in ~"
 hide_ime
 
-# --- Settings ----------------------------------------------------------------
-
-# hide_keyboard: like hide_ime, but by the IME's own state, since the font-size and
-# extra-keys steps change the full row count that hide_ime compares against.
-hide_keyboard() {
-  local i
-  ime_shown || return 0
-  adb shell input keyevent KEYCODE_BACK # consumed by the IME while it is shown
-  for i in $(seq 1 20); do
-    ime_shown || return 0
-    sleep 0.5
-  done
-  fail "could not hide the soft keyboard"
-}
-
-# open_settings: drawer → Settings (the ☰ extra key, or an edge swipe when the
-# extra keys are hidden), then waits for the theme picker.
-open_settings() {
-  hide_keyboard
-  if [ -n "$(node 'content-desc="Sessions"')" ]; then
-    tap_node 'content-desc="Sessions"'
-  else
-    local y
-    y="$(ui_field origin | cut -d, -f2)"
-    adb shell input swipe 12 $((y + 600)) 500 $((y + 600)) 250
-    sleep 0.5
-    if [ -z "$(node 'text="Settings"')" ]; then
-      adb shell am start -n "$ACTIVITY" > /dev/null 2>&1 || true
-      sleep 0.5
-      adb shell am broadcast -n "$RECEIVER" -a dev.ferrux.debug.OPEN_DRAWER > /dev/null
-    fi
-  fi
-  tap_node 'text="Settings"'
-  wait_node 'Ferrux Night theme' > /dev/null
-}
-
-close_settings() {
-  adb shell input keyevent KEYCODE_BACK
-  local i
-  for i in $(seq 1 20); do
-    [ -z "$(node 'Ferrux Night theme')" ] && return 0
-    sleep 0.5
-  done
-  fail "Settings did not close"
-}
-
-# settings_tap <fixed string>: scrolls the settings list until a node matching
-# it is on screen, then taps it.
-settings_tap() {
-  local i n
-  for i in $(seq 1 8); do
-    n="$(node "$1")"
-    if [ -n "$n" ]; then
-      tap_bounds "$n"
-      return 0
-    fi
-    adb shell input swipe 540 1700 540 1000 400
-    sleep 0.5
-  done
-  ui_dump > "$OUT/ui-missing.xml"
-  fail "no settings item matching $1 (see ui-missing.xml)"
-}
-
 log "28: Settings screen"
 open_settings
 expect_ui settings '^theme:ferrux-night,' "default theme"
 sleep 1
 shot 25-settings
+# The themed regression matrix below covers clipboard modality and focus restoration.
+# The list ends above the three navigation buttons (nothing scrolls under their icons) and
+# its last item still scrolls fully into view.
+for i in $(seq 1 8); do adb shell input swipe 540 1700 540 600 250; done
+sleep 1
+shot 25b-settings-end
+expect_settings_nav_bar "Ferrux Night, default device mode"
+close_settings
+open_settings
 
 log "29: each colour theme recolours the terminal"
 for theme in "gruvbox-dark:Gruvbox Dark:#282828" "nord:Nord:#2E3440" "dracula:Dracula:#282A36" \
@@ -1476,6 +1725,7 @@ for theme in "gruvbox-dark:Gruvbox Dark:#282828" "nord:Nord:#2E3440" "dracula:Dr
   expect_ui settings "^theme:$id," "picked $name"
   expect_ui defaultBg "^$bg\$" "the terminal's background is $name's"
   sleep 1
+  expect_status_bar "Settings, theme $id"
   shot "26-settings-$id"
 done
 
@@ -1550,7 +1800,9 @@ settings_tap 'text="Two rows"'
 expect_ui settings ',extraKeys:TWO_ROWS,' "Two rows saved"
 close_settings
 wait_node 'resource-id="key-PGUP"' > /dev/null
-expect_screen "rows=$ROWS_FULL " "full grid again"
+expect_screen "rows=$ROWS_FULL " "full grid again, no keyboard"
+expect_touch_target 'resource-id="key-PGUP"' "an extra key in the top row"
+expect_touch_target 'resource-id="key-CTRL"' "an extra key in the bottom row"
 
 log "34: keep screen on"
 screen_kept_on && fail "FLAG_KEEP_SCREEN_ON set before enabling it"
@@ -1621,6 +1873,9 @@ expect_ui settings '^theme:nord,fontSize:13.0,cursor:BAR,blink:true,extraKeys:TW
 expect_ui defaultBg '^#2E3440$' "the new session uses Nord"
 expect_ui cursorDrawn '^bar$' "and the bar cursor"
 shot 34-restart-nord
+
+# Review matrix: reset to a known starting state on each pass.
+run_ui_audit "${3:-api-apks}"
 
 check_crash
 log "all checks passed"

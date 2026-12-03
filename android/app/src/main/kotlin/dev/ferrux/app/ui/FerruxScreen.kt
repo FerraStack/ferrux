@@ -1,52 +1,50 @@
 // SPDX-License-Identifier: Apache-2.0
 package dev.ferrux.app.ui
 
+import android.content.res.Configuration
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.view.HapticFeedbackConstants
+import android.view.View
+import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.systemGestureExclusion
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.width
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.text
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontFamily
-import kotlin.math.abs
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.tappableElement
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DrawerDefaults
 import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,6 +52,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarDuration
@@ -61,24 +60,51 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -88,23 +114,13 @@ import dev.ferrux.app.FerruxService
 import dev.ferrux.app.FerruxSettings
 import dev.ferrux.app.R
 import dev.ferrux.app.SessionInfo
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.TextButton
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.TextFieldValue
 import dev.ferrux.app.SessionManager
 import dev.ferrux.app.SessionShortcut
 import dev.ferrux.app.SessionShortcuts
 import dev.ferrux.terminal.NativeSessionBackend
 import dev.ferrux.terminal.TerminalView
+import kotlin.math.abs
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -246,38 +262,72 @@ private fun SessionsScreen(manager: SessionManager, onNewSession: () -> Unit, on
     // OSC 52: ask before a program replaces the clipboard.
     val snackbars = remember { SnackbarHostState() }
     val resources = LocalContext.current.resources
-    LaunchedEffect(manager) {
+    // A pending question must not survive a change of the policy, also while Settings is open.
+    // Keyed on the change counter, not the policy: Ask → Deny → Ask must also drop the question.
+    val clipboardPolicyEpoch by settings.clipboardPolicyEpoch.collectAsStateWithLifecycle()
+    LaunchedEffect(manager, clipboardPolicyEpoch) { manager.clipboardPolicyChanged() }
+    LaunchedEffect(manager, settingsOpen) {
+        // Leave the request pending while Settings owns the window. In particular,
+        // don't queue up an invisible Allow button or expire the prompt behind Settings.
+        if (settingsOpen) return@LaunchedEffect
         manager.clipboardRequest.collectLatest { request ->
-            if (request == null) return@collectLatest
-            val result = snackbars.showSnackbar(
-                message = resources.getQuantityString(
-                    R.plurals.clipboard_request, request.length, request.sessionTitle, request.length,
-                ),
-                actionLabel = resources.getString(R.string.clipboard_allow),
-                withDismissAction = true,
-                duration = SnackbarDuration.Long,
-            )
+            if (request == null || !manager.showClipboardRequest(request)) return@collectLatest
+            val result = try {
+                snackbars.showSnackbar(
+                    message = resources.getQuantityString(
+                        R.plurals.clipboard_request, request.length, request.sessionTitle, request.length,
+                    ),
+                    actionLabel = resources.getString(R.string.clipboard_allow),
+                    withDismissAction = true,
+                    duration = SnackbarDuration.Long,
+                )
+            } catch (e: CancellationException) {
+                // Settings opened over it (or a newer request came): this display is over.
+                manager.hideClipboardRequest(request)
+                throw e
+            }
             manager.answerClipboard(request, allow = result == SnackbarResult.ActionPerformed)
         }
     }
-    BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
-    BackHandler(enabled = settingsOpen) { settingsOpen = false }
-    // Typing goes back to the terminal when Settings closes.
-    LaunchedEffect(settingsOpen) { if (!settingsOpen) terminalView?.requestFocus() }
+    BackHandler(enabled = drawerState.isOpen && !settingsOpen) { scope.launch { drawerState.close() } }
+    // While Settings covers the terminal it must not keep the keyboard focus (a hardware
+    // keyboard would type into the shell behind it), nor be read out by a screen reader.
+    DisposableEffect(terminalView, settingsOpen) {
+        val view = terminalView
+        if (settingsOpen && view != null) {
+            view.isFocusable = false // also drops the focus it holds
+            view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        }
+        onDispose {
+            if (view != null) {
+                view.isFocusable = true
+                view.isFocusableInTouchMode = true
+                view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+            }
+        }
+    }
     DisposableEffect(drawerState) {
         ActiveTerminal.openDrawer = { scope.launch { drawerState.open() } }
         onDispose { ActiveTerminal.openDrawer = null }
     }
+    // Whether the soft keyboard was up when Settings opened; closing Settings must not
+    // bring it back if it was not (rememberSaveable: Settings survives recreation).
+    var imeWasUpForSettings by rememberSaveable { mutableStateOf(false) }
+    // Settings has been opened and not yet closed with the terminal's state restored; the
+    // restore (and its keyboard handling) is for that close only, never for the first attach.
+    var settingsRestorePending by rememberSaveable { mutableStateOf(false) }
     val openSettings = {
+        settingsRestorePending = true
         terminalView?.let { view ->
+            imeWasUpForSettings = view.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == true
             view.context.getSystemService(InputMethodManager::class.java)
                 ?.hideSoftInputFromWindow(view.windowToken, 0)
         }
         settingsOpen = true
     }
 
-    Box(Modifier.fillMaxSize()) {
     ModalNavigationDrawer(
+        modifier = if (settingsOpen) Modifier.clearAndSetSemantics { } else Modifier,
         drawerState = drawerState,
         // Dragging is only enabled to close; opening uses the edge strip below
         // so horizontal drags never fight with the terminal.
@@ -310,7 +360,10 @@ private fun SessionsScreen(manager: SessionManager, onNewSession: () -> Unit, on
                 .background(TerminalColors.Background)
                 // Status bar, navigation bar, display cutout and the IME: the
                 // terminal shrinks above the keyboard and the grid is resized.
-                .windowInsetsPadding(WindowInsets.safeDrawing),
+                // The tappable-element inset is the navigation bar as far as touches are
+                // concerned; it can be taller than the drawing inset (three-button
+                // navigation on API 30), which would leave the bottom key row partly under it.
+                .windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.tappableElement)),
         ) {
             val closeExited by rememberUpdatedState(
                 current?.takeIf { it.exitCode != null }?.let { exited -> { manager.kill(exited.id) } },
@@ -371,8 +424,10 @@ private fun SessionsScreen(manager: SessionManager, onNewSession: () -> Unit, on
             // Transient prompts (the OSC 52 question) get their own space below the
             // terminal, which shrinks while one is shown, so the prompt line the user
             // is typing on stays visible.
-            SnackbarHost(snackbars, modifier = Modifier.fillMaxWidth()) { data ->
-                FerruxSnackbar(data, Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+            if (!settingsOpen) {
+                SnackbarHost(snackbars, modifier = Modifier.fillMaxWidth()) { data ->
+                    FerruxSnackbar(data, Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+                }
             }
             ExtraKeysRow(
                 layout = ExtraKeysLayout.of(extraKeys),
@@ -387,15 +442,107 @@ private fun SessionsScreen(manager: SessionManager, onNewSession: () -> Unit, on
             )
         }
     }
-        AnimatedVisibility(
-            visible = settingsOpen,
-            enter = fadeIn() + slideInHorizontally { it / 6 },
-            exit = fadeOut() + slideOutHorizontally { it / 6 },
-        ) {
-            SettingsScreen(settings, onBack = { settingsOpen = false })
+    if (settingsOpen) {
+        SettingsWindow(settings, onClose = { settingsOpen = false })
+    }
+    // Wait for the modal window to return input focus before restoring terminal focus, to
+    // the same terminal. Focusing an editor can make the system restore a keyboard that
+    // was hidden, so after a Settings close a hidden keyboard is asked to stay hidden;
+    // a keyboard the user asks for meanwhile is left alone (see keepKeyboardHidden).
+    LaunchedEffect(settingsOpen, terminalView) {
+        val view = terminalView ?: return@LaunchedEffect
+        if (settingsOpen || !settingsRestorePending) return@LaunchedEffect
+        view.whenWindowFocused {
+            if (!settingsOpen && view.isAttachedToWindow) {
+                settingsRestorePending = false
+                view.requestFocus()
+                if (!imeWasUpForSettings) view.keepKeyboardHidden()
+            }
         }
     }
 }
+
+/** A separate, full-window input and accessibility scope, with no sliding hit-test gap. */
+@Composable
+private fun SettingsWindow(settings: FerruxSettings, onClose: () -> Unit) {
+    Dialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(
+            dismissOnClickOutside = false,
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        val host = LocalView.current
+        val window = (host.parent as DialogWindowProvider).window
+        val dark = LocalChrome.current.dark
+        val systemNight = (LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        SideEffect {
+            // On API 30 the dialog may initially be measured within the bars.
+            // Explicitly size it to the whole window, like the Activity behind it.
+            val match = android.view.ViewGroup.LayoutParams.MATCH_PARENT
+            if (window.attributes.width != match || window.attributes.height != match) {
+                window.setLayout(match, match)
+            }
+            // A dialog window paints the system bars itself: unless it is told to draw them
+            // transparent it gets the dialog theme's black status bar with light icons
+            // (the Activity behind it is edge-to-edge, so its own bar settings do not apply).
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+            window.clearFlags(
+                WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS or
+                    WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION,
+            )
+            @Suppress("DEPRECATION")
+            window.statusBarColor = android.graphics.Color.TRANSPARENT
+            @Suppress("DEPRECATION")
+            window.navigationBarColor = android.graphics.Color.TRANSPARENT
+            // The three navigation buttons are drawn by the system, in a colour that follows the
+            // device's light or dark mode, not the terminal theme (a dark theme on a light-mode
+            // device gets dark buttons). The platform's contrast scrim did not paint behind them
+            // in this window (2.0:1 on Ferrux Night, API 35), so the backdrop is drawn below,
+            // in the content (see navigationBarBackdrop), and the platform's is not asked for.
+            window.isNavigationBarContrastEnforced = false
+            @Suppress("DEPRECATION")
+            window.isStatusBarContrastEnforced = false
+            // Status bar: dark icons on the light themes, light icons on the dark ones.
+            WindowCompat.getInsetsController(window, host).apply {
+                isAppearanceLightStatusBars = !dark
+                isAppearanceLightNavigationBars = lightNavigationBarAppearance(systemNight)
+            }
+        }
+        Box(Modifier.fillMaxSize()) {
+            SettingsScreen(settings, onBack = onClose)
+            // Under the three navigation buttons only (a gesture bar has no buttons, and the
+            // list already ends above them, see SettingsScreen): nothing is hidden behind it.
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .windowInsetsBottomHeight(WindowInsets.tappableElement)
+                    .background(navigationBarBackdrop(systemNight))
+                    .clearAndSetSemantics { },
+            )
+        }
+    }
+}
+
+/**
+ * The colour painted behind the three navigation buttons of the Settings window: white under the
+ * dark buttons of a light-mode device, black under the light buttons of a dark-mode one. These
+ * are the platform's own scrim colours; the terminal theme plays no part, because the buttons do
+ * not follow it.
+ */
+internal fun navigationBarBackdrop(systemNight: Boolean): Color =
+    if (systemNight) Color.Black else Color.White
+
+/**
+ * Whether the Settings window asks for the light navigation bar appearance (a light scrim behind
+ * dark buttons). The system draws the three buttons for the device's mode, so the appearance, and
+ * with it the scrim, follows the device's mode rather than the terminal theme.
+ */
+internal fun lightNavigationBarAppearance(systemNight: Boolean): Boolean = !systemNight
 
 private const val BEEP_VOLUME = 60
 private const val BEEP_MS = 120
@@ -484,28 +631,98 @@ private fun android.view.View.whenWindowFocused(action: () -> Unit) {
     })
 }
 
+/**
+ * Hides the soft keyboard now, and once more after the system's own restore has had time
+ * to run. The later checks only undo that automatic restore: once the terminal was asked
+ * to show the keyboard since (a tap, [TerminalView.showKeyboard]) they leave it alone.
+ */
+private fun TerminalView.keepKeyboardHidden() {
+    val imm = context.getSystemService(InputMethodManager::class.java) ?: return
+    val requestsAtStart = keyboardRequests
+    val run = KeyboardRecheck.begin()
+    imm.hideSoftInputFromWindow(windowToken, 0)
+    KeyboardRecheck.delaysMs.forEachIndexed { index, delayMs ->
+        postDelayed({
+            val hide = isAttachedToWindow && mayAutoHideKeyboard(requestsAtStart, keyboardRequests) &&
+                rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == true
+            if (hide) imm.hideSoftInputFromWindow(windowToken, 0)
+            KeyboardRecheck.record(run, index + 1, requestsAtStart, keyboardRequests, hide)
+        }, delayMs)
+    }
+}
+
+/** An automatic hide may only run if nobody asked for the keyboard since [requestsAtStart]. */
+internal fun mayAutoHideKeyboard(requestsAtStart: Int, requestsNow: Int): Boolean = requestsNow == requestsAtStart
+
+/**
+ * When [keepKeyboardHidden] looks again. The delays are fixed in the app; CI stretches them
+ * (debug builds only) so a real `input tap` can land between the close and the first recheck.
+ */
+internal object KeyboardRecheck {
+    @Volatile
+    var delaysMs: LongArray = longArrayOf(100, 300)
+
+    /** How many times a close of Settings started the hide-and-recheck sequence. */
+    @Volatile
+    var runs = 0
+        private set
+
+    /** Starts sequence number [runs] + 1 (main thread): nothing has been rechecked yet. */
+    fun begin(): Int {
+        completed = emptyList()
+        return ++runs
+    }
+
+    /** What each recheck of the latest sequence found when it ran, for the CI's debug dump. */
+    @Volatile
+    var completed: List<String> = emptyList()
+        private set
+
+    /**
+     * Notes that recheck [number] of sequence [run] finished: how many keyboard requests there
+     * were when the sequence started and when this recheck ran (a user's request in between
+     * makes them differ), and whether it hid the keyboard. Main thread only.
+     */
+    fun record(run: Int, number: Int, requestsAtStart: Int, requestsNow: Int, hid: Boolean) {
+        // A recheck left over from an earlier sequence says nothing about this one.
+        if (run != runs) return
+        completed = completed + "$number:start=$requestsAtStart now=$requestsNow hid=$hid"
+    }
+
+    /**
+     * The debug dump's lines for the two rechecks of the latest sequence, in the form the UI
+     * audit reads (scripts/ci-ui-audit.sh, recheck_field): `keyboardRecheckN=start=A now=B hid=C`,
+     * or `keyboardRecheckN=pending` until recheck N has run. The dump is built here, next to the
+     * writer, so that the two cannot drift apart (KeyboardAutoHideTest pins the exact text).
+     */
+    fun dumpLines(): List<String> = (1..2).map { number ->
+        val entry = completed.firstOrNull { it.startsWith("$number:") }
+        "keyboardRecheck$number=${entry?.substringAfter(':') ?: "pending"}"
+    }
+}
+
 private fun androidx.compose.ui.unit.Dp.px(context: android.content.Context): Int =
     (value * context.resources.displayMetrics.density).toInt()
 
 /** "exit 3" / "signal 9" pill for a session whose process ended. */
 @Composable
-private fun ExitBadge(code: Int) {
+private fun ExitBadge(code: Int, rowBackground: Color) {
     val signal = code > 128
     val n = if (signal) code - 128 else code
     val label = stringResource(if (signal) R.string.exit_badge_signal else R.string.exit_badge_code, n)
     val description = stringResource(
         if (signal) R.string.exited_description_signal else R.string.exited_description_code, n,
     )
-    val color = if (code == 0) TerminalColors.Muted else TerminalColors.Error
+    val paint = LocalChrome.current.exitBadge(code, rowBackground)
     Text(
         label,
-        color = color,
+        color = paint.text,
         style = MaterialTheme.typography.labelMedium,
         fontFamily = FontFamily.Monospace,
         maxLines = 1,
         modifier = Modifier
             .clip(RoundedCornerShape(6.dp))
-            .background(color.copy(alpha = 0.14f))
+            .background(paint.fill)
             .padding(horizontal = 6.dp, vertical = 2.dp)
             // TalkBack reads the item as "Session 2, Exited with code 3".
             .clearAndSetSemantics { text = AnnotatedString(description) },
@@ -523,75 +740,119 @@ private fun SessionDrawer(
     onNew: () -> Unit,
     onSettings: () -> Unit,
 ) {
-    var renaming by remember { mutableStateOf<SessionInfo?>(null) }
-    renaming?.let { session ->
+    // The id, so an open dialog survives the Activity being recreated.
+    var renamingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    sessions.firstOrNull { it.id == renamingId }?.let { session ->
         RenameDialog(
             session = session,
             onRename = { name ->
                 onRename(session.id, name)
-                renaming = null
+                renamingId = null
             },
-            onDismiss = { renaming = null },
+            onDismiss = { renamingId = null },
         )
     }
-    ModalDrawerSheet(Modifier.semantics { contentDescription = "Session drawer" }) {
+    val drawerDescription = stringResource(R.string.session_drawer)
+    val chrome = LocalChrome.current
+    val rows: LazyListScope.() -> Unit = {
+        itemsIndexed(sessions, key = { _, session -> session.id }) { index, session ->
+            val exitCode = session.exitCode
+            val selected = session.id == currentId
+            NavigationDrawerItem(
+                label = {
+                    Text(
+                        session.label,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        color = when {
+                            selected -> chrome.onSelectedDrawerRow
+                            exitCode != null -> chrome.muted
+                            else -> Color.Unspecified
+                        },
+                    )
+                },
+                selected = selected,
+                onClick = { onSelect(session.id) },
+                badge = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (exitCode != null) {
+                            ExitBadge(exitCode, if (selected) chrome.selectedDrawerRow else chrome.surface)
+                        }
+                        SessionMenu(
+                            session = session,
+                            canMoveUp = index > 0,
+                            canMoveDown = index < sessions.size - 1,
+                            onRename = { renamingId = session.id },
+                            onMove = { delta -> onMove(session.id, delta) },
+                        )
+                        IconButton(onClick = { onKill(session.id) }) {
+                            Icon(painterResource(R.drawable.ic_close), stringResource(R.string.kill_session))
+                        }
+                    }
+                },
+                modifier = Modifier.padding(horizontal = 12.dp),
+            )
+        }
+    }
+    ModalDrawerSheet(
+        modifier = Modifier.semantics { contentDescription = drawerDescription },
+        drawerContainerColor = chrome.surface,
+        // The badge math uses this exact color, without a second Material overlay.
+        drawerTonalElevation = 0.dp,
+        windowInsets = DrawerDefaults.windowInsets.union(WindowInsets.ime),
+    ) {
+        BoxWithConstraints {
+            // Measure the height *after* the IME and system insets. Keep the
+            // actions pinned when there's room for them and a session row.
+            // Allow extra room for the scaled title and multi-line action labels.
+            val scaledTextAllowance = with(LocalDensity.current) { 64.sp.toDp() }
+            if (maxHeight >= 232.dp + scaledTextAllowance) {
+                Column {
+                    DrawerHeading()
+                    LazyColumn(Modifier.weight(1f, fill = false), content = rows)
+                    Spacer(Modifier.height(8.dp))
+                    DrawerAction(R.string.new_session, R.drawable.ic_add, onNew)
+                    DrawerAction(R.string.settings, R.drawable.ic_settings, onSettings)
+                    Spacer(Modifier.height(12.dp))
+                }
+            } else {
+                LazyColumn {
+                    item { DrawerHeading() }
+                    rows()
+                    item { Spacer(Modifier.height(8.dp)) }
+                    item { DrawerAction(R.string.new_session, R.drawable.ic_add, onNew) }
+                    item { DrawerAction(R.string.settings, R.drawable.ic_settings, onSettings) }
+                    item { Spacer(Modifier.height(12.dp)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DrawerHeading() {
+    Column {
         Text(
             stringResource(R.string.sessions),
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = 28.dp, vertical = 16.dp),
+            modifier = Modifier
+                .padding(horizontal = 28.dp, vertical = 16.dp)
+                .semantics { heading() },
         )
         HorizontalDivider()
         Spacer(Modifier.height(8.dp))
-        LazyColumn(Modifier.weight(1f, fill = false)) {
-            itemsIndexed(sessions, key = { _, session -> session.id }) { index, session ->
-                val exitCode = session.exitCode
-                NavigationDrawerItem(
-                    label = {
-                        Text(
-                            session.label,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            color = if (exitCode != null) TerminalColors.Muted else Color.Unspecified,
-                        )
-                    },
-                    selected = session.id == currentId,
-                    onClick = { onSelect(session.id) },
-                    badge = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (exitCode != null) ExitBadge(exitCode)
-                            SessionMenu(
-                                session = session,
-                                canMoveUp = index > 0,
-                                canMoveDown = index < sessions.size - 1,
-                                onRename = { renaming = session },
-                                onMove = { delta -> onMove(session.id, delta) },
-                            )
-                            IconButton(onClick = { onKill(session.id) }) {
-                                Icon(painterResource(R.drawable.ic_close), stringResource(R.string.kill_session))
-                            }
-                        }
-                    },
-                    modifier = Modifier.padding(horizontal = 12.dp),
-                )
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        NavigationDrawerItem(
-            label = { Text(stringResource(R.string.new_session)) },
-            icon = { Icon(painterResource(R.drawable.ic_add), null) },
-            selected = false,
-            onClick = onNew,
-            modifier = Modifier.padding(horizontal = 12.dp),
-        )
-        NavigationDrawerItem(
-            label = { Text(stringResource(R.string.settings)) },
-            icon = { Icon(painterResource(R.drawable.ic_settings), null) },
-            selected = false,
-            onClick = onSettings,
-            modifier = Modifier.padding(horizontal = 12.dp),
-        )
-        Spacer(Modifier.height(12.dp))
     }
+}
+
+@Composable
+private fun DrawerAction(label: Int, icon: Int, onClick: () -> Unit) {
+    NavigationDrawerItem(
+        label = { Text(stringResource(label)) },
+        icon = { Icon(painterResource(icon), null) },
+        selected = false,
+        onClick = onClick,
+        modifier = Modifier.padding(horizontal = 12.dp),
+    )
 }
 
 /** The ⋮ menu of a session in the drawer: rename, move up, move down. */
@@ -639,11 +900,10 @@ private fun SessionMenu(
 /** Names a session. The field starts with its current name, selected, ready to type over. */
 @Composable
 private fun RenameDialog(session: SessionInfo, onRename: (String) -> Unit, onDismiss: () -> Unit) {
-    var field by remember(session.id) {
+    var field by rememberSaveable(session.id, stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(session.label, selection = TextRange(0, session.label.length)))
     }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.rename_session_title)) },
@@ -658,11 +918,13 @@ private fun RenameDialog(session: SessionInfo, onRename: (String) -> Unit, onDis
                     keyboardActions = KeyboardActions(onDone = { onRename(field.text) }),
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 )
+                // Inside the dialog's own content: from here the field is attached when this runs.
+                LaunchedEffect(Unit) { focus.requestFocus() }
                 Spacer(Modifier.height(8.dp))
                 Text(
                     stringResource(R.string.rename_session_hint),
                     style = MaterialTheme.typography.bodySmall,
-                    color = TerminalColors.Muted,
+                    color = TerminalColors.Muted.withContrast(MaterialTheme.colorScheme.surfaceContainerHigh),
                 )
             }
         },
@@ -693,10 +955,13 @@ fun NativeMissingScreen(error: Throwable) {
         Modifier
             .fillMaxSize()
             .background(TerminalColors.Background)
-            .windowInsetsPadding(WindowInsets.safeDrawing),
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .verticalScroll(rememberScrollState()),
     ) {
         Text(
             stringResource(R.string.native_missing, error.message.orEmpty()),
+            // Outside a Surface the default text colour is black, unreadable on this background.
+            color = TerminalColors.Foreground,
             modifier = Modifier.padding(24.dp),
         )
     }

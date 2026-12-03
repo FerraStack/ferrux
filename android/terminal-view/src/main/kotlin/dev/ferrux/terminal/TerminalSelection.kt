@@ -410,7 +410,9 @@ internal class TerminalSelection(private val view: TerminalView) {
         private var touchDy = 0f
 
         init {
-            contentDescription = if (isStart) "Selection start handle" else "Selection end handle"
+            contentDescription = view.context.getString(
+                if (isStart) R.string.ferrux_terminal_selection_start_handle else R.string.ferrux_terminal_selection_end_handle,
+            )
         }
 
         val isShowing: Boolean get() = popup.isShowing

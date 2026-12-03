@@ -8,3 +8,7 @@
 .DS_Store
 
 # Android build outputs are ignored in android/.gitignore
+
+# Python bytecode from importing the CI helpers
+__pycache__/
+*.pyc

@@ -10,6 +10,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import dev.ferrux.app.FerruxAppNative
@@ -33,22 +34,42 @@ data class TerminalTheme(
     /** The 16 ANSI colours. */
     val ansi: List<Color>,
 ) {
-    /** The colours of the UI around the terminal, derived from the theme. */
+    /**
+     * The colours of the UI around the terminal, derived from the theme. Text colours are
+     * nudged (only when needed) until they reach [MIN_TEXT_CONTRAST] on the surfaces they
+     * sit on, so every bundled theme, light or dark, stays readable outside the terminal.
+     */
     val chrome: ChromeColors by lazy {
+        val surface = lerp(background, foreground, if (dark) 0.07f else 0.05f)
+        // Slightly off the terminal so the row reads as its own surface.
+        val extraKeysBackground = lerp(background, foreground, if (dark) 0.045f else 0.06f)
+        val keyPressed = lerp(background, foreground, 0.16f)
+        val text = foreground.withContrast(background, surface)
+        val accentText = accent.withContrast(background, surface)
+        val selectedCard = lerp(surface, accentText, 0.14f)
+        val selectedSegment = lerp(surface, accentText, 0.20f)
+        val selectedDrawerRow = lerp(background, accentText, if (dark) 0.22f else 0.18f)
         ChromeColors(
             dark = dark,
             background = background,
-            foreground = foreground,
-            accent = accent,
-            onAccent = if (accent.luminance() > 0.45f) Color(0xFF14110E) else Color.White,
-            // Slightly off the terminal so the row reads as its own surface.
-            extraKeysBackground = lerp(background, foreground, if (dark) 0.045f else 0.06f),
-            keyPressed = lerp(background, foreground, 0.16f),
-            keyLabel = lerp(foreground, background, 0.12f),
-            surface = lerp(background, foreground, if (dark) 0.07f else 0.05f),
+            foreground = text,
+            accent = accentText,
+            onAccent = accentText.bestOf(Color.White, DarkOnAccent).withContrast(accentText),
+            extraKeysBackground = extraKeysBackground,
+            keyPressed = keyPressed,
+            keyLabel = lerp(text, background, 0.12f)
+                .withContrast(extraKeysBackground, keyPressed),
+            surface = surface,
             outline = lerp(background, foreground, 0.18f),
-            muted = lerp(foreground, background, 0.38f),
-            error = ansi.getOrElse(1) { Color(0xFFF0717A) },
+            muted = lerp(text, background, 0.38f).withContrast(background, surface),
+            error = ansi.getOrElse(1) { Color(0xFFF0717A) }
+                .withContrast(background, surface, minRatio = 5f),
+            selectedCard = selectedCard,
+            onSelectedCard = text.withContrast(selectedCard),
+            selectedSegment = selectedSegment,
+            onSelectedSegment = text.withContrast(selectedSegment),
+            selectedDrawerRow = selectedDrawerRow,
+            onSelectedDrawerRow = text.withContrast(selectedDrawerRow),
         )
     }
 
@@ -93,6 +114,45 @@ data class TerminalTheme(
     }
 }
 
+/** WCAG minimum for normal-size text. */
+internal const val MIN_TEXT_CONTRAST = 4.5f
+
+/** Text on an accent-coloured fill, when the accent is light. */
+internal val DarkOnAccent = Color(0xFF14110E)
+
+/** WCAG contrast ratio (1 to 21) between two opaque colours. */
+internal fun contrastRatio(a: Color, b: Color): Float {
+    val la = a.luminance()
+    val lb = b.luminance()
+    return (maxOf(la, lb) + 0.05f) / (minOf(la, lb) + 0.05f)
+}
+
+/** The one of [first] and [second] that contrasts more with this colour. */
+internal fun Color.bestOf(first: Color, second: Color): Color =
+    if (contrastRatio(first, this) >= contrastRatio(second, this)) first else second
+
+/**
+ * This colour, moved towards white or black (whichever contrasts more with
+ * the specified surfaces) in the fewest steps that reach [minRatio] against both.
+ * Unchanged if it already does; the best the end point can do if nothing reaches it.
+ */
+internal fun Color.withContrast(
+    background: Color,
+    other: Color = background,
+    minRatio: Float = MIN_TEXT_CONTRAST,
+): Color {
+    fun worst(color: Color) = minOf(contrastRatio(color, background), contrastRatio(color, other))
+    if (worst(this) >= minRatio) return this
+    val target = if (worst(Color.White) >= worst(Color.Black)) Color.White else Color.Black
+    for (step in 1..CONTRAST_STEPS) {
+        val candidate = lerp(this, target, step / CONTRAST_STEPS.toFloat())
+        if (worst(candidate) >= minRatio) return candidate
+    }
+    return target
+}
+
+private const val CONTRAST_STEPS = 20
+
 /** Colours of the app chrome (extra keys, drawer, settings) for a [TerminalTheme]. */
 @Immutable
 data class ChromeColors(
@@ -110,7 +170,23 @@ data class ChromeColors(
     val muted: Color,
     /** Palette red (index 1), for failures. */
     val error: Color,
-)
+    val selectedCard: Color,
+    val onSelectedCard: Color,
+    val selectedSegment: Color,
+    val onSelectedSegment: Color,
+    val selectedDrawerRow: Color,
+    val onSelectedDrawerRow: Color,
+) {
+    internal fun exitBadge(code: Int, rowBackground: Color): BadgePaint {
+        val tint = if (code == 0) muted else error
+        // Composite first and paint that same opaque color so the measured and
+        // rendered surfaces cannot disagree.
+        val fill = tint.copy(alpha = 0.14f).compositeOver(rowBackground)
+        return BadgePaint(fill, tint.withContrast(fill))
+    }
+}
+
+internal data class BadgePaint(val fill: Color, val text: Color)
 
 val LocalChrome = staticCompositionLocalOf { TerminalTheme.Fallback.chrome }
 
@@ -131,9 +207,6 @@ object TerminalColors {
 
     /** Secondary text, e.g. an exited session in the drawer. */
     val Muted: Color @Composable @ReadOnlyComposable get() = LocalChrome.current.muted
-
-    /** Palette red (index 1), for failures. */
-    val Error: Color @Composable @ReadOnlyComposable get() = LocalChrome.current.error
 }
 
 @Composable
@@ -151,8 +224,8 @@ fun FerruxTheme(theme: TerminalTheme = TerminalTheme.Fallback, content: @Composa
             surfaceContainer = c.extraKeysBackground,
             surfaceContainerLow = c.surface,
             surfaceContainerHigh = lerp(c.surface, c.foreground, 0.05f),
-            secondaryContainer = lerp(c.background, c.accent, 0.22f),
-            onSecondaryContainer = c.foreground,
+            secondaryContainer = c.selectedDrawerRow,
+            onSecondaryContainer = c.onSelectedDrawerRow,
             outline = c.outline,
             outlineVariant = lerp(c.background, c.foreground, 0.1f),
         )
@@ -168,8 +241,8 @@ fun FerruxTheme(theme: TerminalTheme = TerminalTheme.Fallback, content: @Composa
             surfaceContainer = c.extraKeysBackground,
             surfaceContainerLow = c.surface,
             surfaceContainerHigh = lerp(c.surface, c.foreground, 0.05f),
-            secondaryContainer = lerp(c.background, c.accent, 0.18f),
-            onSecondaryContainer = c.foreground,
+            secondaryContainer = c.selectedDrawerRow,
+            onSecondaryContainer = c.onSelectedDrawerRow,
             outline = c.outline,
             outlineVariant = lerp(c.background, c.foreground, 0.1f),
         )

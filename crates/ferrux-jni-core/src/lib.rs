@@ -97,6 +97,11 @@ pub const TERMINAL_NATIVES: &[NativeMethod<'static>] = &[
     },
     native_method! { static fn screen_text(id: jlong) -> JString, fn = natives::screen_text },
     native_method! { static fn feed_local(id: jlong, text: JString), fn = natives::feed_local },
+    native_method! {
+        static fn feed_notice(id: jlong, text: JString, rgb: jint),
+        fn = natives::feed_notice,
+    },
+    native_method! { static fn set_notice_color(id: jlong, rgb: jint), fn = natives::set_notice_color },
     native_method! { static fn cwd(id: jlong) -> JString, fn = natives::cwd },
     native_method! {
         static fn await_change(last_seq: jlong, timeout_ms: jint) -> jlong,
@@ -385,6 +390,22 @@ mod natives {
         text: JString<'_>,
     ) -> JResult<()> {
         core::feed_local(id, &text.try_to_string(env)?);
+        Ok(())
+    }
+
+    pub fn feed_notice(
+        env: &mut Env<'_>,
+        _: JClass<'_>,
+        id: jlong,
+        text: JString<'_>,
+        rgb: jint,
+    ) -> JResult<()> {
+        core::feed_notice(id, &text.try_to_string(env)?, rgb);
+        Ok(())
+    }
+
+    pub fn set_notice_color(_: &mut Env<'_>, _: JClass<'_>, id: jlong, rgb: jint) -> JResult<()> {
+        core::set_notice_color(id, rgb);
         Ok(())
     }
 

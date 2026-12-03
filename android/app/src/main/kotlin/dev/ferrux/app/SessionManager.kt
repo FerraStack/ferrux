@@ -7,7 +7,9 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import dev.ferrux.app.ui.TerminalTheme
 import dev.ferrux.terminal.SessionEvent
+import dev.ferrux.terminal.SnapshotLayout
 import dev.ferrux.terminal.TerminalNative
 import java.io.File
 import java.io.IOException
@@ -65,6 +67,9 @@ class SessionManager(private val context: Context) {
     /** Last known working directory of each running session, for restarts. */
     private val lastCwd = ConcurrentHashMap<Long, String>()
 
+    /** Sessions that show an [ExitNotice]; a theme change recolours it (see [setAppearance]). */
+    private val noticed: MutableSet<Long> = ConcurrentHashMap.newKeySet()
+
     private val _sessions = MutableStateFlow<List<SessionInfo>>(emptyList())
     val sessions: StateFlow<List<SessionInfo>> = _sessions.asStateFlow()
 
@@ -76,13 +81,19 @@ class SessionManager(private val context: Context) {
     private val _bells = MutableSharedFlow<Long>(extraBufferCapacity = 16)
     val bells: SharedFlow<Long> = _bells.asSharedFlow()
 
-    private val _clipboardRequest = MutableStateFlow<ClipboardRequest?>(null)
+    private val clipboardPrompts = ClipboardPrompts(
+        policy = { settings.clipboardWrites.value },
+        write = ::setClipboard,
+        log = { Log.i(FerruxApplication.TAG, it) },
+        policyEpoch = { settings.clipboardPolicyEpoch.value },
+    )
 
     /**
      * An OSC 52 clipboard write waiting for the user's answer (policy [ClipboardPolicy.ASK]).
-     * Only the latest one is kept; it stays pending while the app is in the background.
+     * Only the latest one is kept; it is dropped when the policy changes or after
+     * [ClipboardPrompts.TTL_MS].
      */
-    val clipboardRequest: StateFlow<ClipboardRequest?> = _clipboardRequest.asStateFlow()
+    val clipboardRequest: StateFlow<ClipboardRequest?> = clipboardPrompts.pending
 
     private val outputListeners = CopyOnWriteArraySet<Runnable>()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -138,6 +149,7 @@ class SessionManager(private val context: Context) {
         if (_current.value == id) _current.value = newId
         TerminalNative.destroySession(id)
         lastCwd.remove(id)
+        noticed.remove(id)
         drainEvents(newId)
         return newId
     }
@@ -166,6 +178,9 @@ class SessionManager(private val context: Context) {
     fun setAppearance(themeId: String, cursor: Int) {
         TerminalNative.setAppearance(0, themeId, cursor)
         for (session in _sessions.value) TerminalNative.setAppearance(session.id, themeId, cursor)
+        // An exit notice keeps following the displayed theme, not the one it was written in.
+        val color = ExitNotice.color(TerminalTheme.byId(themeId))
+        for (id in noticed) TerminalNative.setNoticeColor(id, color)
     }
 
     /** Names a session; a blank [name] goes back to the title its program sets. */
@@ -185,6 +200,7 @@ class SessionManager(private val context: Context) {
     fun kill(id: Long) {
         TerminalNative.destroySession(id)
         lastCwd.remove(id)
+        noticed.remove(id)
         _sessions.update { list -> list.filterNot { it.id == id } }
         if (_current.value == id) _current.value = _sessions.value.lastOrNull()?.id ?: 0L
     }
@@ -256,7 +272,16 @@ class SessionManager(private val context: Context) {
             kill(id)
             return
         }
-        TerminalNative.feedLocal(id, ExitNotice.text(code))
+        // A background session can have a different grid size than the visible view.
+        // Read its own columns once on exit, not on the rendering path.
+        val needed = -TerminalNative.snapshot(id, IntArray(0))
+        if (needed < SnapshotLayout.HEADER_SIZE) return
+        val grid = IntArray(needed)
+        val written = TerminalNative.snapshot(id, grid)
+        val columns = if (written >= SnapshotLayout.HEADER_SIZE) grid[SnapshotLayout.H_COLS] else 24
+        val theme = TerminalTheme.byId(settings.theme.value)
+        noticed += id
+        TerminalNative.feedNotice(id, ExitNotice.text(code, columns), ExitNotice.color(theme))
     }
 
     private inline fun updateSession(id: Long, crossinline change: (SessionInfo) -> SessionInfo) {
@@ -269,17 +294,24 @@ class SessionManager(private val context: Context) {
      */
     private fun onClipboardWrite(id: Long, text: String) {
         val session = _sessions.value.firstOrNull { it.id == id } ?: return
-        when (FerruxSettings.get(context).clipboardWrites.value) {
-            ClipboardPolicy.OFF -> Log.i(FerruxApplication.TAG, "OSC 52 write from session $id ignored")
-            ClipboardPolicy.ALLOW -> setClipboard(text)
-            ClipboardPolicy.ASK -> _clipboardRequest.value = ClipboardRequest(id, session.label, text)
-        }
+        clipboardPrompts.onWrite(id, session.label, text)
     }
 
-    /** Answers the pending [clipboardRequest]. */
+    /** Drops a pending question that the new clipboard policy no longer allows. */
+    fun clipboardPolicyChanged() = clipboardPrompts.onPolicyChanged()
+
+    /**
+     * The UI is about to show [request]: whether it is still pending, permitted by the policy
+     * and recent enough. If so it stays answerable for as long as it is displayed.
+     */
+    fun showClipboardRequest(request: ClipboardRequest): Boolean = clipboardPrompts.markShown(request)
+
+    /** The prompt for [request] left the screen unanswered; see [ClipboardPrompts.markHidden]. */
+    fun hideClipboardRequest(request: ClipboardRequest) = clipboardPrompts.markHidden(request)
+
+    /** Answers the pending [clipboardRequest]; the clipboard is written only if it still stands. */
     fun answerClipboard(request: ClipboardRequest, allow: Boolean) {
-        if (allow) setClipboard(request.text)
-        _clipboardRequest.compareAndSet(request, null)
+        clipboardPrompts.answer(request, allow)
     }
 
     private fun setClipboard(text: String) {

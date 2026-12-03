@@ -3,6 +3,7 @@
 <!-- Debug builds only: test hooks used by the CI emulator job. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
+        <activity android:name=".debug.NativeMissingFixtureActivity" android:exported="true" />
         <!-- Exported so `adb shell am broadcast` can reach it; absent from release builds. -->
         <receiver
             android:name=".debug.DebugReceiver"
@@ -15,6 +16,9 @@
                 <action android:name="dev.ferrux.debug.TYPE" />
                 <action android:name="dev.ferrux.debug.KEEP_SCREEN_ON" />
                 <action android:name="dev.ferrux.debug.OPEN_DRAWER" />
+                <action android:name="dev.ferrux.debug.SET_UI_FIXTURE" />
+                <action android:name="dev.ferrux.debug.SET_MODIFIER" />
+                <action android:name="dev.ferrux.debug.SET_KEYBOARD_RECHECK" />
             </intent-filter>
         </receiver>
     </application>

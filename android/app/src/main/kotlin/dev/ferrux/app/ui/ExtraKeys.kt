@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -35,11 +37,14 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -176,7 +181,9 @@ enum class ModState { Off, Once, Locked }
  * ([ModState.Once]); a double tap locks it until tapped again.
  */
 @Stable
-class StickyModifierState : StickyModifiers {
+class StickyModifierState(
+    private val uptimeMillis: () -> Long = SystemClock::uptimeMillis,
+) : StickyModifiers {
     var ctrl by mutableStateOf(ModState.Off)
     var alt by mutableStateOf(ModState.Off)
     private val lastTap = LongArray(2)
@@ -185,7 +192,7 @@ class StickyModifierState : StickyModifiers {
 
     fun tap(mod: Int) {
         val slot = if (mod == TerminalKeys.MOD_CTRL) 0 else 1
-        val now = SystemClock.uptimeMillis()
+        val now = uptimeMillis()
         val doubleTap = now - lastTap[slot] < DOUBLE_TAP_MS
         lastTap[slot] = now
         val next = when (state(mod)) {
@@ -280,26 +287,31 @@ private fun KeyCell(
     val scope = rememberCoroutineScope()
     val currentOnPress by rememberUpdatedState(onPress)
     var pressed by remember { mutableStateOf(false) }
+    val stateOff = stringResource(R.string.key_state_off)
+    val stateOnce = stringResource(R.string.key_state_once)
+    val stateLocked = stringResource(R.string.key_state_locked)
 
+    val keysBackground = TerminalColors.ExtraKeysBackground
+    val onceBackground = lerp(keysBackground, TerminalColors.Accent, ONCE_TINT)
     val background = when {
         state == ModState.Locked -> TerminalColors.Accent
-        state == ModState.Once -> TerminalColors.Accent.copy(alpha = 0.28f)
+        state == ModState.Once -> onceBackground
         pressed -> TerminalColors.KeyPressed
         else -> Color.Transparent
     }
     val content = when (state) {
         ModState.Locked -> TerminalColors.OnAccent
-        ModState.Once -> TerminalColors.Accent
+        // The accent on its own tint is below the text minimum on several themes.
+        ModState.Once -> TerminalColors.Accent.withContrast(onceBackground, keysBackground)
         ModState.Off -> TerminalColors.KeyLabel
     }
 
+    // The cell is the touch target (the full row height and its share of the width); the
+    // visible key is inset inside it.
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 2.dp, vertical = 3.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(background)
             // Keys never take input focus, so the IME stays connected to the terminal.
             .focusProperties { canFocus = false }
             // One leaf accessibility node per key, with everything TalkBack, Switch
@@ -316,9 +328,9 @@ private fun KeyCell(
                     role = Role.Switch
                     toggleableState = if (state != ModState.Off) ToggleableState.On else ToggleableState.Off
                     stateDescription = when (state) {
-                        ModState.Off -> "off"
-                        ModState.Once -> "on for next key"
-                        ModState.Locked -> "locked"
+                        ModState.Off -> stateOff
+                        ModState.Once -> stateOnce
+                        ModState.Locked -> stateLocked
                     }
                 } else {
                     role = Role.Button
@@ -342,41 +354,73 @@ private fun KeyCell(
                             }
                         }
                     }
-                    waitForUpOrCancellation()
-                    repeater?.cancel()
-                    pressed = false
+                    try {
+                        waitForUpOrCancellation()
+                    } finally {
+                        repeater?.cancel()
+                        pressed = false
+                    }
                 }
             },
     ) {
-        val icon = when (key) {
-            is ExtraKey.Special -> key.icon
-            is ExtraKey.Action -> key.icon
-            else -> null
-        }
-        when {
-            icon == KeyIcon.Menu -> androidx.compose.material3.Icon(
-                painterResource(R.drawable.ic_menu),
-                contentDescription = null,
-                tint = content,
-                modifier = Modifier.size(18.dp),
-            )
-            icon != null -> ArrowIcon(icon, content)
-            else -> Text(
-                text = when (key) {
-                    is ExtraKey.Special -> key.label
-                    is ExtraKey.Literal -> key.label
-                    else -> key.name
-                },
-                color = content,
-                fontFamily = KeyFont,
-                fontWeight = if (state == ModState.Locked) FontWeight.Bold else FontWeight.Normal,
-                fontSize = 13.sp,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                softWrap = false,
-            )
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 2.dp, vertical = 3.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(background),
+        ) {
+            val icon = when (key) {
+                is ExtraKey.Special -> key.icon
+                is ExtraKey.Action -> key.icon
+                else -> null
+            }
+            when {
+                icon == KeyIcon.Menu -> androidx.compose.material3.Icon(
+                    painterResource(R.drawable.ic_menu),
+                    contentDescription = null,
+                    tint = content,
+                    modifier = Modifier.size(18.dp),
+                )
+                icon != null -> ArrowIcon(icon, content)
+                else -> KeyLabel(
+                    text = when (key) {
+                        is ExtraKey.Special -> key.label
+                        is ExtraKey.Literal -> key.label
+                        else -> key.name
+                    },
+                    color = content,
+                    locked = state == ModState.Locked,
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun KeyLabel(text: String, color: Color, locked: Boolean) {
+    val density = LocalDensity.current
+    val autoSize = remember(density) {
+        with(density) {
+            // Use Android's sp conversion (non-linear on newer releases). The measured
+            // width of the inset pill, not fontScale, decides if the label needs to shrink.
+            val maxSize = minOf(KEY_FONT_SP.sp.toPx(), (KEY_FONT_SP * MAX_KEY_FONT_SCALE).dp.toPx()).toSp()
+            TextAutoSize.StepBased(minFontSize = 4.sp, maxFontSize = maxSize, stepSize = 0.1.sp)
+        }
+    }
+    BasicText(
+        text,
+        style = LocalTextStyle.current.copy(
+            color = color,
+            fontFamily = KeyFont,
+            fontWeight = if (locked) FontWeight.Bold else FontWeight.Normal,
+            textAlign = TextAlign.Center,
+        ),
+        autoSize = autoSize,
+        maxLines = 1,
+        softWrap = false,
+    )
 }
 
 /** A crisp arrow drawn on a canvas, centred in the key. */
@@ -405,6 +449,12 @@ private fun ArrowIcon(icon: KeyIcon, color: Color) {
     }
 }
 
-private val KEY_HEIGHT = 44.dp
+/** The platform's minimum touch target height; the key cell fills the row. */
+internal val KEY_HEIGHT = 48.dp
+private const val KEY_FONT_SP = 13f
+private const val MAX_KEY_FONT_SCALE = 1.2f
+
+/** How much of the accent the "armed for the next key" state mixes into the key. */
+private const val ONCE_TINT = 0.28f
 private const val REPEAT_DELAY_MS = 400L
 private const val REPEAT_INTERVAL_MS = 50L
