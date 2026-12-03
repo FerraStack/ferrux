@@ -42,6 +42,28 @@ jobs:
       - name: Replay Activity dump parser (API 30 and API 35 formats)
         run: scripts/test-ci-activity.sh
 
+  icon:
+    name: Icon verifier (tests + render check)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      # librsvg and ImageMagick (the `magick` command, ImageMagick 7) rasterise and compare.
+      - name: Install rsvg-convert and ImageMagick
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends librsvg2-bin imagemagick
+          rsvg-convert --version
+          magick -version | head -n1
+      - name: Verifier tests (a failing test fails the job)
+        env:
+          VERIFY_REQUIRE_TOOLS: "1"
+        run: python3 -I branding/icon/tools/test_verify.py
+      - name: Verify the shipped VectorDrawables against icon-512.png
+        run: sh branding/icon/tools/verify.sh
+
   android:
     name: Android (cargo-ndk + assembleDebug)
     runs-on: ubuntu-latest
