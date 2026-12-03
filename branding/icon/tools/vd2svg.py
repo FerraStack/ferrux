@@ -7,23 +7,52 @@ result checks the conversion itself. Layers are stacked in the order given
 (background first). The viewBox is the adaptive icon's visible window.
 usage: vd2svg.py out.svg x y w h layer.xml [layer.xml ...]
 """
+import re
 import sys
 import xml.etree.ElementTree as ET
+from html import escape
 
 A = "{http://schemas.android.com/apk/res/android}"
 AAPT = "{http://schemas.android.com/aapt}"
+TOOLS_NS = "{http://schemas.android.com/tools}"  # design-time only, never rendered
+
+# Everything below is an allowlist: an attribute or element the converter does not
+# render is rejected, so the verification render cannot pass over it unseen.
+ROOT_ATTRS = {"width", "height", "viewportWidth", "viewportHeight"}
+PATH_ATTRS = {"pathData", "fillColor", "strokeColor", "fillAlpha", "strokeAlpha", "fillType",
+              "strokeWidth", "strokeLineCap", "strokeLineJoin"}
+GRADIENT_ATTRS = {"linear": {"type", "startX", "startY", "endX", "endY"},
+                  "radial": {"type", "centerX", "centerY", "gradientRadius"}}
+LINE_CAPS = {"butt", "round", "square"}
+LINE_JOINS = {"miter", "round", "bevel"}
+PATH_DATA = re.compile(r"[MmLlHhVvCcSsQqTtAaZz0-9eE+\-.,\s]*")
+HEX = re.compile(r"#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})")
 
 
-def colour(argb):
-    argb = argb.lstrip("#")
-    if len(argb) != 8:
-        raise SystemExit(f"unsupported colour #{argb}")
-    return "#" + argb[2:], int(argb[:2], 16) / 255
+def fail(message):
+    raise SystemExit(f"FAIL: {message}")
 
 
-# Path attributes this narrow renderer represents; anything else is rejected.
-SUPPORTED = {"pathData", "fillColor", "strokeColor", "fillAlpha", "strokeAlpha", "fillType",
-             "strokeWidth", "strokeLineCap", "strokeLineJoin"}
+def colour(literal):
+    """Android colour literal -> (#RRGGBB, opacity). Forms: #RGB #ARGB #RRGGBB #AARRGGBB."""
+    if literal is None or not HEX.fullmatch(literal):
+        fail(f"unsupported colour {literal!r} (expected #RGB, #ARGB, #RRGGBB or #AARRGGBB)")
+    digits = literal[1:].upper()
+    if len(digits) in (3, 4):
+        digits = "".join(c * 2 for c in digits)
+    if len(digits) == 6:
+        digits = "FF" + digits
+    return "#" + digits[2:], int(digits[:2], 16) / 255
+
+
+def num(raw, what):
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        fail(f"{what} {raw!r} is not a number")
+    if value != value or value in (float("inf"), float("-inf")):
+        fail(f"{what} {raw!r} is not finite")
+    return value
 
 
 def number(path, attr):
@@ -31,10 +60,18 @@ def number(path, attr):
     raw = path.get(A + attr)
     if raw is None:
         return 1.0
-    value = float(raw)
+    value = num(raw, attr)
     if not 0 <= value <= 1:
-        raise SystemExit(f"{attr} {raw} outside 0..1")
+        fail(f"{attr} {raw} outside 0..1")
     return value
+
+
+def unsupported(element, allowed, layer, what):
+    """Reject every attribute outside `allowed` (android: names), except tools: ones."""
+    bad = sorted((k[len(A):] if k.startswith(A) else k) for k in element.attrib
+                 if not k.startswith(TOOLS_NS) and not (k.startswith(A) and k[len(A):] in allowed))
+    if bad:
+        fail(f"unsupported {what} attributes {bad} in {layer}")
 
 
 def main():
@@ -42,53 +79,83 @@ def main():
     defs, body = [], []
     gid = 0
 
-    def paint(path, attr):
-        """-> (value, opacity) for fillColor/strokeColor, or None when absent."""
+    def gradient(holder, layer):
         nonlocal gid
-        if path.get(A + attr):
-            c, op = colour(path.get(A + attr))
-            return c, op
-        for holder in path.findall(AAPT + "attr"):
-            if holder.get("name") != "android:" + attr:
-                continue
-            g = holder.find("gradient")
-            gid += 1
-            ident = f"g{gid}"
-            stops = "".join(
-                f'<stop offset="{i.get(A + "offset")}" stop-color="{colour(i.get(A + "color"))[0]}" '
-                f'stop-opacity="{colour(i.get(A + "color"))[1]:.4f}"/>'
-                for i in g.findall("item"))
-            kind = g.get(A + "type")
-            if kind == "linear":
-                defs.append(f'<linearGradient id="{ident}" gradientUnits="userSpaceOnUse" '
-                            f'x1="{g.get(A + "startX")}" y1="{g.get(A + "startY")}" '
-                            f'x2="{g.get(A + "endX")}" y2="{g.get(A + "endY")}">{stops}</linearGradient>')
-            elif kind == "radial":
-                defs.append(f'<radialGradient id="{ident}" gradientUnits="userSpaceOnUse" '
-                            f'cx="{g.get(A + "centerX")}" cy="{g.get(A + "centerY")}" '
-                            f'r="{g.get(A + "gradientRadius")}">{stops}</radialGradient>')
-            else:
-                raise SystemExit(f"unsupported gradient type {kind!r}")
-            return f"url(#{ident})", None
+        kids = list(holder)
+        if len(kids) != 1 or kids[0].tag != "gradient":
+            fail(f"<aapt:attr> must hold exactly one <gradient> in {layer}")
+        g = kids[0]
+        kind = g.get(A + "type")
+        if kind not in GRADIENT_ATTRS:
+            fail(f"unsupported gradient type {kind!r} in {layer}")
+        unsupported(g, GRADIENT_ATTRS[kind], layer, "gradient")
+        values = {k: num(g.get(A + k), f"gradient {k}") for k in GRADIENT_ATTRS[kind] - {"type"}}
+        stops = []
+        for item in g:
+            if item.tag != "item":
+                fail(f"unsupported gradient element <{item.tag}> in {layer}")
+            unsupported(item, {"offset", "color"}, layer, "gradient item")
+            offset = num(item.get(A + "offset"), "gradient offset")
+            if not 0 <= offset <= 1:
+                fail(f"gradient offset {offset} outside 0..1 in {layer}")
+            c, op = colour(item.get(A + "color"))
+            stops.append(f'<stop offset="{offset:g}" stop-color="{c}" stop-opacity="{op:.4f}"/>')
+        if not stops:
+            fail(f"gradient without <item> stops in {layer}")
+        gid += 1
+        ident = f"g{gid}"
+        if kind == "linear":
+            defs.append(f'<linearGradient id="{ident}" gradientUnits="userSpaceOnUse" '
+                        f'x1="{values["startX"]:g}" y1="{values["startY"]:g}" '
+                        f'x2="{values["endX"]:g}" y2="{values["endY"]:g}">{"".join(stops)}</linearGradient>')
+        else:
+            defs.append(f'<radialGradient id="{ident}" gradientUnits="userSpaceOnUse" '
+                        f'cx="{values["centerX"]:g}" cy="{values["centerY"]:g}" '
+                        f'r="{values["gradientRadius"]:g}">{"".join(stops)}</radialGradient>')
+        return f"url(#{ident})", None
+
+    def paint(path, attr, holders, layer):
+        """-> (value, opacity) for fillColor/strokeColor, or None when absent."""
+        literal = path.get(A + attr)
+        nested = holders.get("android:" + attr)
+        if literal is not None and nested is not None:
+            fail(f"{attr} given both as attribute and as <aapt:attr> in {layer}")
+        if literal is not None:
+            return colour(literal)
+        if nested is not None:
+            return gradient(nested, layer)
         return None
 
     for layer in layers:
         root = ET.parse(layer).getroot()
-        assert float(root.get(A + "viewportWidth")) == 108 and float(root.get(A + "viewportHeight")) == 108, layer
-        assert root.get(A + "width") == "108dp" and root.get(A + "height") == "108dp", layer
+        if root.tag != "vector":
+            fail(f"root element <{root.tag}> is not <vector> in {layer}")
+        unsupported(root, ROOT_ATTRS, layer, "<vector>")
+        if (num(root.get(A + "viewportWidth"), "viewportWidth") != 108
+                or num(root.get(A + "viewportHeight"), "viewportHeight") != 108):
+            fail(f"viewport is not 108x108 in {layer}")
+        if root.get(A + "width") != "108dp" or root.get(A + "height") != "108dp":
+            fail(f"size is not 108dp x 108dp in {layer}")
         for child in root:
             if child.tag != "path":
-                raise SystemExit(f"unsupported element <{child.tag}> in {layer}")
+                fail(f"unsupported element <{child.tag}> in {layer}")
         for p in root.findall("path"):
-            unknown = sorted(k[len(A):] for k in p.attrib if k.startswith(A)
-                             and k[len(A):] not in SUPPORTED)
-            unknown += sorted(k for k in p.attrib if not k.startswith(A))
-            if unknown:
-                raise SystemExit(f"unsupported path attributes {unknown} in {layer}")
-            attrs = [f'd="{p.get(A + "pathData")}"']
+            unsupported(p, PATH_ATTRS, layer, "path")
+            holders = {}
+            for child in p:
+                if child.tag != AAPT + "attr" or child.get("name") not in ("android:fillColor",
+                                                                           "android:strokeColor"):
+                    fail(f"unsupported path child <{child.tag}> {child.get('name') or ''} in {layer}")
+                if child.get("name") in holders:
+                    fail(f"duplicate {child.get('name')} in {layer}")
+                holders[child.get("name")] = child
+            path_data = p.get(A + "pathData")
+            if path_data is None or not PATH_DATA.fullmatch(path_data):
+                fail(f"missing or unsupported pathData in {layer}")
+            attrs = [f'd="{escape(path_data)}"']
             alpha = {"fill": number(p, "fillAlpha"), "stroke": number(p, "strokeAlpha")}
             for attr, name in (("fillColor", "fill"), ("strokeColor", "stroke")):
-                v = paint(p, attr)
+                v = paint(p, attr, holders, layer)
                 if v is None:
                     if name == "fill":
                         attrs.append('fill="none"')
@@ -101,12 +168,19 @@ def main():
             if fill_type == "evenOdd":
                 attrs.append('fill-rule="evenodd"')
             elif fill_type != "nonZero":
-                raise SystemExit(f"unsupported fillType {fill_type!r} in {layer}")
-            for attr in ("strokeWidth", "strokeLineCap", "strokeLineJoin"):
-                if p.get(A + attr):
-                    svg = {"strokeWidth": "stroke-width", "strokeLineCap": "stroke-linecap",
-                           "strokeLineJoin": "stroke-linejoin"}[attr]
-                    attrs.append(f'{svg}="{p.get(A + attr)}"')
+                fail(f"unsupported fillType {fill_type!r} in {layer}")
+            if p.get(A + "strokeWidth") is not None:
+                width = num(p.get(A + "strokeWidth"), "strokeWidth")
+                if width < 0:
+                    fail(f"strokeWidth {width:g} is negative in {layer}")
+                attrs.append(f'stroke-width="{width:g}"')
+            for attr, svg_name, allowed in (("strokeLineCap", "stroke-linecap", LINE_CAPS),
+                                            ("strokeLineJoin", "stroke-linejoin", LINE_JOINS)):
+                value = p.get(A + attr)
+                if value is not None:
+                    if value not in allowed:
+                        fail(f"unsupported {attr} {value!r} in {layer}")
+                    attrs.append(f'{svg_name}="{value}"')
             body.append("<path " + " ".join(attrs) + "/>")
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x} {y} {w} {h}">'
            f'<defs>{"".join(defs)}</defs>{"".join(body)}</svg>\n')

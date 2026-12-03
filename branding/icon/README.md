@@ -38,6 +38,15 @@ VectorDrawables rather than the masters: it rasterises background plus foregroun
 the 72 dp window at 512 px with `rsvg-convert`, compares the result with `icon-512.png`
 with ImageMagick (limit: RMSE 1 % of full scale, currently about 0.1 %, at most 2 of
 255 on any channel from 8-bit alpha rounding) and checks that the monochrome layer has the
-same alpha silhouette as the foreground. `vd2svg.py` renders `fillAlpha`, `strokeAlpha`
-and `fillType` and rejects any other path attribute; `verify.sh` fails when the
-reference is missing or unreadable or the comparison gives no numeric result.
+same alpha silhouette as the foreground. `vd2svg.py` renders `fillAlpha`, `strokeAlpha`,
+`fillType`, stroke width, cap and join, and solid or linear/radial gradient paints. It
+decodes all four Android colour literals (`#RGB`, `#ARGB`, `#RRGGBB`, `#AARRGGBB`) and
+rejects any other form. Anything it does not render is an error rather than ignored: any
+attribute on `<vector>` other than the size and viewport (so `alpha`, `tint`, `tintMode`,
+`autoMirrored`, ...), any element other than `<path>`, and any path or gradient attribute
+outside the list above (`tools:` design-time attributes are allowed). `verify.sh` fails
+when the reference is missing or unreadable or the comparison gives no numeric result.
+
+```
+python3 -I branding/icon/tools/test_verify.py   # probes: hostile variants must be rejected
+```
