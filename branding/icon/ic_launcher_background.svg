@@ -1,10 +1,1 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
-  <defs>
-    <radialGradient id="bg" gradientUnits="userSpaceOnUse" cx="54" cy="50" r="64">
-      <stop offset="0" stop-color="#171029"/>
-      <stop offset="1" stop-color="#0B0814"/>
-    </radialGradient>
-  </defs>
-  <path d="M0,0 H108 V108 H0 Z" fill="url(#bg)"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="108" height="108" viewBox="0 0 108 108"><title>Ferrux adaptive icon background (108dp)</title><defs><linearGradient id="v2-ferrux-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34130A"/><stop offset="1" stop-color="#150805"/></linearGradient><radialGradient id="v2-ferrux-gl" cx="0.32" cy="0.26" r="0.75"><stop offset="0" stop-color="#FF5A2B" stop-opacity="0.30"/><stop offset="1" stop-color="#FF5A2B" stop-opacity="0"/></radialGradient></defs><rect width="108" height="108" fill="url(#v2-ferrux-bg)"/><rect width="108" height="108" fill="url(#v2-ferrux-gl)"/></svg>

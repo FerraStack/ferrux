@@ -1,22 +1,32 @@
 #!/usr/bin/env python3
-"""Minimal SVG -> Android VectorDrawable converter for the FerraStack icon masters.
+"""Minimal SVG -> Android VectorDrawable converter for the Ferrux icon layers.
 
-Supports exactly what the masters use: <path> with fill / stroke (solid colour or
-url(#id) to a userSpaceOnUse linear/radial gradient), stroke-width/-linecap/
--linejoin and fill-rule. Anything else is rejected loudly.
+Supports exactly what the layers use: <path> and <rect> with fill / stroke (solid
+colour or url(#id) to a linear/radial gradient), stroke-width/-linecap/-linejoin
+and fill-rule. Gradients may use userSpaceOnUse or the SVG default
+objectBoundingBox units; the latter are resolved against the filled <rect>
+(a bounding-box gradient on a <path> is rejected). stop-opacity becomes the
+alpha channel of the item colour. Anything else is rejected loudly.
 usage: svg2vd.py in.svg out.xml [comment]
 """
 import sys
 import xml.etree.ElementTree as ET
 
 NS = "{http://www.w3.org/2000/svg}"
+SKIP = ("svg", "defs", "title", "linearGradient", "radialGradient", "stop")
 
 
-def argb(c):
+def num(v):
+    s = f"{float(v):.4f}".rstrip("0").rstrip(".")
+    return "0" if s in ("", "-0") else s
+
+
+def argb(c, opacity="1"):
     c = c.strip()
     if not (c.startswith("#") and len(c) == 7):
         raise SystemExit(f"unsupported colour {c!r}")
-    return "#FF" + c[1:].upper()
+    alpha = int(float(opacity) * 255 + 0.5)
+    return f"#{alpha:02X}" + c[1:].upper()
 
 
 def main():
@@ -29,23 +39,37 @@ def main():
     for g in root.iter():
         tag = g.tag.replace(NS, "")
         if tag in ("linearGradient", "radialGradient"):
-            assert g.get("gradientUnits") == "userSpaceOnUse", g.get("id")
             grads[g.get("id")] = (tag, g)
 
-    def paint_xml(attr, value, indent):
+    def paint_xml(attr, value, indent, box=None):
         if value.startswith("url(#"):
             tag, g = grads[value[5:-1]]
+            user = g.get("gradientUnits") == "userSpaceOnUse"
+            if not user and box is None:
+                raise SystemExit(f"bounding-box gradient {g.get('id')!r} needs a <rect> fill")
+            bx, by, bw, bh = box if box else (0, 0, 1, 1)
+
+            def px(v, d):
+                return float(g.get(v, d)) if user else bx + float(g.get(v, d)) * bw
+
+            def py(v, d):
+                return float(g.get(v, d)) if user else by + float(g.get(v, d)) * bh
+
             pad = " " * indent
             if tag == "linearGradient":
                 head = (f'{pad}    <gradient\n{pad}        android:type="linear"\n'
-                        f'{pad}        android:startX="{g.get("x1")}"\n{pad}        android:startY="{g.get("y1")}"\n'
-                        f'{pad}        android:endX="{g.get("x2")}"\n{pad}        android:endY="{g.get("y2")}">\n')
+                        f'{pad}        android:startX="{num(px("x1", 0))}"\n{pad}        android:startY="{num(py("y1", 0))}"\n'
+                        f'{pad}        android:endX="{num(px("x2", 1))}"\n{pad}        android:endY="{num(py("y2", 0))}">\n')
             else:
+                if not user and bw != bh:
+                    raise SystemExit("bounding-box radial gradient needs a square box")
+                r = float(g.get("r", 0.5)) * (1 if user else bw)
                 head = (f'{pad}    <gradient\n{pad}        android:type="radial"\n'
-                        f'{pad}        android:centerX="{g.get("cx")}"\n{pad}        android:centerY="{g.get("cy")}"\n'
-                        f'{pad}        android:gradientRadius="{g.get("r")}">\n')
+                        f'{pad}        android:centerX="{num(px("cx", 0.5))}"\n{pad}        android:centerY="{num(py("cy", 0.5))}"\n'
+                        f'{pad}        android:gradientRadius="{num(r)}">\n')
             items = "".join(
-                f'{pad}        <item android:offset="{s.get("offset")}" android:color="{argb(s.get("stop-color"))}" />\n'
+                f'{pad}        <item android:offset="{s.get("offset")}" '
+                f'android:color="{argb(s.get("stop-color"), s.get("stop-opacity", "1"))}" />\n'
                 for s in g if s.tag.replace(NS, "") == "stop")
             return ("aapt", f'{pad}<aapt:attr name="android:{attr}">\n{head}{items}'
                             f'{pad}    </gradient>\n{pad}</aapt:attr>\n')
@@ -55,21 +79,31 @@ def main():
     uses_aapt = False
     for el in root.iter():
         tag = el.tag.replace(NS, "")
-        if tag in ("svg", "defs", "linearGradient", "radialGradient", "stop"):
+        if tag in SKIP:
             continue
-        if tag != "path":
+        box = None
+        if tag == "rect":
+            x, y = float(el.get("x", 0)), float(el.get("y", 0))
+            w, h = float(el.get("width")), float(el.get("height"))
+            if el.get("rx") or el.get("ry"):
+                raise SystemExit("rounded <rect> is unsupported")
+            box = (x, y, w, h)
+            d = f"M{num(x)},{num(y)} H{num(x + w)} V{num(y + h)} H{num(x)} Z"
+        elif tag == "path":
+            d = el.get("d")
+        else:
             raise SystemExit(f"unsupported element <{tag}>")
-        attrs = [f'android:pathData="{el.get("d")}"']
+        attrs = [f'android:pathData="{d}"']
         children = []
         fill = el.get("fill", "#000000")
         if fill != "none":
-            kind, x = paint_xml("fillColor", fill, 8)
+            kind, x = paint_xml("fillColor", fill, 8, box)
             (children if kind == "aapt" else attrs).append(x)
             if el.get("fill-rule") == "evenodd":
                 attrs.append('android:fillType="evenOdd"')
         stroke = el.get("stroke")
         if stroke and stroke != "none":
-            kind, x = paint_xml("strokeColor", stroke, 8)
+            kind, x = paint_xml("strokeColor", stroke, 8, box)
             (children if kind == "aapt" else attrs).append(x)
             attrs.append(f'android:strokeWidth="{el.get("stroke-width", "1")}"')
             if el.get("stroke-linecap"):
@@ -90,8 +124,8 @@ def main():
     out = '<?xml version="1.0" encoding="utf-8"?>\n'
     if comment:
         out += f"<!-- {comment} -->\n"
-    out += (f"<vector{ns}\n    android:width=\"{w:g}dp\"\n    android:height=\"{h:g}dp\"\n"
-            f"    android:viewportWidth=\"{w:g}\"\n    android:viewportHeight=\"{h:g}\">\n")
+    out += (f'<vector{ns}\n    android:width="{num(w)}dp"\n    android:height="{num(h)}dp"\n'
+            f'    android:viewportWidth="{num(w)}"\n    android:viewportHeight="{num(h)}">\n')
     out += "".join(paths) + "</vector>\n"
     with open(dst, "w") as fh:
         fh.write(out)
