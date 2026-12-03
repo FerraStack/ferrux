@@ -135,7 +135,10 @@ grid_row() { grid_lines | grep -nE -- "$1" | tail -n1 | cut -d: -f1 | awk '{ pri
 
 # --- terminal view state (selection UI, geometry, clipboard) -----------------
 
+# The previous dump is removed first: after a dropped transport a failed broadcast must read as
+# no data, never as the old file.
 ui_state() {
+  adb shell run-as "$PKG" rm -f files/debug-ui.txt || return
   adb shell am broadcast -n "$RECEIVER" -a dev.ferrux.debug.DUMP_SCREEN > /dev/null
   adb exec-out run-as "$PKG" cat files/debug-ui.txt
 }
@@ -262,6 +265,7 @@ ctrl_alt() { adb shell input keycombination KEYCODE_CTRL_LEFT KEYCODE_ALT_LEFT "
 # --- UI nodes ----------------------------------------------------------------
 
 ui_dump() {
+  adb shell rm -f /sdcard/ui.xml > /dev/null 2>&1 || true
   adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
   adb exec-out cat /sdcard/ui.xml 2> /dev/null || true
 }
@@ -1535,8 +1539,6 @@ expect_screen '^~ \$' "back in ~"
 hide_ime
 
 log "28: Settings screen"
-terminal_nav="$(nav_icons 'terminal')"
-log "navigation icons on the terminal: $terminal_nav"
 open_settings
 expect_ui settings '^theme:ferrux-night,' "default theme"
 sleep 1
@@ -1547,31 +1549,7 @@ shot 25-settings
 for i in $(seq 1 8); do adb shell input swipe 540 1700 540 600 250; done
 sleep 1
 shot 25b-settings-end
-screen_h="$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -n1 | cut -dx -f2)"
-list_bottom="$(node_edge 'scrollable="true"' 4)"
-footer_bottom="$(node_edge 'text="Ferrux ' 4)"
-[ -n "$list_bottom" ] && [ -n "$footer_bottom" ] || fail "no Settings list or version footer in the dump"
-# A three-button bar is 48dp: a list that reached under it would end within 40dp of the bottom.
-[ "$list_bottom" -le $((screen_h - $(px_of_dp 40))) ] ||
-  fail "the Settings list runs under the navigation bar (ends at y=$list_bottom of $screen_h)"
-[ "$footer_bottom" -le "$list_bottom" ] ||
-  fail "the last Settings item is cut by the list edge (ends at y=$footer_bottom, list at $list_bottom)"
-log "ok: the Settings list ends above the navigation bar (y=$list_bottom of $screen_h) with its last item whole (y=$footer_bottom)"
-# The navigation icons are the system's; Settings must not make them harder to see than they
-# are on the terminal screen of the same theme (they were 1.14:1 on the card colour before the
-# bar sat on the plain background), and the bar behind them is that plain background.
-settings_nav="$(nav_icons 'Settings end')"
-log "navigation icons in Settings: $settings_nav"
-set -- $terminal_nav
-terminal_ratio="$3"
-set -- $settings_nav
-settings_bg="$1"
-settings_ratio="$3"
-[ "$settings_bg" = "$(adb exec-out screencap | python3 -I "$HERE/ci-frame.py" region 20 $((screen_h / 3)) 40 $((screen_h / 3 + 4)) | cut -d' ' -f1)" ] ||
-  fail "the bar under Settings is $settings_bg, not the Settings background"
-awk -v s="$settings_ratio" -v t="$terminal_ratio" 'BEGIN { exit !(s + 0.1 >= t) }' ||
-  fail "Settings navigation icons are $settings_ratio:1, worse than $terminal_ratio:1 on the terminal"
-log "ok: navigation icons $settings_ratio:1 in Settings against $terminal_ratio:1 on the terminal"
+expect_settings_nav_bar "Ferrux Night, default device mode"
 close_settings
 open_settings
 

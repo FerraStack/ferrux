@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package dev.ferrux.app.ui
 
+import android.content.res.Configuration
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.view.HapticFeedbackConstants
@@ -79,6 +80,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -473,6 +475,8 @@ private fun SettingsWindow(settings: FerruxSettings, onClose: () -> Unit) {
         val host = LocalView.current
         val window = (host.parent as DialogWindowProvider).window
         val dark = LocalChrome.current.dark
+        val systemNight = (LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
         SideEffect {
             // On API 30 the dialog may initially be measured within the bars.
             // Explicitly size it to the whole window, like the Activity behind it.
@@ -493,18 +497,31 @@ private fun SettingsWindow(settings: FerruxSettings, onClose: () -> Unit) {
             window.statusBarColor = android.graphics.Color.TRANSPARENT
             @Suppress("DEPRECATION")
             window.navigationBarColor = android.graphics.Color.TRANSPARENT
-            window.isNavigationBarContrastEnforced = false
+            // The three navigation buttons are drawn by the system in a colour that follows the
+            // device's light or dark mode, not the terminal theme (a dark theme on a light-mode
+            // device gets dark buttons: 1.33:1 on Nord). The platform's own contrast scrim sits
+            // behind them, white or black as the bar appearance says, and the appearance follows
+            // the device's mode, so the buttons and the scrim always differ. The list ends above
+            // the bar (see SettingsScreen), so the scrim covers no text.
+            window.isNavigationBarContrastEnforced = true
             @Suppress("DEPRECATION")
             window.isStatusBarContrastEnforced = false
-            // Dark icons on the light themes, light icons on the dark ones.
+            // Status bar: dark icons on the light themes, light icons on the dark ones.
             WindowCompat.getInsetsController(window, host).apply {
                 isAppearanceLightStatusBars = !dark
-                isAppearanceLightNavigationBars = !dark
+                isAppearanceLightNavigationBars = lightNavigationBarAppearance(systemNight)
             }
         }
         SettingsScreen(settings, onBack = onClose)
     }
 }
+
+/**
+ * Whether the Settings window asks for the light navigation bar appearance (a light scrim behind
+ * dark buttons). The system draws the three buttons for the device's mode, so the appearance, and
+ * with it the scrim, follows the device's mode rather than the terminal theme.
+ */
+internal fun lightNavigationBarAppearance(systemNight: Boolean): Boolean = !systemNight
 
 private const val BEEP_VOLUME = 60
 private const val BEEP_MS = 120
@@ -601,15 +618,14 @@ private fun android.view.View.whenWindowFocused(action: () -> Unit) {
 private fun TerminalView.keepKeyboardHidden() {
     val imm = context.getSystemService(InputMethodManager::class.java) ?: return
     val requestsAtStart = keyboardRequests
-    KeyboardRecheck.runs++
+    val run = KeyboardRecheck.begin()
     imm.hideSoftInputFromWindow(windowToken, 0)
-    for (delayMs in KeyboardRecheck.delaysMs) {
+    KeyboardRecheck.delaysMs.forEachIndexed { index, delayMs ->
         postDelayed({
-            if (isAttachedToWindow && mayAutoHideKeyboard(requestsAtStart, keyboardRequests) &&
+            val hide = isAttachedToWindow && mayAutoHideKeyboard(requestsAtStart, keyboardRequests) &&
                 rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == true
-            ) {
-                imm.hideSoftInputFromWindow(windowToken, 0)
-            }
+            if (hide) imm.hideSoftInputFromWindow(windowToken, 0)
+            KeyboardRecheck.record(run, index + 1, requestsAtStart, keyboardRequests, hide)
         }, delayMs)
     }
 }
@@ -628,6 +644,29 @@ internal object KeyboardRecheck {
     /** How many times a close of Settings started the hide-and-recheck sequence. */
     @Volatile
     var runs = 0
+        private set
+
+    /** Starts sequence number [runs] + 1 (main thread): nothing has been rechecked yet. */
+    fun begin(): Int {
+        completed = emptyList()
+        return ++runs
+    }
+
+    /** What each recheck of the latest sequence found when it ran, for the CI's debug dump. */
+    @Volatile
+    var completed: List<String> = emptyList()
+        private set
+
+    /**
+     * Notes that recheck [number] of sequence [run] finished: how many keyboard requests there
+     * were when the sequence started and when this recheck ran (a user's request in between
+     * makes them differ), and whether it hid the keyboard. Main thread only.
+     */
+    fun record(run: Int, number: Int, requestsAtStart: Int, requestsNow: Int, hid: Boolean) {
+        // A recheck left over from an earlier sequence says nothing about this one.
+        if (run != runs) return
+        completed = completed + "recheck=$number start=$requestsAtStart now=$requestsNow hid=$hid"
+    }
 }
 
 private fun androidx.compose.ui.unit.Dp.px(context: android.content.Context): Int =

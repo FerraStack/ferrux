@@ -6,6 +6,7 @@ and prints facts about painted pixels, so CI can check colours without an image 
   ci-frame.py status-bar          -> "same|different <bar> <below> <ratio>"
   ci-frame.py region X0 Y0 X1 Y1  -> "<background> <ratio>"
   ci-frame.py nav-icons Y0        -> "<background> <glyph> <ratio>"
+  ci-frame.py glyph X0 Y0 X1 Y1   -> "<background> <glyph> <ratio>"
 
 The ratio is the best WCAG contrast between any pixel of the region (the glyphs) and the
 background. For `status-bar` the region is the clock's area and the background is the bar
@@ -53,6 +54,19 @@ def main() -> int:
         x0, y0, x1, y1 = (int(v) for v in sys.argv[2:6])
         bg = px(x1 - 1, y0 + 1)
         print("%s %.2f" % (hexc(bg), best(x0, y0, x1, y1, bg)))
+    elif mode == "glyph":
+        # The colour of the region's background (its first row's right edge) and of the pixel
+        # that contrasts most with it: what a program's own cells are painted in.
+        x0, y0, x1, y1 = (int(v) for v in sys.argv[2:6])
+        bg = px(x1 - 1, y0 + 1)
+        r, g = 0.0, bg
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                c = px(x, y)
+                v = ratio(c, bg)
+                if v > r:
+                    r, g = v, c
+        print("%s %s %.2f" % (hexc(bg), hexc(g), r))
     elif mode == "nav-icons":
         # The three-button bar: rows Y0.. of the frame, between the screen's side margins. The
         # background is the colour at the left margin; the glyph is the pixel contrasting most.

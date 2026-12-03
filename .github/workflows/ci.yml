@@ -36,6 +36,8 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
+      # The emulator scripts' retry logic, driven by a stub adb (no device needed).
+      - run: bash scripts/test-ci-ui-audit.sh
 
   android:
     name: Android (cargo-ndk + assembleDebug)

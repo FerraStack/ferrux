@@ -159,6 +159,16 @@ object TerminalNative {
     /** Shows [text] on the session's screen without sending it to the program. */
     @JvmStatic external fun feedLocal(id: Long, text: String)
 
+    /**
+     * Shows [text] (plain text and cursor movement, no SGR colour) in the notice colour [rgb]
+     * (0xRRGGBB) without sending it to the program. The colour is a slot no escape sequence can
+     * select, so a program's own colours are never recoloured by it.
+     */
+    @JvmStatic external fun feedNotice(id: Long, text: String, rgb: Int)
+
+    /** Recolours the notices already on the session's screen (after a theme change). */
+    @JvmStatic external fun setNoticeColor(id: Long, rgb: Int)
+
     /** The session process's working directory while it runs, else null. */
     @JvmStatic external fun cwd(id: Long): String?
 

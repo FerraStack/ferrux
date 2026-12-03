@@ -13,35 +13,40 @@ AUDIT_DROP="${OUT:-.}/.audit-transport-dropped"
 audit_adb() {
   local rc=0
   command adb "$@" || rc=$?
-  if [ "$rc" -ne 0 ] && [ "$(command adb get-state 2> /dev/null || true)" != device ]; then
+  # 255 is adb's own "transport failed" status (`device offline`, `closed`): a remote command
+  # that happens to exit 255 only costs one restart. The state check covers a drop that was
+  # already reconnected when this runs, and one that left the device unreachable.
+  if [ "$rc" -ne 0 ] && { [ "$rc" -eq 255 ] || [ "$(command adb get-state 2> /dev/null || true)" != device ]; }; then
     : > "$AUDIT_DROP"
   fi
   return "$rc"
 }
 
-# A UI that a scenario interrupted midway is brought back to the terminal screen (Settings and the
-# drawer closed, no keyboard) before the scenario starts over.
+# audit_recover: the known state every scenario starts from, whatever the interrupted run did
+# (an exited shell, Settings or the drawer open, a rotated or resized display, the keyboard up).
+# The process is restarted, because the scenario's last action may or may not have reached the
+# device: the app then has one live shell at its prompt and the scenarios' own fixtures (theme,
+# font, size) are set again by the scenario. The font scale and density that run_ui_audit set for
+# a group of scenarios are left alone.
 audit_recover() {
-  local i
-  adb shell am start -n "$ACTIVITY" > /dev/null 2>&1 || true
-  sleep 1
-  for i in 1 2 3; do
-    if [ -n "$(node 'content-desc="Back"')" ]; then
-      adb shell input keyevent KEYCODE_BACK
-      sleep 1
-    elif [ -n "$(node 'content-desc="Close navigation menu"')" ]; then
-      tap_node 'content-desc="Close navigation menu"'
-      sleep 1
-    fi
-  done
+  adb shell wm size reset || true
+  adb shell settings put system accelerometer_rotation 0 || true
+  adb shell settings put system user_rotation 0 || true
+  adb shell settings put system accelerometer_rotation 1 || true
+  adb shell am force-stop "$PKG" || true
+  adb shell am start -W -n "$ACTIVITY" > /dev/null || true
+  expect_screen '^sessions=1 ' "recovered: one fresh session"
+  wait_grid_at_prompt
   hide_keyboard
 }
 
 # audit_step <function> [args]: runs one audit scenario after making sure adb still reaches the
-# emulator. The scenario runs in a subshell whose adb survives the drop of the transport only by
-# starting over: whether the interrupted tap or swipe reached the device is unknown, so it is
-# never replayed. The scenario restarts once from its own fixture on a recovered UI; a second
-# failure, or any failure that is not a transport drop, fails the job.
+# emulator. A failure that is not a transport drop fails the job at once (an assertion is never
+# retried). When the transport dropped (audit_adb left its marker, whether the scenario then failed
+# or only went on with whatever the reconnected device returned, such as an old XML dump), the
+# whole scenario's result is discarded: whether the interrupted tap or swipe reached the device is
+# unknown, so nothing is replayed; the app is brought to the known state (audit_recover) and the
+# scenario runs once more from its start. A second drop, or any failure of that run, fails the job.
 audit_step() {
   ensure_device "UI audit: $*" || fail "emulator unavailable before: $*"
   log "audit: $*"
@@ -55,16 +60,24 @@ audit_step() {
   )
   rc=$?
   set -e
-  [ "$rc" -eq 0 ] && return 0
-  [ -e "$AUDIT_DROP" ] || exit "$rc"
+  if [ ! -e "$AUDIT_DROP" ]; then
+    [ "$rc" -eq 0 ] && return 0
+    exit "$rc"
+  fi
   rm -f "$AUDIT_DROP"
-  log "adb dropped during '$*' (exit $rc): its last action may or may not have reached the device, so it is not replayed; the scenario starts over from a recovered UI"
+  log "adb dropped during '$*' (exit $rc): its result is discarded and its last action is not replayed; the app is restarted to a live prompt and the scenario starts over"
   ensure_device "UI audit restart: $*" || fail "emulator unavailable after the drop during: $*"
-  audit_recover
+  set +e
   (
+    set -e
     adb() { audit_adb "$@"; }
+    audit_recover
     "$@"
   )
+  rc=$?
+  set -e
+  [ ! -e "$AUDIT_DROP" ] || fail "adb dropped again during the restart of: $*"
+  return "$rc"
 }
 
 wait_grid_at_prompt() {
@@ -85,6 +98,55 @@ assert_settings_isolated() {
   if grep -E 'content-desc="(Terminal|Session drawer|Sessions|Dismiss)"|text="Allow"|wants to copy' "$xml" > /dev/null; then
     fail "a background action was exposed to accessibility in Settings"
   fi
+}
+
+# expect_settings_nav_bar <what>: Settings is scrolled to its end. The list ends above the
+# three-button bar (nothing scrolls under the buttons), the last item is whole and its painted
+# text reaches 4.5:1, and the system's navigation glyphs reach 3:1 (the WCAG floor for icons)
+# against the bar behind them, measured on the frame. The glyphs follow the device's mode, not
+# the app theme, so the check is made in both palettes and both device modes by the caller.
+expect_settings_nav_bar() {
+  local what="$1" screen_h list_bottom footer_top footer_bottom footer_left footer_right
+  local text nav ratio
+  screen_h="$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -n1 | cut -dx -f2)"
+  list_bottom="$(node_edge 'scrollable="true"' 4)"
+  footer_left="$(node_edge 'text="Ferrux ' 1)"
+  footer_top="$(node_edge 'text="Ferrux ' 2)"
+  footer_right="$(node_edge 'text="Ferrux ' 3)"
+  footer_bottom="$(node_edge 'text="Ferrux ' 4)"
+  [ -n "$list_bottom" ] && [ -n "$footer_bottom" ] || fail "$what: no Settings list or version footer in the dump"
+  # A three-button bar is 48 dp: a list that reached under it would end within 40 dp of the bottom.
+  [ "$list_bottom" -le $((screen_h - $(px_of_dp 40))) ] ||
+    fail "$what: the Settings list runs under the navigation bar (ends at y=$list_bottom of $screen_h)"
+  [ "$footer_bottom" -le "$list_bottom" ] ||
+    fail "$what: the last Settings item is cut by the list edge (ends at y=$footer_bottom, list at $list_bottom)"
+  text="$(adb exec-out screencap | python3 -I "$HERE/ci-frame.py" region "$footer_left" "$footer_top" "$footer_right" "$footer_bottom")" ||
+    fail "$what: could not read the screen buffer"
+  log "Settings end text contrast ($what): $text"
+  awk -v r="${text#* }" 'BEGIN { exit !(r >= 4.5) }' || fail "$what: the last item's painted text is only ${text#* }:1"
+  nav="$(nav_icons "$what")"
+  ratio="$(echo "$nav" | cut -d' ' -f3)"
+  log "navigation glyphs in Settings ($what): $nav"
+  awk -v r="$ratio" 'BEGIN { exit !(r >= 3.0) }' || fail "$what: the navigation buttons are only $ratio:1 against the bar ($nav)"
+  log "ok: $what: list ends at y=$list_bottom of $screen_h, last item whole, navigation glyphs $ratio:1"
+}
+
+# The end of Settings in the app theme $1 on a device in light and in dark mode.
+audit_settings_end() {
+  local theme="$1" mode
+  fixture_settings --es theme "$theme"
+  expect_ui settings "^theme:$theme," "theme applied"
+  for mode in no yes; do
+    adb shell cmd uimode night "$mode"
+    sleep 2
+    open_settings
+    for _ in $(seq 1 8); do adb shell input swipe 540 1700 540 600 250; done
+    sleep 1
+    shot "audit-settings-end-nav-$theme-night-$mode"
+    expect_settings_nav_bar "$theme, device night=$mode"
+    close_settings
+  done
+  adb shell cmd uimode night auto
 }
 
 audit_settings_modal() {
@@ -158,50 +220,92 @@ SCRIPT
 
 # Closing Settings with the keyboard hidden must not bring it back, and must not cancel a
 # keyboard the user asks for between the close and the app's own rechecks. The rechecks are
-# stretched (debug hook) so that a real `input tap` lands inside the window: its coordinates
-# are computed beforehand, and the tap goes out only once the recheck sequence has started.
-# `uiautomator dump` (window_size, ui_field...) idles for a second, so none runs between the
-# close and the tap. Two controls: (1) an idle close, where nothing asks for the keyboard, ends
-# with it hidden; (2) after the explicit show the keyboard is still up once both rechecks ran.
-audit_ime_explicit_show() {
-  local theme="$1" w h before runs now start_ms waited requests
-  local first_ms=8000 second_ms=12000
-  hide_keyboard
-  read -r w h <<< "$(window_size)"
-  adb shell am broadcast -n "$RECEIVER" -a dev.ferrux.debug.SET_KEYBOARD_RECHECK --es ms "$first_ms,$second_ms" > /dev/null
+# stretched (debug hook) so that a real `input tap` lands inside the window. The oracle is the
+# device's own record of each recheck (keyboardRecheck1/2: the keyboard requests there were when
+# the sequence started and when the recheck ran, and whether it hid the keyboard), never the
+# runner's clock: a recheck that ran after the request must have found the count changed and left
+# the keyboard alone. Cases: (1) an idle close, where nothing asks for the keyboard: both rechecks
+# ran and the keyboard stays hidden; the keyboard is then asked for by a tap (2) on the ordinary
+# prompt, where the view waits out the double-tap timeout, and (3) with the program's mouse
+# reporting on, where the view requests the keyboard directly (TerminalView.onSingleTap).
+IME_FIRST_MS=8000
+IME_SECOND_MS=12000
 
-  # Control: an idle close leaves the keyboard hidden once the rechecks have run.
-  open_settings
-  adb shell input keyevent KEYCODE_BACK
-  sleep $(((second_ms + 1500) / 1000))
-  ime_shown && fail "an idle close of Settings left the keyboard up after the rechecks"
-  log "ok: idle close ($theme): keyboard hidden after both rechecks"
+# wait_rechecks_done <what>: both rechecks of the latest sequence have run (device state; up to
+# ~90 s). Prints nothing; the two results are read with ui_field afterwards.
+wait_rechecks_done() {
+  local i first second
+  for i in $(seq 1 45); do
+    first="$(ui_field keyboardRecheck1)"
+    second="$(ui_field keyboardRecheck2)"
+    if [ -n "$first" ] && [ "$first" != pending ] && [ -n "$second" ] && [ "$second" != pending ]; then
+      return 0
+    fi
+    sleep 1
+  done
+  fail "$1: the keyboard rechecks never ran (recheck1='$first' recheck2='$second')"
+}
 
-  # The explicit show.
+# recheck_field <n> <key>: one value of the device's record of recheck n (start, now, hid).
+recheck_field() { ui_field "keyboardRecheck$1" | tr ' ' '\n' | sed -n "s/^$2=//p"; }
+
+# close_settings_then_tap <what> <w> <h>: opens Settings, closes it, taps the terminal once the
+# recheck sequence has started, and checks the device's record of both rechecks.
+close_settings_then_tap() {
+  local what="$1" w="$2" h="$3" before runs waited=0 n
   open_settings
   before="$(ui_field keyboardRequests)"
   runs="$(ui_field keyboardRechecks)"
-  start_ms=$(($(date +%s%N) / 1000000))
   adb shell input keyevent KEYCODE_BACK
-  waited=0
   until [ "$(ui_field keyboardRechecks)" -gt "$runs" ]; do
     waited=$((waited + 1))
-    [ "$waited" -le 10 ] || fail "Settings closed but the keyboard recheck sequence never started"
+    [ "$waited" -le 10 ] || fail "$what: Settings closed but the keyboard recheck sequence never started"
   done
   adb shell input tap "$((w / 2))" "$((h / 3))"
-  wait_for "an explicit tap after Settings closed shows the keyboard" ime_shown
-  now=$(($(date +%s%N) / 1000000))
-  requests="$(ui_field keyboardRequests)"
-  [ "$requests" -gt "$before" ] || fail "the tap did not ask the terminal for the keyboard ($before -> $requests)"
-  # The first recheck runs $first_ms after the close started the sequence, which is after
-  # $start_ms: a keyboard that is up at $first_ms - 500 ms was asked for before any recheck.
-  [ $((now - start_ms)) -lt $((first_ms - 500)) ] ||
-    fail "the keyboard came up $((now - start_ms)) ms after the close, too late to precede the first recheck at ${first_ms} ms"
-  log "ok: the keyboard was requested $((now - start_ms)) ms after the close, before the first recheck"
-  sleep $(((second_ms - (now - start_ms) + 2000) / 1000))
-  ime_shown || fail "the keyboard the user asked for was hidden again by a recheck after Settings closed"
-  log "ok: the keyboard shown right after closing Settings ($theme) stayed up past both rechecks"
+  wait_for "$what: an explicit tap after Settings closed shows the keyboard" ime_shown
+  [ "$(ui_field keyboardRequests)" -gt "$before" ] ||
+    fail "$what: the tap did not ask the terminal for the keyboard"
+  wait_rechecks_done "$what"
+  for n in 1 2; do
+    [ "$(recheck_field "$n" now)" -gt "$(recheck_field "$n" start)" ] ||
+      fail "$what: recheck $n ran before the tap's request ($(ui_field "keyboardRecheck$n")); the tap came too late to test it"
+    [ "$(recheck_field "$n" hid)" = false ] ||
+      fail "$what: recheck $n hid the keyboard the user asked for ($(ui_field "keyboardRecheck$n"))"
+    log "ok: $what: recheck $n found the request ($(ui_field "keyboardRecheck$n"))"
+  done
+  ime_shown || fail "$what: the keyboard the user asked for was hidden again after Settings closed"
+  hide_keyboard
+}
+
+audit_ime_explicit_show() {
+  local theme="$1" w h n
+  hide_keyboard
+  read -r w h <<< "$(window_size)"
+  adb shell am broadcast -n "$RECEIVER" -a dev.ferrux.debug.SET_KEYBOARD_RECHECK --es ms "$IME_FIRST_MS,$IME_SECOND_MS" > /dev/null
+
+  # (1) Control: an idle close leaves the keyboard hidden, and both rechecks ran and saw no request.
+  open_settings
+  adb shell input keyevent KEYCODE_BACK
+  wait_rechecks_done "idle close"
+  for n in 1 2; do
+    [ "$(recheck_field "$n" now)" = "$(recheck_field "$n" start)" ] ||
+      fail "idle close: a request appeared by recheck $n ($(ui_field "keyboardRecheck$n"))"
+  done
+  ime_shown && fail "an idle close of Settings left the keyboard up after the rechecks"
+  log "ok: idle close ($theme): both rechecks ran and the keyboard stayed hidden"
+
+  # (2) The ordinary prompt: the tap waits out the double-tap timeout, then asks for the keyboard.
+  close_settings_then_tap "prompt tap ($theme)" "$w" "$h"
+
+  # (3) Mouse reporting on: the same tap is a click for the program and asks for the keyboard at once.
+  adb shell "run-as $PKG sh -c 'cat > files/home/mouse.sh'" < "$HERE/ci-mouse.sh"
+  send_text 'sh mouse.sh mouse\n'
+  expect_screen '^ALTSCREEN mouse' "the probe started with mouse reporting"
+  hide_keyboard
+  close_settings_then_tap "mouse-mode tap ($theme)" "$w" "$h"
   shot "audit-ime-after-settings-$theme"
+  send_text q
+  expect_screen '^ALTSCREEN done$' "the probe exited"
   hide_keyboard
   adb shell am broadcast -n "$RECEIVER" -a dev.ferrux.debug.SET_KEYBOARD_RECHECK --es ms "" > /dev/null
 }
@@ -276,30 +380,74 @@ expect_notice_contrast() {
   done
 }
 
+# row_paint <ERE> <characters>: "<background> <glyph> <ratio>" of the first <characters> cells of
+# the grid row matching <ERE>, read from the painted frame.
+row_paint() {
+  local row origin cell cw ch x0 y0
+  row="$(grid_row "$1")"
+  [ -n "$row" ] || fail "no row matching $1 on the screen"
+  origin="$(ui_field origin)"
+  cell="$(ui_field cell)"
+  cw="${cell%,*}"
+  ch="${cell#*,}"
+  x0="${origin%,*}"
+  y0="${origin#*,}"
+  y0=$(awk -v y="$y0" -v r="$row" -v c="$ch" 'BEGIN { printf "%d", y + r * c }')
+  adb exec-out screencap | python3 -I "$HERE/ci-frame.py" glyph "$x0" "$y0" \
+    "$(awk -v x="$x0" -v n="$2" -v c="$cw" 'BEGIN { printf "%d", x + n * c }')" \
+    "$(awk -v y="$y0" -v c="$ch" 'BEGIN { printf "%d", y + c }')" || fail "could not read the screen buffer"
+}
+
+# expect_program_colours <label>: the two rows a program painted in palette slot 255 (text, then a
+# background) still have the colours they were drawn in (kept in $PROGRAM_FG and $PROGRAM_BG).
+expect_program_colours() {
+  local fg bg
+  fg="$(row_paint '^PROGRAM-FG-255$' 14 | cut -d' ' -f2)"
+  bg="$(row_paint '^PROGRAM-BG-255$' 14 | cut -d' ' -f1)"
+  log "program slot 255 text $fg, background $bg ($1)"
+  [ -z "${PROGRAM_FG:-}" ] && { PROGRAM_FG="$fg"; PROGRAM_BG="$bg"; return 0; }
+  [ "$fg" = "$PROGRAM_FG" ] || fail "$1: the program's slot 255 text changed from $PROGRAM_FG to $fg"
+  [ "$bg" = "$PROGRAM_BG" ] || fail "$1: the program's slot 255 background changed from $PROGRAM_BG to $bg"
+}
+
 # The exit notice at the normal terminal size: Solarized Light's own foreground is only 4.13:1,
-# so the notice's palette slot has a stronger colour there (ExitNotice.colorSequence). The
-# notice is written in $theme, then the theme is switched to the other one and back: the notice
-# that is already on the screen has to be readable in the displayed theme every time.
+# so the notice has a stronger colour there (ExitNotice.color). The notice is written in $theme,
+# then the theme is switched to the other one and back: the notice that is already on the screen
+# has to be readable in the displayed theme every time, while the colours the program itself
+# painted in palette slot 255 (text and background) stay exactly what they were.
 audit_exit_contrast() {
   local theme="$1" failed other
+  PROGRAM_FG=""
+  PROGRAM_BG=""
   fixture_settings --es theme "$theme" --ef font 13.0
   expect_ui textSizeSp '^13\.0$' "normal terminal size"
   wait_grid_at_prompt
+  adb shell "run-as $PKG sh -c 'cat > files/home/slot255.sh'" <<'SCRIPT'
+printf '\033[38;5;255mPROGRAM-FG-255\033[0m\n'
+printf '\033[38;5;16;48;5;255mPROGRAM-BG-255\033[0m\n'
+SCRIPT
+  send_text 'sh slot255.sh\n'
+  expect_screen '^PROGRAM-BG-255$' "the program painted slot 255 as text and as background"
+  hide_ime
+  expect_program_colours "before the exit ($theme)"
   failed="$(header_field current)"
   send_text 'exit 3\n'
   expect_screen '^Swipe to close$' "the exit notice is complete"
   hide_ime
   expect_notice_contrast "$theme, 13 sp"
+  expect_program_colours "after the exit ($theme)"
   shot "audit-exit3-normal-$theme"
   if [ "$theme" = nord ]; then other=solarized-light; else other=nord; fi
   fixture_settings --es theme "$other"
   expect_ui settings "^theme:$other," "theme switched with the notice on screen"
   expect_screen '^Swipe to close$' "the notice survived the theme switch"
   expect_notice_contrast "written in $theme, shown in $other"
+  expect_program_colours "shown in $other"
   shot "audit-exit3-switched-$theme-to-$other"
   fixture_settings --es theme "$theme"
   expect_ui settings "^theme:$theme," "theme switched back with the notice on screen"
   expect_notice_contrast "written in $theme, shown in $theme again"
+  expect_program_colours "shown in $theme again"
   adb shell input keyevent KEYCODE_ENTER
   expect_field current "v != $failed" "Enter started a new shell"
   wait_grid_at_prompt
@@ -565,6 +713,7 @@ run_ui_audit() {
     log "38: UI audit evidence ($theme, API 35)"
     audit_step audit_first_frame "$theme" "$bars"
     audit_step audit_settings_modal "$theme"
+    audit_step audit_settings_end "$theme"
     audit_step audit_clipboard_deny_after_ask
     audit_step audit_rename "$theme"
     audit_step audit_jump "$theme"

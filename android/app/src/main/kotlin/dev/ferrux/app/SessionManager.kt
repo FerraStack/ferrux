@@ -179,8 +179,8 @@ class SessionManager(private val context: Context) {
         TerminalNative.setAppearance(0, themeId, cursor)
         for (session in _sessions.value) TerminalNative.setAppearance(session.id, themeId, cursor)
         // An exit notice keeps following the displayed theme, not the one it was written in.
-        val colors = ExitNotice.colorSequence(TerminalTheme.byId(themeId))
-        for (id in noticed) TerminalNative.feedLocal(id, colors)
+        val color = ExitNotice.color(TerminalTheme.byId(themeId))
+        for (id in noticed) TerminalNative.setNoticeColor(id, color)
     }
 
     /** Names a session; a blank [name] goes back to the title its program sets. */
@@ -281,7 +281,7 @@ class SessionManager(private val context: Context) {
         val columns = if (written >= SnapshotLayout.HEADER_SIZE) grid[SnapshotLayout.H_COLS] else 24
         val theme = TerminalTheme.byId(settings.theme.value)
         noticed += id
-        TerminalNative.feedLocal(id, ExitNotice.colorSequence(theme) + ExitNotice.text(code, columns))
+        TerminalNative.feedNotice(id, ExitNotice.text(code, columns), ExitNotice.color(theme))
     }
 
     private inline fun updateSession(id: Long, crossinline change: (SessionInfo) -> SessionInfo) {

@@ -93,35 +93,81 @@ fn cursor_shape_and_visibility() {
 }
 
 #[test]
-fn osc4_slot_recolours_cells_already_on_screen_and_survives_a_theme_change() {
-    // The app draws its exit notice in palette slot 255 and re-sends OSC 4 for it on every
-    // theme change, so the notice follows the theme instead of carrying a fixed RGB.
-    let mut t = term(2, 10);
-    t.feed(b"\x1b[38;5;255mN\x1b[0mP");
-    t.feed(b"\x1b]4;255;rgb:11/22/33\x1b\\");
+fn notice_colour_is_isolated_from_program_colours_and_follows_the_theme() {
+    // Program output in palette slot 255 and in the default colours, with a background in
+    // slot 255 too, then the app's exit notice: the program's cells keep their colours.
+    let mut t = term(4, 20);
+    t.feed(b"\x1b[38;5;255;48;5;255mP\x1b[0mD");
+    let program_fg = t.snapshot().cell(0, 0).fg;
+    let program_bg = t.snapshot().cell(0, 0).bg;
+    let default_fg = t.snapshot().cell(0, 1).fg;
+    t.feed(b"\r\n");
+    let notice = Rgb::new(0x11, 0x22, 0x33);
+    t.set_notice_color(notice);
+    t.feed_notice(b"N");
+    t.feed(b"X");
     let s = t.snapshot();
+    assert_eq!(s.cell(1, 0).fg, notice, "the notice has its own colour");
+    assert_ne!(
+        s.cell(1, 1).fg,
+        notice,
+        "attributes are reset after the notice"
+    );
     assert_eq!(
         s.cell(0, 0).fg,
-        Rgb::new(0x11, 0x22, 0x33),
-        "existing cell recoloured"
+        program_fg,
+        "program slot 255 text untouched"
     );
-    assert_ne!(
-        s.cell(0, 1).fg,
-        Rgb::new(0x11, 0x22, 0x33),
-        "other text untouched"
+    assert_eq!(
+        s.cell(0, 0).bg,
+        program_bg,
+        "program slot 255 background untouched"
     );
+    assert_ne!(program_fg, notice);
+    assert_eq!(s.cell(0, 1).fg, default_fg, "default foreground untouched");
+
+    // A theme change and a new notice colour move the notice only, in both directions.
     t.set_palette(Theme::by_id("nord").unwrap().palette());
+    let s = t.snapshot();
+    assert_eq!(s.cell(1, 0).fg, notice, "kept across the switch");
     assert_eq!(
-        t.snapshot().cell(0, 0).fg,
-        Rgb::new(0x11, 0x22, 0x33),
-        "kept across the switch"
+        s.cell(0, 0).fg,
+        Theme::by_id("nord").unwrap().palette().indexed[255]
     );
-    t.feed(b"\x1b]4;255;rgb:aa/bb/cc\x1b\\");
+    let light = Rgb::new(0xaa, 0xbb, 0xcc);
+    t.set_notice_color(light);
+    let s = t.snapshot();
     assert_eq!(
-        t.snapshot().cell(0, 0).fg,
-        Rgb::new(0xaa, 0xbb, 0xcc),
-        "re-sent colour applies"
+        s.cell(1, 0).fg,
+        light,
+        "re-sent colour applies to the existing notice"
     );
+    assert_eq!(
+        s.cell(0, 0).fg,
+        Theme::by_id("nord").unwrap().palette().indexed[255]
+    );
+    t.set_palette(Theme::by_id("solarized-light").unwrap().palette());
+    t.set_notice_color(notice);
+    let s = t.snapshot();
+    assert_eq!(s.cell(1, 0).fg, notice);
+    assert_eq!(
+        s.cell(0, 0).fg,
+        Theme::by_id("solarized-light").unwrap().palette().indexed[255]
+    );
+}
+
+#[test]
+fn program_colour_changes_do_not_reach_the_notice() {
+    // OSC 4, OSC 10 and OSC 104 recolour program
+    // text but never the notice.
+    let mut t = term(2, 20);
+    let notice = Rgb::new(7, 8, 9);
+    t.set_notice_color(notice);
+    t.feed_notice(b"N");
+    t.feed(b"\x1b]4;255;rgb:01/02/03\x1b\\\x1b]10;rgb:04/05/06\x1b\\\x1b]104\x07");
+    t.feed_notice(b"M");
+    assert_eq!(t.snapshot().cell(0, 0).fg, notice, "written before");
+    assert_eq!(t.snapshot().cell(0, 1).fg, notice, "written after");
 }
 
 #[test]

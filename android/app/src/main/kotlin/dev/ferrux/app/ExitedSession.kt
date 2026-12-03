@@ -12,36 +12,26 @@ import dev.ferrux.terminal.TerminalKeys
 object ExitNotice {
     private const val ESC = "\u001b"
 
-    /**
-     * The palette slot the notice is drawn in. Cells keep the slot, not a colour, so
-     * [colorSequence] recolours an existing notice when the theme changes; the notice never
-     * carries a fixed RGB that could become unreadable on the next theme. Only the exited
-     * session's slot is touched: its program is gone and nothing else writes it.
-     */
-    const val FOREGROUND_SLOT = 255
-
     /** "Exit code 3", or "Signal 9" for a process killed by a signal (status 128 + n). */
     fun status(code: Int): String = if (code > 128) "Signal ${code - 128}" else "Exit code $code"
 
     /**
-     * The colour [FOREGROUND_SLOT] has in [theme]: the theme's foreground, moved only as far as
-     * the 4.5:1 text minimum needs on its background (Solarized Light's own is 4.13:1). OSC 4,
-     * so it applies to cells already on the screen and follows every later theme change.
+     * The notice colour for [theme] as 0xRRGGBB: the theme's foreground, moved only as far as
+     * the 4.5:1 text minimum needs on its background (Solarized Light's own is 4.13:1). It is
+     * painted through the terminal's own notice slot ([TerminalNative.feedNotice]), which no
+     * escape sequence can select, so the program's text, in any palette index or the default
+     * colours, keeps its colours, and a theme change recolours the notice both ways with
+     * [TerminalNative.setNoticeColor].
      */
-    fun colorSequence(theme: TerminalTheme): String {
-        val rgb = theme.foreground.withContrast(theme.background).toArgb() and 0xFFFFFF
-        fun channel(shift: Int) = "%02x".format((rgb shr shift) and 0xFF).let { it + it }
-        return "$ESC]4;$FOREGROUND_SLOT;rgb:${channel(16)}/${channel(8)}/${channel(0)}$ESC\\"
-    }
+    fun color(theme: TerminalTheme): Int = theme.foreground.withContrast(theme.background).toArgb() and 0xFFFFFF
 
     /**
-     * Reset attributes and start below the final output. Wrap the notice on word
-     * boundaries in the session's current grid, then hide the cursor. It is drawn in
-     * [FOREGROUND_SLOT] (not SGR dim, which painted it at about 3:1 on the dark themes);
-     * a program's own text is left alone.
+     * Start below the final output. Wrap the notice on word boundaries in the session's
+     * current grid, then hide the cursor. The text carries no SGR: the terminal paints it in
+     * the notice colour (not SGR dim, which painted it at about 3:1 on the dark themes).
      */
     fun text(code: Int, columns: Int): String = buildString {
-        append("$ESC[0m$ESC[38;5;${FOREGROUND_SLOT}m\r\n")
+        append("\r\n")
         val lines = listOf("Process completed", status(code), "Press Enter to restart", "Swipe to close")
         lines.forEachIndexed { index, line ->
             if (index > 0) append("\r\n")
@@ -60,7 +50,7 @@ object ExitNotice {
                 width += word.length
             }
         }
-        append("$ESC[0m$ESC[?25l")
+        append("$ESC[?25l")
     }
 }
 

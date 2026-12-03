@@ -259,6 +259,20 @@ impl Session {
         self.shared.changed();
     }
 
+    /// Shows `bytes` in the notice colour `color` (plain text and cursor movement only), like
+    /// [`Session::feed_local`]. A program's own colours are never touched; see
+    /// [`ferrux_term::Terminal::feed_notice`].
+    pub fn feed_notice(&self, bytes: &[u8], color: ferrux_term::Rgb) {
+        let mut st = self.lock();
+        st.terminal.set_notice_color(color);
+        if catch_unwind(AssertUnwindSafe(|| st.terminal.feed_notice(bytes))).is_err() {
+            log::error!("session {}: terminal engine panicked on a notice", self.id);
+        }
+        st.terminal.scroll_to_bottom();
+        drop(st);
+        self.shared.changed();
+    }
+
     /// The working directory of the session's process while it runs, read
     /// from `/proc` (Linux and Android); `None` once it has been reaped, for
     /// an attached session, or where `/proc` is unavailable.
