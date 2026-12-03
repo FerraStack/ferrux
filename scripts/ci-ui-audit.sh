@@ -4,12 +4,67 @@
 # Reuse its device, UI assertions and bootstrapped terminal. Widths are exact
 # dp here (mdpi), except the paired shots explicitly taken on the Pixel profile.
 
+# A dropped adb transport reads "device offline" (exit 255 from `adb shell`) and says nothing
+# about the app. audit_adb stands in for `adb` inside a scenario (see audit_step): when a call
+# fails and the device is not reachable any more, it leaves a marker, so the scenario can tell
+# a transport drop from a real failed assertion. Every adb call of a scenario goes through it,
+# not only the checkpoints that call ensure_device.
+AUDIT_DROP="${OUT:-.}/.audit-transport-dropped"
+audit_adb() {
+  local rc=0
+  command adb "$@" || rc=$?
+  if [ "$rc" -ne 0 ] && [ "$(command adb get-state 2> /dev/null || true)" != device ]; then
+    : > "$AUDIT_DROP"
+  fi
+  return "$rc"
+}
+
+# A UI that a scenario interrupted midway is brought back to the terminal screen (Settings and the
+# drawer closed, no keyboard) before the scenario starts over.
+audit_recover() {
+  local i
+  adb shell am start -n "$ACTIVITY" > /dev/null 2>&1 || true
+  sleep 1
+  for i in 1 2 3; do
+    if [ -n "$(node 'content-desc="Back"')" ]; then
+      adb shell input keyevent KEYCODE_BACK
+      sleep 1
+    elif [ -n "$(node 'content-desc="Close navigation menu"')" ]; then
+      tap_node 'content-desc="Close navigation menu"'
+      sleep 1
+    fi
+  done
+  hide_keyboard
+}
+
 # audit_step <function> [args]: runs one audit scenario after making sure adb still reaches the
-# emulator (a dropped transport reads "device offline" and says nothing about the app).
+# emulator. The scenario runs in a subshell whose adb survives the drop of the transport only by
+# starting over: whether the interrupted tap or swipe reached the device is unknown, so it is
+# never replayed. The scenario restarts once from its own fixture on a recovered UI; a second
+# failure, or any failure that is not a transport drop, fails the job.
 audit_step() {
   ensure_device "UI audit: $*" || fail "emulator unavailable before: $*"
   log "audit: $*"
-  "$@"
+  rm -f "$AUDIT_DROP"
+  local rc=0
+  set +e
+  (
+    set -e
+    adb() { audit_adb "$@"; }
+    "$@"
+  )
+  rc=$?
+  set -e
+  [ "$rc" -eq 0 ] && return 0
+  [ -e "$AUDIT_DROP" ] || exit "$rc"
+  rm -f "$AUDIT_DROP"
+  log "adb dropped during '$*' (exit $rc): its last action may or may not have reached the device, so it is not replayed; the scenario starts over from a recovered UI"
+  ensure_device "UI audit restart: $*" || fail "emulator unavailable after the drop during: $*"
+  audit_recover
+  (
+    adb() { audit_adb "$@"; }
+    "$@"
+  )
 }
 
 wait_grid_at_prompt() {
@@ -101,22 +156,54 @@ SCRIPT
   close_settings
 }
 
-# Closing Settings with the keyboard hidden must not bring it back (close_settings checks), and
-# must not cancel a keyboard the user asks for right after: tap the terminal the moment the
-# window is gone and the keyboard has to come up and stay up past the recheck delays.
+# Closing Settings with the keyboard hidden must not bring it back, and must not cancel a
+# keyboard the user asks for between the close and the app's own rechecks. The rechecks are
+# stretched (debug hook) so that a real `input tap` lands inside the window: its coordinates
+# are computed beforehand, and the tap goes out only once the recheck sequence has started.
+# `uiautomator dump` (window_size, ui_field...) idles for a second, so none runs between the
+# close and the tap. Two controls: (1) an idle close, where nothing asks for the keyboard, ends
+# with it hidden; (2) after the explicit show the keyboard is still up once both rechecks ran.
 audit_ime_explicit_show() {
-  local theme="$1" w h
+  local theme="$1" w h before runs now start_ms waited requests
+  local first_ms=8000 second_ms=12000
   hide_keyboard
+  read -r w h <<< "$(window_size)"
+  adb shell am broadcast -n "$RECEIVER" -a dev.ferrux.debug.SET_KEYBOARD_RECHECK --es ms "$first_ms,$second_ms" > /dev/null
+
+  # Control: an idle close leaves the keyboard hidden once the rechecks have run.
   open_settings
   adb shell input keyevent KEYCODE_BACK
-  read -r w h <<< "$(window_size)"
+  sleep $(((second_ms + 1500) / 1000))
+  ime_shown && fail "an idle close of Settings left the keyboard up after the rechecks"
+  log "ok: idle close ($theme): keyboard hidden after both rechecks"
+
+  # The explicit show.
+  open_settings
+  before="$(ui_field keyboardRequests)"
+  runs="$(ui_field keyboardRechecks)"
+  start_ms=$(($(date +%s%N) / 1000000))
+  adb shell input keyevent KEYCODE_BACK
+  waited=0
+  until [ "$(ui_field keyboardRechecks)" -gt "$runs" ]; do
+    waited=$((waited + 1))
+    [ "$waited" -le 10 ] || fail "Settings closed but the keyboard recheck sequence never started"
+  done
   adb shell input tap "$((w / 2))" "$((h / 3))"
-  wait_for "an explicit tap right after Settings closed shows the keyboard" ime_shown
-  sleep 2
-  ime_shown || fail "the keyboard the user asked for was hidden again after Settings closed"
-  log "ok: the keyboard shown right after closing Settings ($theme) stayed up"
+  wait_for "an explicit tap after Settings closed shows the keyboard" ime_shown
+  now=$(($(date +%s%N) / 1000000))
+  requests="$(ui_field keyboardRequests)"
+  [ "$requests" -gt "$before" ] || fail "the tap did not ask the terminal for the keyboard ($before -> $requests)"
+  # The first recheck runs $first_ms after the close started the sequence, which is after
+  # $start_ms: a keyboard that is up at $first_ms - 500 ms was asked for before any recheck.
+  [ $((now - start_ms)) -lt $((first_ms - 500)) ] ||
+    fail "the keyboard came up $((now - start_ms)) ms after the close, too late to precede the first recheck at ${first_ms} ms"
+  log "ok: the keyboard was requested $((now - start_ms)) ms after the close, before the first recheck"
+  sleep $(((second_ms - (now - start_ms) + 2000) / 1000))
+  ime_shown || fail "the keyboard the user asked for was hidden again by a recheck after Settings closed"
+  log "ok: the keyboard shown right after closing Settings ($theme) stayed up past both rechecks"
   shot "audit-ime-after-settings-$theme"
   hide_keyboard
+  adb shell am broadcast -n "$RECEIVER" -a dev.ferrux.debug.SET_KEYBOARD_RECHECK --es ms "" > /dev/null
 }
 
 clipboard_equals() { [ "$(ui_field clipboard)" = "$1" ]; }
@@ -190,9 +277,11 @@ expect_notice_contrast() {
 }
 
 # The exit notice at the normal terminal size: Solarized Light's own foreground is only 4.13:1,
-# so the notice paints its own colour there (ExitNotice.foregroundFor); dark themes keep theirs.
+# so the notice's palette slot has a stronger colour there (ExitNotice.colorSequence). The
+# notice is written in $theme, then the theme is switched to the other one and back: the notice
+# that is already on the screen has to be readable in the displayed theme every time.
 audit_exit_contrast() {
-  local theme="$1" failed
+  local theme="$1" failed other
   fixture_settings --es theme "$theme" --ef font 13.0
   expect_ui textSizeSp '^13\.0$' "normal terminal size"
   wait_grid_at_prompt
@@ -202,6 +291,15 @@ audit_exit_contrast() {
   hide_ime
   expect_notice_contrast "$theme, 13 sp"
   shot "audit-exit3-normal-$theme"
+  if [ "$theme" = nord ]; then other=solarized-light; else other=nord; fi
+  fixture_settings --es theme "$other"
+  expect_ui settings "^theme:$other," "theme switched with the notice on screen"
+  expect_screen '^Swipe to close$' "the notice survived the theme switch"
+  expect_notice_contrast "written in $theme, shown in $other"
+  shot "audit-exit3-switched-$theme-to-$other"
+  fixture_settings --es theme "$theme"
+  expect_ui settings "^theme:$theme," "theme switched back with the notice on screen"
+  expect_notice_contrast "written in $theme, shown in $theme again"
   adb shell input keyevent KEYCODE_ENTER
   expect_field current "v != $failed" "Enter started a new shell"
   wait_grid_at_prompt
@@ -378,6 +476,17 @@ audit_narrow_settings() {
   close_settings
 }
 
+# expect_within_width <selector> <width> <what>: the node lies between the screen's side edges
+# (a clipped preview is wider than its card, which the screen then cuts).
+expect_within_width() {
+  local left right
+  left="$(node_edge "$1" 1)"
+  right="$(node_edge "$1" 3)"
+  [ -n "$left" ] && [ -n "$right" ] || fail "$3: no node for $1"
+  [ "$left" -ge 0 ] && [ "$right" -le "$2" ] || fail "$3 spans x=$left..$right outside the ${2}dp screen"
+  log "ok: $3 spans x=$left..$right of $2"
+}
+
 # The app-owned previews at the largest terminal size and the One row preset, at the system's
 # large font: the Font size sample and the key caps ("CTRL" in a 24 dp cap) stay whole.
 audit_narrow_samples() {
@@ -387,8 +496,10 @@ audit_narrow_samples() {
   expect_ui textSizeSp '^24\.0$' "terminal at the largest size"
   open_settings
   settings_scroll_to 'text="~ $ echo hello"' "$width" || fail "the font size sample is not fully visible"
+  expect_within_width 'text="~ $ echo hello"' "$width" "font size sample ($theme, ${width}dp)"
   shot "audit-font-sample-$theme-$width"
   settings_scroll_to 'text="CTRL"' "$width" || fail "the CTRL key cap preview is not fully visible"
+  expect_within_width 'text="CTRL"' "$width" "CTRL key cap preview ($theme, ${width}dp)"
   shot "audit-key-preview-$theme-$width"
   close_settings
   fixture_settings --es keys TWO_ROWS --ef font 13.0

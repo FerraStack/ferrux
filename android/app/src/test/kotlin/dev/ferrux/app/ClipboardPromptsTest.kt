@@ -172,6 +172,47 @@ class ClipboardPromptsTest {
     }
 
     @Test
+    fun reopeningSettingsOverAVisiblePromptEndsItsExemptionFromTheAgeLimit() {
+        val request = ask()
+        now += 55_000
+        assertTrue(prompts.markShown(request))
+        // Settings opens over the prompt: the display is cancelled without an answer.
+        prompts.markHidden(request)
+        now += 15_000 // 70 s after the program asked
+        assertFalse("offered again after its deadline", prompts.markShown(request))
+        assertNull(prompts.pending.value)
+        assertFalse(prompts.answer(request, allow = true))
+        assertTrue(written.isEmpty())
+    }
+
+    @Test
+    fun reopenAndReCloseInsideTheDeadlineOffersTheRequestAgainAndAllowWorks() {
+        val request = ask()
+        now += 20_000
+        assertTrue(prompts.markShown(request))
+        prompts.markHidden(request)
+        now += 20_000 // 40 s: still inside the 60 s
+        assertTrue(prompts.markShown(request))
+        // ...and this second continuous display may outlast the original deadline.
+        now += 30_000
+        assertTrue(prompts.answer(request, allow = true))
+        assertEquals(listOf("secret"), written)
+    }
+
+    @Test
+    fun hidingAnOlderRequestKeepsTheNewerOnesDisplayExemption() {
+        val first = ask("one")
+        assertTrue(prompts.markShown(first))
+        val second = ask("two")
+        now += 55_000
+        assertTrue(prompts.markShown(second))
+        prompts.markHidden(first) // the replaced prompt's cancellation arrives late
+        now += 8_000
+        assertTrue(prompts.answer(second, allow = true))
+        assertEquals(listOf("two"), written)
+    }
+
+    @Test
     fun aRequestThatExpiredWhileDeferredIsNeverShown() {
         val request = ask()
         now += ClipboardPrompts.TTL_MS + 1

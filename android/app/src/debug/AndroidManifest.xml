@@ -18,6 +18,7 @@
                 <action android:name="dev.ferrux.debug.OPEN_DRAWER" />
                 <action android:name="dev.ferrux.debug.SET_UI_FIXTURE" />
                 <action android:name="dev.ferrux.debug.SET_MODIFIER" />
+                <action android:name="dev.ferrux.debug.SET_KEYBOARD_RECHECK" />
             </intent-filter>
         </receiver>
     </application>

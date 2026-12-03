@@ -93,6 +93,22 @@ fn cursor_shape_and_visibility() {
 }
 
 #[test]
+fn osc4_slot_recolours_cells_already_on_screen_and_survives_a_theme_change() {
+    // The app draws its exit notice in palette slot 255 and re-sends OSC 4 for it on every
+    // theme change, so the notice follows the theme instead of carrying a fixed RGB.
+    let mut t = term(2, 10);
+    t.feed(b"\x1b[38;5;255mN\x1b[0mP");
+    t.feed(b"\x1b]4;255;rgb:11/22/33\x1b\\");
+    let s = t.snapshot();
+    assert_eq!(s.cell(0, 0).fg, Rgb::new(0x11, 0x22, 0x33), "existing cell recoloured");
+    assert_ne!(s.cell(0, 1).fg, Rgb::new(0x11, 0x22, 0x33), "other text untouched");
+    t.set_palette(Theme::by_id("nord").unwrap().palette());
+    assert_eq!(t.snapshot().cell(0, 0).fg, Rgb::new(0x11, 0x22, 0x33), "kept across the switch");
+    t.feed(b"\x1b]4;255;rgb:aa/bb/cc\x1b\\");
+    assert_eq!(t.snapshot().cell(0, 0).fg, Rgb::new(0xaa, 0xbb, 0xcc), "re-sent colour applies");
+}
+
+#[test]
 fn themes_and_cursor_shape_change_at_runtime() {
     let mut t = term(2, 10);
     t.feed(b"\x1b]0;keep me\x07\x1b[31mR");

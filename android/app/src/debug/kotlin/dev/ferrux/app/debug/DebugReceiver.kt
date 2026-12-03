@@ -16,6 +16,7 @@ import dev.ferrux.app.FerruxApplication
 import dev.ferrux.app.FerruxSettings
 import dev.ferrux.app.SessionManager
 import dev.ferrux.app.ui.ActiveTerminal
+import dev.ferrux.app.ui.KeyboardRecheck
 import dev.ferrux.app.ui.ModState
 import dev.ferrux.app.ui.StickyModifierState
 import dev.ferrux.terminal.SnapshotLayout
@@ -64,6 +65,14 @@ class DebugReceiver : BroadcastReceiver() {
             // Lets CI bring the soft keyboard up before typing, so no keystroke is
             // injected while the IME is still starting.
             ActiveTerminal.view?.get()?.showKeyboard()
+            return
+        }
+        if (intent.action == ACTION_SET_KEYBOARD_RECHECK) {
+            // Stretches the delays of the keyboard recheck after Settings closes ("ms" =
+            // "first,second"; empty restores the app's own), so a real adb tap can land
+            // between the close and the first recheck.
+            val ms = intent.getStringExtra("ms").orEmpty()
+            KeyboardRecheck.delaysMs = if (ms.isBlank()) longArrayOf(100, 300) else ms.split(',').map { it.trim().toLong() }.toLongArray()
             return
         }
         if (intent.action == ACTION_SET_MODIFIER) {
@@ -161,6 +170,8 @@ class DebugReceiver : BroadcastReceiver() {
             ActiveTerminal.view?.get()?.let { view ->
                 view.debugState().forEach { (k, v) -> append(k).append('=').append(v).append('\n') }
                 appendLine("terminalFocused=${view.hasFocus()}")
+                appendLine("keyboardRequests=${view.keyboardRequests}")
+                appendLine("keyboardRechecks=${KeyboardRecheck.runs}")
                 appendLine("imeBottom=${view.rootWindowInsets?.getInsets(WindowInsets.Type.ime())?.bottom ?: 0}")
                 view.windowInsetsController?.let {
                     appendLine("barAppearance=${it.systemBarsAppearance}")
@@ -194,6 +205,7 @@ class DebugReceiver : BroadcastReceiver() {
         const val ACTION_TYPE = "dev.ferrux.debug.TYPE"
         const val ACTION_KEEP_SCREEN_ON = "dev.ferrux.debug.KEEP_SCREEN_ON"
         const val ACTION_OPEN_DRAWER = "dev.ferrux.debug.OPEN_DRAWER"
+        const val ACTION_SET_KEYBOARD_RECHECK = "dev.ferrux.debug.SET_KEYBOARD_RECHECK"
         const val ACTION_SET_MODIFIER = "dev.ferrux.debug.SET_MODIFIER"
         const val ACTION_SET_UI_FIXTURE = "dev.ferrux.debug.SET_UI_FIXTURE"
     }

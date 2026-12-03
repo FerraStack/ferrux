@@ -49,6 +49,15 @@ expect_status_bar() {
   awk -v r="$5" 'BEGIN { exit !(r >= 4.5) }' || fail "$1: status bar icons are only $5:1 against $3"
 }
 
+# nav_icons <what>: "<background> <glyph> <ratio>" for the three navigation buttons of the
+# current frame (they occupy the bottom 48 dp; their glyph colour is the system's, not the app's).
+nav_icons() {
+  local y0
+  y0=$(($(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -n1 | cut -dx -f2) - $(px_of_dp 40)))
+  adb exec-out screencap | python3 -I "$HERE/ci-frame.py" nav-icons "$y0" ||
+    fail "$1: could not read the screen buffer"
+}
+
 # expect_row_contrast <row> <what>: the painted glyphs of a terminal row contrast with the
 # terminal background by at least 4.5:1 (the WCAG floor for text), measured on the frame.
 expect_row_contrast() {
@@ -809,6 +818,76 @@ check_crash
 log "02c: CTRL locked keeps applying"
 expect_ctrl_locked_behaviour
 
+# --- Settings ----------------------------------------------------------------
+
+# open_settings: drawer → Settings (the ☰ extra key, or an edge swipe when the
+# extra keys are hidden), then waits for the theme picker.
+open_settings() {
+  hide_keyboard
+  if [ -n "$(node 'content-desc="Sessions"')" ]; then
+    tap_node 'content-desc="Sessions"'
+  else
+    local y
+    y="$(ui_field origin | cut -d, -f2)"
+    adb shell input swipe 12 $((y + 600)) 500 $((y + 600)) 250
+    sleep 0.5
+    if [ -z "$(node 'text="Settings"')" ]; then
+      adb shell am start -n "$ACTIVITY" > /dev/null 2>&1 || true
+      sleep 0.5
+      adb shell am broadcast -n "$RECEIVER" -a dev.ferrux.debug.OPEN_DRAWER > /dev/null
+    fi
+  fi
+  tap_node 'text="Settings"'
+  wait_node 'content-desc="Back"' > /dev/null
+}
+
+# close_settings [keyboard-up]: Back, then checks that the same terminal has focus and that
+# closing did not revive a keyboard that was hidden (open_settings hides it first).
+close_settings() {
+  adb shell input keyevent KEYCODE_BACK
+  local i closed=0
+  for i in $(seq 1 20); do
+    if [ -z "$(node 'content-desc="Back"')" ]; then closed=1; break; fi
+    sleep 0.5
+  done
+  [ "$closed" = 1 ] || fail "Settings did not close"
+  expect_ui focused '^1$' "the terminal has focus after Settings closed"
+  [ "${1:-}" = keyboard-up ] && return 0
+  # The system restores a keyboard asynchronously; give it time to show itself.
+  sleep 2
+  ime_shown && fail "closing Settings brought the soft keyboard back"
+  log "ok: the soft keyboard stayed hidden after Settings closed"
+}
+
+# settings_tap <fixed string>: scrolls the settings list until a node matching
+# it is on screen, then taps it.
+settings_tap() {
+  local i n bottom limit
+  # The list scrolls behind the navigation bar, so a node there is "visible" but a tap on
+  # it would hit the bar: only tap nodes that end above it.
+  limit=$(($(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -n1 | cut -dx -f2) - $(px_of_dp 72)))
+  for i in $(seq 1 8); do
+    n="$(node "$1")"
+    if [ -n "$n" ]; then
+      bottom="$(printf '%s' "$n" | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | grep -oE '[0-9]+' | sed -n 4p)"
+      if [ "${bottom:-0}" -le "$limit" ]; then
+        tap_bounds "$n"
+        return 0
+      fi
+    fi
+    adb shell input swipe 540 1700 540 1000 400
+    sleep 0.5
+  done
+  ui_dump > "$OUT/ui-missing.xml"
+  fail "no settings item matching $1 (see ui-missing.xml)"
+}
+
+# The audit scenarios (also run on API 30 for the large-font previews below).
+
+# The audit scenarios; the large-font previews also run on API 30 (smoke) below.
+# shellcheck source=scripts/ci-ui-audit.sh
+source "$HERE/ci-ui-audit.sh"
+
 if [ "$MODE" = smoke ]; then
   adb shell wm density 160
   adb shell settings put system font_scale 1.5
@@ -817,6 +896,8 @@ if [ "$MODE" = smoke ]; then
       large_font_keys "$theme" "$width" TWO_ROWS
       large_font_keys "$theme" "$width" ONE_ROW
     done
+    # The two app-owned Settings previews (font sample, key cap) at the same narrow viewport.
+    audit_step audit_narrow_samples "$theme" 320
   done
   adb shell settings put system font_scale 1.0
   adb shell wm size reset
@@ -1039,11 +1120,24 @@ expect_ui jumpButton '^[0-9]+,[0-9]+,[0-9]+,[0-9]+$' "jump-to-live button shown"
 off1="$(ui_field offset)"
 expect_screen "^$((400 - ROWS_FULL - off1 + 3))\$" "the grid shows older lines"
 shot 11-scrollback
-drag_rows 10 60
-sleep 2 # let the fling settle
-off2="$(ui_field offset)"
-[ "$off2" -gt $((off1 + 15)) ] || fail "fling did not carry on: offset $off1 -> $off2"
-log "ok: fling carried on after the finger lifted (offset $off1 -> $off2)"
+# A fast swipe of 10 rows moves the view by exactly 10 lines when no fling follows, and by
+# more when the lift-off velocity starts one. A loaded emulator sometimes delivers the swipe
+# too slowly for the platform's fling threshold (offset 10 -> 20, nothing after the finger), so
+# a quick swipe gets up to three tries, each faster than the last, before it counts as a failure.
+flung=
+for swipe_ms in 60 40 25; do
+  before="$(ui_field offset)"
+  drag_rows 10 "$swipe_ms"
+  sleep 2 # let the fling settle
+  off2="$(ui_field offset)"
+  if [ "$off2" -gt $((before + 15)) ]; then
+    flung=1
+    break
+  fi
+  log "swipe of $swipe_ms ms moved the view $before -> $off2 without a fling; retrying faster"
+done
+[ -n "$flung" ] || fail "fling did not carry on after three quick swipes: last offset $before -> $off2"
+log "ok: fling carried on after the finger lifted (offset $before -> $off2)"
 tap_rect "$(ui_field jumpButton)"
 expect_ui offset '^0$' "jump button returned to the live screen"
 expect_screen '^400$' "live screen again"
@@ -1440,71 +1534,9 @@ type_line 'cd'
 expect_screen '^~ \$' "back in ~"
 hide_ime
 
-# --- Settings ----------------------------------------------------------------
-
-# open_settings: drawer → Settings (the ☰ extra key, or an edge swipe when the
-# extra keys are hidden), then waits for the theme picker.
-open_settings() {
-  hide_keyboard
-  if [ -n "$(node 'content-desc="Sessions"')" ]; then
-    tap_node 'content-desc="Sessions"'
-  else
-    local y
-    y="$(ui_field origin | cut -d, -f2)"
-    adb shell input swipe 12 $((y + 600)) 500 $((y + 600)) 250
-    sleep 0.5
-    if [ -z "$(node 'text="Settings"')" ]; then
-      adb shell am start -n "$ACTIVITY" > /dev/null 2>&1 || true
-      sleep 0.5
-      adb shell am broadcast -n "$RECEIVER" -a dev.ferrux.debug.OPEN_DRAWER > /dev/null
-    fi
-  fi
-  tap_node 'text="Settings"'
-  wait_node 'content-desc="Back"' > /dev/null
-}
-
-# close_settings [keyboard-up]: Back, then checks that the same terminal has focus and that
-# closing did not revive a keyboard that was hidden (open_settings hides it first).
-close_settings() {
-  adb shell input keyevent KEYCODE_BACK
-  local i closed=0
-  for i in $(seq 1 20); do
-    if [ -z "$(node 'content-desc="Back"')" ]; then closed=1; break; fi
-    sleep 0.5
-  done
-  [ "$closed" = 1 ] || fail "Settings did not close"
-  expect_ui focused '^1$' "the terminal has focus after Settings closed"
-  [ "${1:-}" = keyboard-up ] && return 0
-  # The system restores a keyboard asynchronously; give it time to show itself.
-  sleep 2
-  ime_shown && fail "closing Settings brought the soft keyboard back"
-  log "ok: the soft keyboard stayed hidden after Settings closed"
-}
-
-# settings_tap <fixed string>: scrolls the settings list until a node matching
-# it is on screen, then taps it.
-settings_tap() {
-  local i n bottom limit
-  # The list scrolls behind the navigation bar, so a node there is "visible" but a tap on
-  # it would hit the bar: only tap nodes that end above it.
-  limit=$(($(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -n1 | cut -dx -f2) - $(px_of_dp 72)))
-  for i in $(seq 1 8); do
-    n="$(node "$1")"
-    if [ -n "$n" ]; then
-      bottom="$(printf '%s' "$n" | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | grep -oE '[0-9]+' | sed -n 4p)"
-      if [ "${bottom:-0}" -le "$limit" ]; then
-        tap_bounds "$n"
-        return 0
-      fi
-    fi
-    adb shell input swipe 540 1700 540 1000 400
-    sleep 0.5
-  done
-  ui_dump > "$OUT/ui-missing.xml"
-  fail "no settings item matching $1 (see ui-missing.xml)"
-}
-
 log "28: Settings screen"
+terminal_nav="$(nav_icons 'terminal')"
+log "navigation icons on the terminal: $terminal_nav"
 open_settings
 expect_ui settings '^theme:ferrux-night,' "default theme"
 sleep 1
@@ -1525,6 +1557,21 @@ footer_bottom="$(node_edge 'text="Ferrux ' 4)"
 [ "$footer_bottom" -le "$list_bottom" ] ||
   fail "the last Settings item is cut by the list edge (ends at y=$footer_bottom, list at $list_bottom)"
 log "ok: the Settings list ends above the navigation bar (y=$list_bottom of $screen_h) with its last item whole (y=$footer_bottom)"
+# The navigation icons are the system's; Settings must not make them harder to see than they
+# are on the terminal screen of the same theme (they were 1.14:1 on the card colour before the
+# bar sat on the plain background), and the bar behind them is that plain background.
+settings_nav="$(nav_icons 'Settings end')"
+log "navigation icons in Settings: $settings_nav"
+set -- $terminal_nav
+terminal_ratio="$3"
+set -- $settings_nav
+settings_bg="$1"
+settings_ratio="$3"
+[ "$settings_bg" = "$(adb exec-out screencap | python3 -I "$HERE/ci-frame.py" region 20 $((screen_h / 3)) 40 $((screen_h / 3 + 4)) | cut -d' ' -f1)" ] ||
+  fail "the bar under Settings is $settings_bg, not the Settings background"
+awk -v s="$settings_ratio" -v t="$terminal_ratio" 'BEGIN { exit !(s + 0.1 >= t) }' ||
+  fail "Settings navigation icons are $settings_ratio:1, worse than $terminal_ratio:1 on the terminal"
+log "ok: navigation icons $settings_ratio:1 in Settings against $terminal_ratio:1 on the terminal"
 close_settings
 open_settings
 
@@ -1687,8 +1734,6 @@ expect_ui cursorDrawn '^bar$' "and the bar cursor"
 shot 34-restart-nord
 
 # Review matrix: reset to a known starting state on each pass.
-# shellcheck source=scripts/ci-ui-audit.sh
-source "$HERE/ci-ui-audit.sh"
 run_ui_audit "${3:-api-apks}"
 
 check_crash

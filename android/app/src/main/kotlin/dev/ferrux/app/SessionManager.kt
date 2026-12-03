@@ -67,6 +67,9 @@ class SessionManager(private val context: Context) {
     /** Last known working directory of each running session, for restarts. */
     private val lastCwd = ConcurrentHashMap<Long, String>()
 
+    /** Sessions that show an [ExitNotice]; a theme change recolours it (see [setAppearance]). */
+    private val noticed: MutableSet<Long> = ConcurrentHashMap.newKeySet()
+
     private val _sessions = MutableStateFlow<List<SessionInfo>>(emptyList())
     val sessions: StateFlow<List<SessionInfo>> = _sessions.asStateFlow()
 
@@ -174,6 +177,9 @@ class SessionManager(private val context: Context) {
     fun setAppearance(themeId: String, cursor: Int) {
         TerminalNative.setAppearance(0, themeId, cursor)
         for (session in _sessions.value) TerminalNative.setAppearance(session.id, themeId, cursor)
+        // An exit notice keeps following the displayed theme, not the one it was written in.
+        val colors = ExitNotice.colorSequence(TerminalTheme.byId(themeId))
+        for (id in noticed) TerminalNative.feedLocal(id, colors)
     }
 
     /** Names a session; a blank [name] goes back to the title its program sets. */
@@ -193,6 +199,7 @@ class SessionManager(private val context: Context) {
     fun kill(id: Long) {
         TerminalNative.destroySession(id)
         lastCwd.remove(id)
+        noticed.remove(id)
         _sessions.update { list -> list.filterNot { it.id == id } }
         if (_current.value == id) _current.value = _sessions.value.lastOrNull()?.id ?: 0L
     }
@@ -272,7 +279,8 @@ class SessionManager(private val context: Context) {
         val written = TerminalNative.snapshot(id, grid)
         val columns = if (written >= SnapshotLayout.HEADER_SIZE) grid[SnapshotLayout.H_COLS] else 24
         val theme = TerminalTheme.byId(settings.theme.value)
-        TerminalNative.feedLocal(id, ExitNotice.text(code, columns, ExitNotice.foregroundFor(theme)))
+        noticed += id
+        TerminalNative.feedLocal(id, ExitNotice.colorSequence(theme) + ExitNotice.text(code, columns))
     }
 
     private inline fun updateSession(id: Long, crossinline change: (SessionInfo) -> SessionInfo) {
@@ -296,6 +304,9 @@ class SessionManager(private val context: Context) {
      * and recent enough. If so it stays answerable for as long as it is displayed.
      */
     fun showClipboardRequest(request: ClipboardRequest): Boolean = clipboardPrompts.markShown(request)
+
+    /** The prompt for [request] left the screen unanswered; see [ClipboardPrompts.markHidden]. */
+    fun hideClipboardRequest(request: ClipboardRequest) = clipboardPrompts.markHidden(request)
 
     /** Answers the pending [clipboardRequest]; the clipboard is written only if it still stands. */
     fun answerClipboard(request: ClipboardRequest, allow: Boolean) {

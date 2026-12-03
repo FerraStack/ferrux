@@ -44,7 +44,9 @@ data class ClipboardRequest(
  * Age: a request that is held back (Settings is open) expires [TTL_MS] after it was asked
  * and is then never shown. Once it is on screen ([markShown]) it stays answerable for as
  * long as it is displayed, so a visible Allow button always works; the snackbar's own
- * (accessibility-scaled) timeout ends the question.
+ * (accessibility-scaled) timeout ends the question. The exemption lasts for that one
+ * continuous display: when the prompt is taken off the screen unanswered ([markHidden]),
+ * the request is judged by its age again the next time it is offered.
  */
 class ClipboardPrompts(
     private val policy: () -> ClipboardPolicy,
@@ -103,11 +105,22 @@ class ClipboardPrompts(
         return true
     }
 
+    /**
+     * The prompt for [request] left the screen without an answer (Settings covered it, or a
+     * newer request replaced it). Its display ends, and so does the exemption from the
+     * 60 s age limit: a later offer of the same request is judged by its age again.
+     */
+    @Synchronized
+    fun markHidden(request: ClipboardRequest) {
+        if (shownSerial == request.serial) shownSerial = 0
+    }
+
     /** Answers [request]; returns whether the clipboard was written. */
     @Synchronized
     fun answer(request: ClipboardRequest, allow: Boolean): Boolean {
         val current = isCurrent(request)
         if (_pending.value == request) _pending.value = null
+        markHidden(request)
         if (!allow || !current) return false
         write(request.text)
         return true

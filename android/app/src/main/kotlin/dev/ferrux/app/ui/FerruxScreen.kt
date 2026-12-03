@@ -117,6 +117,7 @@ import dev.ferrux.app.SessionShortcuts
 import dev.ferrux.terminal.NativeSessionBackend
 import dev.ferrux.terminal.TerminalView
 import kotlin.math.abs
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -268,14 +269,20 @@ private fun SessionsScreen(manager: SessionManager, onNewSession: () -> Unit, on
         if (settingsOpen) return@LaunchedEffect
         manager.clipboardRequest.collectLatest { request ->
             if (request == null || !manager.showClipboardRequest(request)) return@collectLatest
-            val result = snackbars.showSnackbar(
-                message = resources.getQuantityString(
-                    R.plurals.clipboard_request, request.length, request.sessionTitle, request.length,
-                ),
-                actionLabel = resources.getString(R.string.clipboard_allow),
-                withDismissAction = true,
-                duration = SnackbarDuration.Long,
-            )
+            val result = try {
+                snackbars.showSnackbar(
+                    message = resources.getQuantityString(
+                        R.plurals.clipboard_request, request.length, request.sessionTitle, request.length,
+                    ),
+                    actionLabel = resources.getString(R.string.clipboard_allow),
+                    withDismissAction = true,
+                    duration = SnackbarDuration.Long,
+                )
+            } catch (e: CancellationException) {
+                // Settings opened over it (or a newer request came): this display is over.
+                manager.hideClipboardRequest(request)
+                throw e
+            }
             manager.answerClipboard(request, allow = result == SnackbarResult.ActionPerformed)
         }
     }
@@ -594,8 +601,9 @@ private fun android.view.View.whenWindowFocused(action: () -> Unit) {
 private fun TerminalView.keepKeyboardHidden() {
     val imm = context.getSystemService(InputMethodManager::class.java) ?: return
     val requestsAtStart = keyboardRequests
+    KeyboardRecheck.runs++
     imm.hideSoftInputFromWindow(windowToken, 0)
-    for (delayMs in KEYBOARD_RECHECK_MS) {
+    for (delayMs in KeyboardRecheck.delaysMs) {
         postDelayed({
             if (isAttachedToWindow && mayAutoHideKeyboard(requestsAtStart, keyboardRequests) &&
                 rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == true
@@ -609,7 +617,18 @@ private fun TerminalView.keepKeyboardHidden() {
 /** An automatic hide may only run if nobody asked for the keyboard since [requestsAtStart]. */
 internal fun mayAutoHideKeyboard(requestsAtStart: Int, requestsNow: Int): Boolean = requestsNow == requestsAtStart
 
-private val KEYBOARD_RECHECK_MS = longArrayOf(100, 300)
+/**
+ * When [keepKeyboardHidden] looks again. The delays are fixed in the app; CI stretches them
+ * (debug builds only) so a real `input tap` can land between the close and the first recheck.
+ */
+internal object KeyboardRecheck {
+    @Volatile
+    var delaysMs: LongArray = longArrayOf(100, 300)
+
+    /** How many times a close of Settings started the hide-and-recheck sequence. */
+    @Volatile
+    var runs = 0
+}
 
 private fun androidx.compose.ui.unit.Dp.px(context: android.content.Context): Int =
     (value * context.resources.displayMetrics.density).toInt()
