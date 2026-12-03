@@ -792,6 +792,7 @@ run_ui_audit() {
   # screen can only be reached in the fallback dark theme.
   adb shell am start -W -n "$PKG/dev.ferrux.app.debug.NativeMissingFixtureActivity" > /dev/null
   wait_node 'libferrux.so failed to load' > /dev/null
+  expect_status_bar "missing native library, fallback dark theme"
   shot audit-native-missing-fallback-dark
   adb shell input keyevent KEYCODE_BACK
   adb shell cmd uimode night auto
