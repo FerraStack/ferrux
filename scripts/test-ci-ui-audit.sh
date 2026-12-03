@@ -25,7 +25,6 @@ printf '%s\n' '#!/usr/bin/env bash' \
   'shift' \
   'case "$*" in' \
   '  "am force-stop"*) rm -f "$S/exited" "$S/exited_sessions"; exit 0 ;;' \
-  '  "input keycombination"*) if [ "$(cat "$S/focus")" != true ]; then exit 0; fi; if [ -s "$S/lose" ] && [ "$(cat "$S/lose")" -gt 0 ]; then echo $(( $(cat "$S/lose") - 1 )) > "$S/lose"; else echo $(( $(cat "$S/sessions") + 1 )) > "$S/sessions"; fi; exit 0 ;;' \
   '  "exited-add") echo s >> "$S/exited_sessions"; exit 0 ;;' \
   '  "exited-count") if [ -e "$S/exited_sessions" ]; then wc -l < "$S/exited_sessions" | tr -d " "; else echo 0; fi; exit 0 ;;' \
   '  "am start"*|"wm size reset"|"settings put"*) exit 0 ;;' \
@@ -61,10 +60,6 @@ run_case() {
   printf '%s' "${8:-1}" > "$STUB/drop_max"
   [ "${7:-}" = dump ] && : > "$STUB/drop_dump"
   [ -n "${9:-}" ] && : > "$STUB/fail_notify"
-  echo 3 > "$STUB/sessions"
-  echo true > "$STUB/focus"
-  [ -n "${11:-}" ] && echo false > "$STUB/focus"
-  [ -n "${10:-}" ] && printf '%s' "${10}" > "$STUB/lose"
   : > "$STUB/runs"
   local rc
   rc="$(
@@ -74,7 +69,7 @@ run_case() {
       log() { echo "== $*" >> "$STUB/log"; }
       fail() { echo "FAIL: $*" >> "$STUB/log"; exit 1; }
       expect_screen() { command adb shell prompt-check; }
-      hide_keyboard() { echo hide >> "$STUB/hides"; [ ! -e "$STUB/focus" ] || echo true > "$STUB/focus"; }
+      hide_keyboard() { :; }
       # shellcheck source=scripts/ci-ui-audit.sh
       . "$HERE/ci-ui-audit.sh"
       # The scenarios.
@@ -110,14 +105,6 @@ run_case() {
         [ ! -e "$STUB/fail_notify" ] || exit 1
         adb shell run-action notify
       }
-      # The session shortcut: the stub device holds a session count; keys can be lost.
-      sleep() { :; }
-      ui_field() { cat "$STUB/focus"; }
-      expect_ui() { [ "$(cat "$STUB/focus")" = true ]; }
-      window_size() { echo "640 320"; }
-      ctrl_alt() { adb shell input keycombination KEYCODE_CTRL_LEFT KEYCODE_ALT_LEFT "KEYCODE_$1"; }
-      dump_screen() { echo "sessions=$(cat "$STUB/sessions") current=1 rows=8"; echo '~ $'; }
-      scenario_shortcut() { echo run >> "$STUB/runs"; new_session_by_shortcut 4; }
       if [ "$fn" = separately ]; then
         audit_step audit_narrow_exits dark
         audit_step audit_long_notification dark yes
@@ -157,24 +144,6 @@ run_case separate_dropped_in_capture separately 1 3 notify no "" 1
 run_case unit_assertion audit_exit_notification 1 2 "" no "" 1 fail
 # A drop that happens again in the retried unit fails the job.
 run_case unit_repeated audit_exit_notification 1 4 notify no "" 2
-
-# The hardware shortcut for a new session: a lost key combination is sent again only while the
-# session count is still one short, never doubled.
-run_case shortcut_clean scenario_shortcut 0 1
-check "shortcut_clean: one session added" "$(cat "$WORK/stub-shortcut_clean/sessions")" 4
-run_case shortcut_lost_once scenario_shortcut 0 1 "" no "" 1 "" 1
-check "shortcut_lost_once: resent once, exactly one session added" "$(cat "$WORK/stub-shortcut_lost_once/sessions")" 4
-run_case shortcut_always_lost scenario_shortcut 1 1 "" no "" 1 "" 9
-check "shortcut_always_lost: nothing was created" "$(cat "$WORK/stub-shortcut_always_lost/sessions")" 3
-
-# The terminal view lost its focus (the soft keyboard has it): the keyboard is hidden before the
-# shortcut is sent, and the terminal is not tapped (a tap asks for the keyboard again). The stub
-# device ignores the key combination while unfocused.
-run_case shortcut_unfocused scenario_shortcut 0 1 "" no "" 1 "" "" yes
-check "shortcut_unfocused: one session added" "$(cat "$WORK/stub-shortcut_unfocused/sessions")" 4
-check "shortcut_unfocused: the keyboard was hidden" "$(grep -c hide "$WORK/stub-shortcut_unfocused/hides")" 1
-check "shortcut_unfocused: the terminal was not tapped" "$(grep -c 'input tap' "$WORK/stub-shortcut_unfocused/calls")" 0
-check "shortcut_clean: nothing hidden when the terminal has focus" "$(cat "$WORK/stub-shortcut_clean/hides" 2>/dev/null | wc -l | tr -d ' ')" 0
 
 # run_ui_audit runs the pair as one unit and no longer as two steps.
 grep -q 'audit_step audit_exit_notification "\$theme" "\$night"' "$HERE/ci-ui-audit.sh"

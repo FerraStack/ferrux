@@ -582,56 +582,28 @@ short_drawer_action() {
   fail "$label did not scroll completely into the viewport above the IME"
 }
 
-# expect_screen_quiet <ERE> [seconds]: expect_screen without the failure, for a caller that decides
-# what a miss means.
-expect_screen_quiet() {
-  local i
-  for i in $(seq 1 "${2:-30}"); do
-    if dump_screen > "$OUT/screen.txt" 2> /dev/null && grep -Eq -- "$1" "$OUT/screen.txt"; then
-      return 0
-    fi
-    sleep 1
-  done
-  return 1
-}
-
-# new_session_by_shortcut <n>: Ctrl+Alt+C makes session <n>. The shortcut is a key event of the
-# terminal view, so it needs the view's focus. In this 320 dp-tall window the soft keyboard takes
-# the focus (the API 35 job's dump had imeBottom=214 and terminalFocused=false, and the third key
-# of three never arrived; a tap on the terminal did not help, it asks for the keyboard). The
-# keyboard is hidden, as step 26 of ci-screenshots.sh does before its shortcuts, whenever the dump
-# says the terminal has lost its focus. A key combination can also be lost on the way. The state is
-# read before every resend, so a slow session that appears late is never doubled: the shortcut is
-# sent again only while the count is still one short.
-new_session_by_shortcut() {
-  local n="$1" attempt count
-  for attempt in 1 2 3; do
-    if [ "$(ui_field terminalFocused)" != true ]; then
-      log "the terminal has no focus before the shortcut for session $n; hiding the keyboard"
-      hide_keyboard
-      expect_ui terminalFocused '^true$' "the terminal has its focus back"
-    fi
-    ctrl_alt C
-    if expect_screen_quiet "^sessions=$n " 10; then
-      log "ok: created session $n with the hardware shortcut (attempt $attempt)"
-      return 0
-    fi
-    count="$(dump_screen | head -n1 | sed -n 's/^sessions=\([0-9]*\) .*/\1/p')"
-    [ "$count" = "$((n - 1))" ] || fail "the shortcut for session $n left $count sessions (expected $((n - 1)) or $n)"
-    log "the shortcut for session $n did not register; sending it again ($attempt/3)"
-  done
-  fail "the hardware shortcut did not create session $n in 3 attempts"
+# new_session_from_drawer <n>: session <n> made with the drawer's New session button, the way
+# audit_narrow_exits does. The hardware shortcut is checked by step 26 of ci-screenshots.sh; here
+# it was unusable: in the 320 dp-tall window the first new session brought the soft keyboard up by
+# itself and the terminal never got its focus back, so the next key combination went nowhere.
+new_session_from_drawer() {
+  local n="$1"
+  tap_node 'content-desc="Sessions"'
+  tap_node 'text="New session"'
+  expect_screen "^sessions=$n " "created session $n from the drawer"
+  wait_grid_at_prompt
 }
 
 audit_short_drawer() {
   local theme="$1" ime_bottom ytop height screen_h usable new_action settings_action
-  adb shell wm size 640x320
   fixture_settings --es keys TWO_ROWS --ef font 13.0
-  expect_ui textSizeSp '^13\.0$' "landscape terminal zoom reset"
+  expect_ui textSizeSp '^13\.0$' "terminal zoom reset"
   hide_keyboard
+  # Nine sessions, made at the normal window size; the window is shrunk afterwards.
   for i in $(seq 2 9); do
-    new_session_by_shortcut "$i"
+    new_session_from_drawer "$i"
   done
+  adb shell wm size 640x320
   wait_grid_at_prompt
   # Gboard versions differ in panel height. Use the first configuration that
   # leaves the short (but usable) viewport this regression needs.
