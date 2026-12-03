@@ -26,6 +26,8 @@ data class ClipboardRequest(
     val serial: Long = 0,
     /** Monotonic milliseconds when the program asked; a request this old is not offered any more. */
     val createdAtMs: Long = 0,
+    /** [ClipboardPrompts]'s policy epoch when the program asked; any later policy change voids it. */
+    val policyEpoch: Long = 0,
 ) {
     /** Characters as the user counts them (code points, not UTF-16 units). */
     val length: Int get() = text.codePointCount(0, text.length)
@@ -35,14 +37,22 @@ data class ClipboardRequest(
  * The pending OSC 52 question and the rules that keep an answer honest. The policy is
  * read again at every step: a request raised under [ClipboardPolicy.ASK] is dropped when
  * the policy changes, and the clipboard is only written for the request that is still
- * pending, still permitted by the policy, and younger than [TTL_MS] (the prompt can be
- * held back while Settings is open, so it must not outlive its question).
+ * pending and still permitted by the policy. A request raised under one policy never
+ * survives a later change, even if the change was undone before the UI looked
+ * ([policyEpoch] counts the changes themselves, not the value they leave behind).
+ *
+ * Age: a request that is held back (Settings is open) expires [TTL_MS] after it was asked
+ * and is then never shown. Once it is on screen ([markShown]) it stays answerable for as
+ * long as it is displayed, so a visible Allow button always works; the snackbar's own
+ * (accessibility-scaled) timeout ends the question.
  */
 class ClipboardPrompts(
     private val policy: () -> ClipboardPolicy,
     private val write: (String) -> Unit,
     private val log: (String) -> Unit = {},
     private val clock: () -> Long = { System.nanoTime() / NANOS_PER_MS },
+    /** Counts policy changes; see [FerruxSettings.clipboardPolicyEpoch]. */
+    private val policyEpoch: () -> Long = { 0L },
 ) {
     private val _pending = MutableStateFlow<ClipboardRequest?>(null)
 
@@ -51,29 +61,46 @@ class ClipboardPrompts(
 
     private var serial = 0L
 
+    /** Serial of the request currently on screen, or 0. */
+    private var shownSerial = 0L
+
     /** A program asked to set the clipboard to [text]. */
     @Synchronized
     fun onWrite(sessionId: Long, label: String, text: String) {
         when (policy()) {
             ClipboardPolicy.OFF -> log("OSC 52 write from session $sessionId ignored")
             ClipboardPolicy.ALLOW -> write(text)
-            ClipboardPolicy.ASK -> _pending.value = ClipboardRequest(sessionId, label, text, ++serial, clock())
+            ClipboardPolicy.ASK -> _pending.value = ClipboardRequest(sessionId, label, text, ++serial, clock(), policyEpoch())
         }
     }
 
-    /** The user changed the policy: a question asked under the old one no longer stands. */
+    /** The user changed the policy: a question asked under an earlier one no longer stands. */
     @Synchronized
     fun onPolicyChanged() {
-        if (policy() != ClipboardPolicy.ASK) _pending.value = null
+        val request = _pending.value ?: return
+        if (policy() != ClipboardPolicy.ASK || request.policyEpoch != policyEpoch()) _pending.value = null
     }
 
     /** Whether [request] may still be shown or answered; a request that cannot is discarded. */
     @Synchronized
     fun isCurrent(request: ClipboardRequest): Boolean {
         if (_pending.value != request) return false
-        if (policy() == ClipboardPolicy.ASK && clock() - request.createdAtMs <= TTL_MS) return true
+        val stands = policy() == ClipboardPolicy.ASK && request.policyEpoch == policyEpoch() &&
+            (shownSerial == request.serial || clock() - request.createdAtMs <= TTL_MS)
+        if (stands) return true
         _pending.value = null
         return false
+    }
+
+    /**
+     * The UI is about to show [request]. Returns false (and drops it) when it cannot be
+     * offered any more; otherwise the request stays answerable while it is displayed.
+     */
+    @Synchronized
+    fun markShown(request: ClipboardRequest): Boolean {
+        if (!isCurrent(request)) return false
+        shownSerial = request.serial
+        return true
     }
 
     /** Answers [request]; returns whether the clipboard was written. */

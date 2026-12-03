@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.tappableElement
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.semantics.stateDescription
@@ -27,6 +30,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -56,10 +61,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -96,15 +103,21 @@ fun SettingsScreen(settings: FerruxSettings, onBack: () -> Unit, modifier: Modif
     val chrome = LocalChrome.current
     val current = TerminalTheme.byId(themeId)
 
-    // Bottom insets go into the list's padding instead, so it scrolls behind a transparent
-    // navigation bar rather than being cut off flat above it.
-    val bottomInset = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+    // The list ends above whatever swallows touches at the bottom (the three navigation
+    // buttons), so no text scrolls under their icons and the bar sits on the plain screen
+    // background; the last item still scrolls fully into view. Insets that don't block
+    // touches (the gesture bar) stay in the list's padding, so it scrolls behind them.
+    val bottomInset = WindowInsets.safeDrawing.exclude(WindowInsets.tappableElement)
+        .only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding()
 
     Column(
         modifier
             .fillMaxSize()
             .background(chrome.background)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)),
+            .windowInsetsPadding(
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
+                    .union(WindowInsets.tappableElement.only(WindowInsetsSides.Bottom)),
+            ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(
@@ -523,6 +536,17 @@ private fun FontSize(sizeSp: Float, theme: TerminalTheme, onChange: (Float) -> U
         }
     }
     // The text at the chosen size, in the terminal's colours.
+    FontSizeSample(rounded, theme)
+}
+
+/**
+ * The prompt and a command at [sizeSp], in the theme's colours. It wraps at the space instead
+ * of cutting the line at the card's edge: at 24 sp on a 320 dp screen with a large system
+ * font the whole sample is wider than the card, and a clipped sample shows a size the
+ * terminal would not show.
+ */
+@Composable
+internal fun FontSizeSample(sizeSp: Int, theme: TerminalTheme) {
     Box(
         Modifier
             .fillMaxWidth()
@@ -537,10 +561,7 @@ private fun FontSize(sizeSp: Float, theme: TerminalTheme, onChange: (Float) -> U
                 withStyle(SpanStyle(color = theme.foreground)) { append("echo hello") }
             },
             fontFamily = Mono,
-            fontSize = rounded.sp,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Clip,
+            fontSize = sizeSp.sp,
         )
     }
 }
@@ -584,7 +605,7 @@ private fun CursorGlyph(style: CursorStyle, color: Color) {
 
 /** The chosen extra-keys layout, as small key caps. */
 @Composable
-private fun ExtraKeysPreview(layout: ExtraKeysLayout) {
+internal fun ExtraKeysPreview(layout: ExtraKeysLayout) {
     val chrome = LocalChrome.current
     if (layout.rows.isEmpty()) {
         Summary(stringResource(R.string.settings_extra_keys_hidden_summary))
@@ -609,11 +630,12 @@ private fun ExtraKeysPreview(layout: ExtraKeysLayout) {
                             .background(chrome.keyPressed.copy(alpha = 0.5f)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(
+                        // The cap shrinks to its cell (24 dp in the One row preset on a 320 dp
+                        // screen) instead of cutting "CTRL" at a large system font.
+                        BasicText(
                             previewLabel(key),
-                            fontFamily = Mono,
-                            fontSize = 9.sp,
-                            color = chrome.keyLabel,
+                            style = TextStyle(fontFamily = Mono, color = chrome.keyLabel, textAlign = TextAlign.Center),
+                            autoSize = PreviewKeyAutoSize,
                             maxLines = 1,
                             softWrap = false,
                         )
@@ -623,6 +645,8 @@ private fun ExtraKeysPreview(layout: ExtraKeysLayout) {
         }
     }
 }
+
+private val PreviewKeyAutoSize = TextAutoSize.StepBased(minFontSize = 4.sp, maxFontSize = 9.sp, stepSize = 0.1.sp)
 
 private fun previewLabel(key: ExtraKey): String = when (key) {
     is ExtraKey.Special -> when (key.icon) {
@@ -648,7 +672,7 @@ private fun VersionFooter() {
         style = MaterialTheme.typography.labelSmall,
         color = LocalChrome.current.muted,
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        textAlign = TextAlign.Center,
     )
 }
 

@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package dev.ferrux.app
 
+import androidx.compose.ui.graphics.Color
+import dev.ferrux.app.ui.MIN_TEXT_CONTRAST
+import dev.ferrux.app.ui.TerminalTheme
+import dev.ferrux.app.ui.contrastRatio
 import dev.ferrux.terminal.TerminalKeys
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -29,6 +33,43 @@ class ExitedSessionTest {
             assertEquals(expected, lines.joinToString(" "))
             assertTrue("fits $columns columns: $lines", lines.all { it.length <= columns })
         }
+    }
+
+    private fun theme(dark: Boolean, bg: Long, fg: Long) = TerminalTheme(
+        id = "t", name = "t", dark = dark,
+        background = Color(0xFF000000 or bg), foreground = Color(0xFF000000 or fg),
+        cursor = Color(0xFF000000 or fg), selection = Color(0xFF000000 or bg), accent = Color(0xFF000000 or fg),
+        ansi = List(16) { Color(0xFF000000 or fg) },
+    )
+
+    @Test
+    fun solarizedLightNoticeGetsAnExplicitForegroundThatPasses() {
+        val light = theme(false, 0xfdf6e3, 0x657b83)
+        // The raw default foreground is 4.13:1 on this background.
+        assertTrue(contrastRatio(light.foreground, light.background) < MIN_TEXT_CONTRAST)
+        val rgb = ExitNotice.foregroundFor(light)!!
+        val painted = Color(0xFF000000.toInt() or rgb)
+        assertTrue("notice contrast ${contrastRatio(painted, light.background)}", contrastRatio(painted, light.background) >= MIN_TEXT_CONTRAST)
+
+        val text = ExitNotice.text(3, 40, rgb)
+        val sgr = "\u001b[38;2;${(rgb shr 16) and 0xFF};${(rgb shr 8) and 0xFF};${rgb and 0xFF}m"
+        assertTrue(text.startsWith("\u001b[0m$sgr\r\n"))
+        // The colour is scoped to the notice: attributes are reset after it.
+        assertTrue(text.endsWith("\u001b[0m\u001b[?25l"))
+        assertEquals("exactly one colour sequence", 1, Regex("\u001b\\[38;").findAll(text).count())
+    }
+
+    @Test
+    fun noticeKeepsFollowingThemesWhoseForegroundAlreadyPasses() {
+        for (t in listOf(
+            theme(true, 0x0e1116, 0xd6dce5),
+            theme(true, 0x282828, 0xebdbb2),
+            theme(true, 0x2e3440, 0xd8dee9),
+            theme(true, 0x282a36, 0xf8f8f2),
+        )) {
+            assertEquals(null, ExitNotice.foregroundFor(t))
+        }
+        assertFalse(ExitNotice.text(3, 40, null).contains("38;2"))
     }
 
     @Test

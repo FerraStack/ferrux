@@ -114,4 +114,66 @@ class NarrowTextLayoutTest {
             assertEquals(layout.getLineForOffset(start), layout.getLineForOffset(start + file.lastIndex))
         }
     }
+
+    // A 320 dp screen minus the list padding (16 + 16) and the card padding (16 + 16).
+    private val settingsCardContent = 256.dp
+
+    @Test
+    fun fontSizeSampleShowsTheWholeCommandAtTheLargestSizeWithAnEnlargedSystemFont() {
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f, 1.5f)) {
+                Box(Modifier.width(settingsCardContent)) { FontSizeSample(24, TerminalTheme.Fallback) }
+            }
+        }
+        val layout = layoutOf("echo hello", substring = true)
+        assertEquals("~ \$ echo hello", layout.layoutInput.text.text)
+        // 14 characters at 24 sp x 1.5 x 0.6 em need 302 dp; the card has 232 dp: it has to wrap.
+        assertTrue("the sample should wrap, not clip", layout.lineCount > 1)
+        assertWhole(layout)
+        // A word is never split by the wrap.
+        val source = layout.layoutInput.text.text
+        for (word in listOf("echo", "hello")) {
+            val start = source.indexOf(word)
+            assertEquals(layout.getLineForOffset(start), layout.getLineForOffset(start + word.lastIndex))
+        }
+    }
+
+    @Test
+    fun fontSizeSampleStaysOnOneLineWhenItFits() {
+        compose.setContent {
+            Box(Modifier.width(settingsCardContent)) { FontSizeSample(13, TerminalTheme.Fallback) }
+        }
+        val layout = layoutOf("echo hello", substring = true)
+        assertEquals(1, layout.lineCount)
+        assertWhole(layout)
+    }
+
+    @Test
+    fun keyPreviewCapsKeepEveryLabelWholeInTheOneRowPresetAt320DpAndLargeFont() {
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f, 1.5f)) {
+                Box(Modifier.width(settingsCardContent)) { ExtraKeysPreview(ExtraKeysLayout.OneRow) }
+            }
+        }
+        // 9 caps in 256 dp leave about 24 dp each; "CTRL" at 9 sp x 1.5 needs 32 dp unless it shrinks.
+        for (label in listOf("ESC", "TAB", "CTRL", "ALT", "←", "↓", "↑", "→")) {
+            val layout = layoutOf(label)
+            assertEquals(label, 1, layout.lineCount)
+            assertWhole(layout)
+        }
+    }
+
+    @Test
+    fun keyPreviewCapsKeepEveryLabelWholeInTheTwoRowPresetAt320DpAndLargeFont() {
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f, 1.5f)) {
+                Box(Modifier.width(settingsCardContent)) { ExtraKeysPreview(ExtraKeysLayout.Default) }
+            }
+        }
+        for (label in listOf("ESC", "HOME", "END", "PGUP", "TAB", "CTRL", "ALT", "PGDN")) {
+            val layout = layoutOf(label)
+            assertEquals(label, 1, layout.lineCount)
+            assertWhole(layout)
+        }
+    }
 }

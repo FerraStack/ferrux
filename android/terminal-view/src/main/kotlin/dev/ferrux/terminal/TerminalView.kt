@@ -415,7 +415,16 @@ class TerminalView @JvmOverloads constructor(
     /** Top of [row] in view coordinates (rows below the grid continue the pattern). */
     internal fun rowTop(row: Int): Float = paddingTop + row * cellHeight
 
+    /**
+     * How many times the keyboard was asked for (a tap, the ☰ key row, a return to the app).
+     * A caller that hides the keyboard automatically compares it before and after, so it
+     * never cancels a request the user made in between.
+     */
+    var keyboardRequests: Int = 0
+        private set
+
     fun showKeyboard() {
+        keyboardRequests++
         requestFocus()
         inputMethodManager.showSoftInput(this, 0)
     }

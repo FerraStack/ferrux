@@ -7,6 +7,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import dev.ferrux.app.ui.TerminalTheme
 import dev.ferrux.terminal.SessionEvent
 import dev.ferrux.terminal.SnapshotLayout
 import dev.ferrux.terminal.TerminalNative
@@ -81,6 +82,7 @@ class SessionManager(private val context: Context) {
         policy = { settings.clipboardWrites.value },
         write = ::setClipboard,
         log = { Log.i(FerruxApplication.TAG, it) },
+        policyEpoch = { settings.clipboardPolicyEpoch.value },
     )
 
     /**
@@ -269,7 +271,8 @@ class SessionManager(private val context: Context) {
         val grid = IntArray(needed)
         val written = TerminalNative.snapshot(id, grid)
         val columns = if (written >= SnapshotLayout.HEADER_SIZE) grid[SnapshotLayout.H_COLS] else 24
-        TerminalNative.feedLocal(id, ExitNotice.text(code, columns))
+        val theme = TerminalTheme.byId(settings.theme.value)
+        TerminalNative.feedLocal(id, ExitNotice.text(code, columns, ExitNotice.foregroundFor(theme)))
     }
 
     private inline fun updateSession(id: Long, crossinline change: (SessionInfo) -> SessionInfo) {
@@ -288,8 +291,11 @@ class SessionManager(private val context: Context) {
     /** Drops a pending question that the new clipboard policy no longer allows. */
     fun clipboardPolicyChanged() = clipboardPrompts.onPolicyChanged()
 
-    /** Whether [request] is still pending, permitted by the policy and recent enough to show. */
-    fun isClipboardRequestCurrent(request: ClipboardRequest): Boolean = clipboardPrompts.isCurrent(request)
+    /**
+     * The UI is about to show [request]: whether it is still pending, permitted by the policy
+     * and recent enough. If so it stays answerable for as long as it is displayed.
+     */
+    fun showClipboardRequest(request: ClipboardRequest): Boolean = clipboardPrompts.markShown(request)
 
     /** Answers the pending [clipboardRequest]; the clipboard is written only if it still stands. */
     fun answerClipboard(request: ClipboardRequest, allow: Boolean) {

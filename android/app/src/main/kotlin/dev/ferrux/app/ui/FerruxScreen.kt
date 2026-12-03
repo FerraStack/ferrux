@@ -259,14 +259,15 @@ private fun SessionsScreen(manager: SessionManager, onNewSession: () -> Unit, on
     val snackbars = remember { SnackbarHostState() }
     val resources = LocalContext.current.resources
     // A pending question must not survive a change of the policy, also while Settings is open.
-    val clipboardPolicy by settings.clipboardWrites.collectAsStateWithLifecycle()
-    LaunchedEffect(manager, clipboardPolicy) { manager.clipboardPolicyChanged() }
+    // Keyed on the change counter, not the policy: Ask → Deny → Ask must also drop the question.
+    val clipboardPolicyEpoch by settings.clipboardPolicyEpoch.collectAsStateWithLifecycle()
+    LaunchedEffect(manager, clipboardPolicyEpoch) { manager.clipboardPolicyChanged() }
     LaunchedEffect(manager, settingsOpen) {
         // Leave the request pending while Settings owns the window. In particular,
         // don't queue up an invisible Allow button or expire the prompt behind Settings.
         if (settingsOpen) return@LaunchedEffect
         manager.clipboardRequest.collectLatest { request ->
-            if (request == null || !manager.isClipboardRequestCurrent(request)) return@collectLatest
+            if (request == null || !manager.showClipboardRequest(request)) return@collectLatest
             val result = snackbars.showSnackbar(
                 message = resources.getQuantityString(
                     R.plurals.clipboard_request, request.length, request.sessionTitle, request.length,
@@ -302,7 +303,11 @@ private fun SessionsScreen(manager: SessionManager, onNewSession: () -> Unit, on
     // Whether the soft keyboard was up when Settings opened; closing Settings must not
     // bring it back if it was not (rememberSaveable: Settings survives recreation).
     var imeWasUpForSettings by rememberSaveable { mutableStateOf(false) }
+    // Settings has been opened and not yet closed with the terminal's state restored; the
+    // restore (and its keyboard handling) is for that close only, never for the first attach.
+    var settingsRestorePending by rememberSaveable { mutableStateOf(false) }
     val openSettings = {
+        settingsRestorePending = true
         terminalView?.let { view ->
             imeWasUpForSettings = view.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == true
             view.context.getSystemService(InputMethodManager::class.java)
@@ -432,12 +437,14 @@ private fun SessionsScreen(manager: SessionManager, onNewSession: () -> Unit, on
     }
     // Wait for the modal window to return input focus before restoring terminal focus, to
     // the same terminal. Focusing an editor can make the system restore a keyboard that
-    // was hidden, so a hidden keyboard is asked to stay hidden.
+    // was hidden, so after a Settings close a hidden keyboard is asked to stay hidden;
+    // a keyboard the user asks for meanwhile is left alone (see keepKeyboardHidden).
     LaunchedEffect(settingsOpen, terminalView) {
         val view = terminalView ?: return@LaunchedEffect
-        if (settingsOpen) return@LaunchedEffect
+        if (settingsOpen || !settingsRestorePending) return@LaunchedEffect
         view.whenWindowFocused {
             if (!settingsOpen && view.isAttachedToWindow) {
+                settingsRestorePending = false
                 view.requestFocus()
                 if (!imeWasUpForSettings) view.keepKeyboardHidden()
             }
@@ -579,17 +586,28 @@ private fun android.view.View.whenWindowFocused(action: () -> Unit) {
     })
 }
 
-/** Hides the soft keyboard now, and once more after the system's own restore has had time to run. */
-private fun View.keepKeyboardHidden() {
+/**
+ * Hides the soft keyboard now, and once more after the system's own restore has had time
+ * to run. The later checks only undo that automatic restore: once the terminal was asked
+ * to show the keyboard since (a tap, [TerminalView.showKeyboard]) they leave it alone.
+ */
+private fun TerminalView.keepKeyboardHidden() {
     val imm = context.getSystemService(InputMethodManager::class.java) ?: return
-    fun hide() = imm.hideSoftInputFromWindow(windowToken, 0)
-    hide()
+    val requestsAtStart = keyboardRequests
+    imm.hideSoftInputFromWindow(windowToken, 0)
     for (delayMs in KEYBOARD_RECHECK_MS) {
         postDelayed({
-            if (isAttachedToWindow && rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == true) hide()
+            if (isAttachedToWindow && mayAutoHideKeyboard(requestsAtStart, keyboardRequests) &&
+                rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == true
+            ) {
+                imm.hideSoftInputFromWindow(windowToken, 0)
+            }
         }, delayMs)
     }
 }
+
+/** An automatic hide may only run if nobody asked for the keyboard since [requestsAtStart]. */
+internal fun mayAutoHideKeyboard(requestsAtStart: Int, requestsNow: Int): Boolean = requestsNow == requestsAtStart
 
 private val KEYBOARD_RECHECK_MS = longArrayOf(100, 300)
 

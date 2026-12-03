@@ -20,6 +20,8 @@ RECEIVER="$PKG/dev.ferrux.app.debug.DebugReceiver"
 OUT="${OUT:-screenshots}"
 mkdir -p "$OUT"
 HERE="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=scripts/ci-adb-guard.sh
+. "$HERE/ci-adb-guard.sh"
 
 log() { echo "== $*"; }
 fail() {
@@ -28,6 +30,8 @@ fail() {
 }
 
 shot() {
+  # An adb transport that dropped ("device offline") is not a test failure: reconnect first.
+  ensure_device "screenshot $1" || fail "emulator unavailable before screenshot $1"
   adb exec-out screencap -p > "$OUT/$1.png"
   log "screenshot $1"
 }
@@ -339,16 +343,48 @@ node_edge() {
 # px_of_dp <dp>: device pixels in <dp> density-independent pixels.
 px_of_dp() { echo $(($1 * $(adb shell wm density | grep -oE '[0-9]+' | tail -n1) / 160)); }
 
+# insets_evidence <name>: what the system says about its bars, for the artifact (the
+# cause of a clipped node is read from here, not guessed).
+insets_evidence() {
+  { echo "== wm size: $(adb shell wm size | tr '\n' ' ')"
+    echo "== wm density: $(adb shell wm density | tr '\n' ' ')"
+    adb shell dumpsys window 2> /dev/null | grep -iE 'InsetsSource|navigationBar|mStable|mDisplayFrame|mParentFrame' | head -n 40
+  } > "$OUT/insets-$1.txt" || true
+}
+
 # expect_touch_target <fixed-string> <what>: the node is at least 48dp tall (the platform's
 # minimum touch target; one pixel of rounding allowed).
+#
+# `uiautomator dump` clips every node at the end of the display's usable area, which on the
+# API 30 three-button emulator is above the end of the app's own layout (the root views
+# themselves report y=664 on a 720 px screen while the key row ends at 672). A bottom-row key
+# can therefore read short although it is whole. When the dump says "short", the target is
+# checked the way a user meets it: a tap on the last pixel of the nominal 48dp cell must
+# reach the key (only the CTRL toggle shows a tap, so only it can be probed this way).
 expect_touch_target() {
-  local top bottom min
+  local top bottom min full x y
   top="$(node_edge "$1" 2)"
   bottom="$(node_edge "$1" 4)"
-  min=$(($(px_of_dp 48) - 1))
+  full=$(px_of_dp 48)
+  min=$((full - 1))
   [ -n "$top" ] && [ -n "$bottom" ] || fail "$2: no node matching $1"
-  [ $((bottom - top)) -ge "$min" ] || fail "$2: $((bottom - top)) px tall, below 48dp ($min px)"
-  log "ok: $2 is $((bottom - top)) px tall (48dp = $((min + 1)) px)"
+  if [ $((bottom - top)) -ge "$min" ]; then
+    log "ok: $2 is $((bottom - top)) px tall (48dp = $full px)"
+    return 0
+  fi
+  insets_evidence "$(printf '%s' "$2" | tr -c 'A-Za-z0-9' '-')"
+  case "$1" in
+    *key-CTRL*) ;;
+    *) fail "$2: $((bottom - top)) px tall, below 48dp ($min px)" ;;
+  esac
+  x=$((($(node_edge "$1" 1) + $(node_edge "$1" 3)) / 2))
+  y=$((top + full - 2))
+  log "$2: the dump reports $((bottom - top)) px (clipped at the display edge); probing a tap at y=$y, the cell's last pixels"
+  adb shell input tap "$x" "$y"
+  expect_node "$1" 'checked="true"'
+  tap_node "$1"
+  expect_node "$1" 'checked="false"'
+  log "ok: $2 reacts to a tap on its last pixel row (48dp = $full px, dump clipped it to $((bottom - top)) px)"
 }
 
 # swipe_node <fixed-string> <from-x%> <to-x%>: a horizontal swipe across a node's
@@ -1474,15 +1510,21 @@ expect_ui settings '^theme:ferrux-night,' "default theme"
 sleep 1
 shot 25-settings
 # The themed regression matrix below covers clipboard modality and focus restoration.
-# The list scrolls behind the navigation bar instead of being cut off flat above it.
+# The list ends above the three navigation buttons (nothing scrolls under their icons) and
+# its last item still scrolls fully into view.
 for i in $(seq 1 8); do adb shell input swipe 540 1700 540 600 250; done
 sleep 1
 shot 25b-settings-end
 screen_h="$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -n1 | cut -dx -f2)"
 list_bottom="$(node_edge 'scrollable="true"' 4)"
-[ -n "$list_bottom" ] && [ "$list_bottom" -ge $((screen_h - 4)) ] ||
-  fail "the Settings list ends at y=${list_bottom:-?}, above the bottom of the screen ($screen_h)"
-log "ok: the Settings list reaches the bottom of the screen (y=$list_bottom of $screen_h)"
+footer_bottom="$(node_edge 'text="Ferrux ' 4)"
+[ -n "$list_bottom" ] && [ -n "$footer_bottom" ] || fail "no Settings list or version footer in the dump"
+# A three-button bar is 48dp: a list that reached under it would end within 40dp of the bottom.
+[ "$list_bottom" -le $((screen_h - $(px_of_dp 40))) ] ||
+  fail "the Settings list runs under the navigation bar (ends at y=$list_bottom of $screen_h)"
+[ "$footer_bottom" -le "$list_bottom" ] ||
+  fail "the last Settings item is cut by the list edge (ends at y=$footer_bottom, list at $list_bottom)"
+log "ok: the Settings list ends above the navigation bar (y=$list_bottom of $screen_h) with its last item whole (y=$footer_bottom)"
 close_settings
 open_settings
 

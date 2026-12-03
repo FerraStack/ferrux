@@ -4,6 +4,14 @@
 # Reuse its device, UI assertions and bootstrapped terminal. Widths are exact
 # dp here (mdpi), except the paired shots explicitly taken on the Pixel profile.
 
+# audit_step <function> [args]: runs one audit scenario after making sure adb still reaches the
+# emulator (a dropped transport reads "device offline" and says nothing about the app).
+audit_step() {
+  ensure_device "UI audit: $*" || fail "emulator unavailable before: $*"
+  log "audit: $*"
+  "$@"
+}
+
 wait_grid_at_prompt() {
   expect_screen '^~ \$' "live shell prompt"
 }
@@ -93,6 +101,24 @@ SCRIPT
   close_settings
 }
 
+# Closing Settings with the keyboard hidden must not bring it back (close_settings checks), and
+# must not cancel a keyboard the user asks for right after: tap the terminal the moment the
+# window is gone and the keyboard has to come up and stay up past the recheck delays.
+audit_ime_explicit_show() {
+  local theme="$1" w h
+  hide_keyboard
+  open_settings
+  adb shell input keyevent KEYCODE_BACK
+  read -r w h <<< "$(window_size)"
+  adb shell input tap "$((w / 2))" "$((h / 3))"
+  wait_for "an explicit tap right after Settings closed shows the keyboard" ime_shown
+  sleep 2
+  ime_shown || fail "the keyboard the user asked for was hidden again after Settings closed"
+  log "ok: the keyboard shown right after closing Settings ($theme) stayed up"
+  shot "audit-ime-after-settings-$theme"
+  hide_keyboard
+}
+
 clipboard_equals() { [ "$(ui_field clipboard)" = "$1" ]; }
 
 # A request raised under Ask while Settings is open must not survive switching to Deny.
@@ -153,6 +179,34 @@ audit_jump() {
   expect_screen '^100$' "live output is visible again"
 }
 
+# expect_notice_contrast <label>: every row of the exit notice reaches 4.5:1 on the painted frame.
+expect_notice_contrast() {
+  local line row
+  for line in 'Process completed' 'Exit code 3' 'Press Enter to restart' 'Swipe to close'; do
+    row="$(grid_row "^$line")"
+    [ -n "$row" ] || fail "no '$line' row in the exit notice ($1)"
+    expect_row_contrast "$row" "exit notice '$line' ($1)"
+  done
+}
+
+# The exit notice at the normal terminal size: Solarized Light's own foreground is only 4.13:1,
+# so the notice paints its own colour there (ExitNotice.foregroundFor); dark themes keep theirs.
+audit_exit_contrast() {
+  local theme="$1" failed
+  fixture_settings --es theme "$theme" --ef font 13.0
+  expect_ui textSizeSp '^13\.0$' "normal terminal size"
+  wait_grid_at_prompt
+  failed="$(header_field current)"
+  send_text 'exit 3\n'
+  expect_screen '^Swipe to close$' "the exit notice is complete"
+  hide_ime
+  expect_notice_contrast "$theme, 13 sp"
+  shot "audit-exit3-normal-$theme"
+  adb shell input keyevent KEYCODE_ENTER
+  expect_field current "v != $failed" "Enter started a new shell"
+  wait_grid_at_prompt
+}
+
 audit_narrow_exits() {
   local theme="$1" failed clean failed_title clean_title
   adb shell wm size 360x720
@@ -165,6 +219,7 @@ audit_narrow_exits() {
   expect_screen '^Exit code 3$' "nonzero status at high zoom"
   expect_screen '^Press Enter to restart$' "restart fits on one line"
   expect_screen '^Swipe to close$' "close fits on one line"
+  expect_notice_contrast "$theme, 24 sp"
   shot "audit-exit3-360-$theme"
   tap_node 'content-desc="Sessions"'
   tap_node 'text="New session"'
@@ -297,22 +352,84 @@ audit_short_drawer() {
   close_settings
 }
 
+# settings_scroll_to <selector> <width>: scrolls the Settings list in small steps until the first
+# node matching the selector lies completely between the title bar and the navigation bar.
+settings_scroll_to() {
+  local selector="$1" width="$2" top bottom
+  for _ in $(seq 1 30); do
+    top="$(node_edge "$selector" 2)"
+    bottom="$(node_edge "$selector" 4)"
+    if [ "${top:-0}" -ge 90 ] && [ "${bottom:-999}" -le 660 ]; then return 0; fi
+    adb shell input swipe "$((width / 2))" 590 "$((width / 2))" 430 530
+  done
+  return 1
+}
+
 audit_narrow_settings() {
-  local theme="$1" width="$2" selector name top bottom
+  local theme="$1" width="$2" selector name
   adb shell wm size "${width}x720"
   open_settings
-  for name in 'Ferrux Night' Nord 'Solarized Light'; do
-    selector="content-desc="$name theme""
-    for _ in $(seq 1 8); do
-      top="$(node_edge "$selector" 2)"
-      bottom="$(node_edge "$selector" 4)"
-      if [ "${top:-0}" -ge 90 ] && [ "${bottom:-999}" -le 660 ]; then break; fi
-      adb shell input swipe "$((width / 2))" 590 "$((width / 2))" 430 530
-    done
-    [ "${top:-0}" -ge 90 ] && [ "${bottom:-999}" -le 660 ] || fail "$name preview is not fully visible"
+  # All six bundled previews, in the order of the grid (two per row).
+  for name in 'Ferrux Night' 'Gruvbox Dark' Nord Dracula 'Solarized Dark' 'Solarized Light'; do
+    selector="content-desc=\"$name theme\""
+    settings_scroll_to "$selector" "$width" || fail "$name preview is not fully visible"
     shot "audit-theme-preview-${name// /-}-$theme-$width"
   done
   close_settings
+}
+
+# The app-owned previews at the largest terminal size and the One row preset, at the system's
+# large font: the Font size sample and the key caps ("CTRL" in a 24 dp cap) stay whole.
+audit_narrow_samples() {
+  local theme="$1" width="$2"
+  adb shell wm size "${width}x720"
+  fixture_settings --es theme "$theme" --es keys ONE_ROW --ef font 24.0
+  expect_ui textSizeSp '^24\.0$' "terminal at the largest size"
+  open_settings
+  settings_scroll_to 'text="~ $ echo hello"' "$width" || fail "the font size sample is not fully visible"
+  shot "audit-font-sample-$theme-$width"
+  settings_scroll_to 'text="CTRL"' "$width" || fail "the CTRL key cap preview is not fully visible"
+  shot "audit-key-preview-$theme-$width"
+  close_settings
+  fixture_settings --es keys TWO_ROWS --ef font 13.0
+}
+
+# A real rotation (not a `wm size` override) with Settings open: the modal window must follow
+# the new configuration, keep its 640 dp column centred, and survive the way back.
+audit_rotation() {
+  local theme="$1" left right screen_w
+  open_settings
+  adb shell settings put system accelerometer_rotation 0
+  adb shell settings put system user_rotation 1
+  wait_for "the display rotated to landscape" landscape_display
+  wait_node 'content-desc="Back"' > /dev/null
+  screen_w="$(window_size | cut -d' ' -f1)"
+  left="$(node_edge 'scrollable="true"' 1)"
+  right="$(node_edge 'scrollable="true"' 3)"
+  [ "$((left + right))" -le "$((screen_w + 2))" ] && [ "$((left + right))" -ge "$((screen_w - 2))" ] ||
+    fail "rotated Settings list is not centred ($left..$right of $screen_w)"
+  shot "audit-settings-rotated-landscape-$theme"
+  adb shell settings put system user_rotation 0
+  wait_for "the display rotated back to portrait" not landscape_display
+  wait_node 'content-desc="Back"' > /dev/null
+  shot "audit-settings-rotated-portrait-$theme"
+  close_settings
+  adb shell settings put system accelerometer_rotation 1
+}
+
+# window_size: "<width> <height>" of the foreground window's root node (the real, rotated size;
+# `wm size` keeps reporting the unrotated panel).
+window_size() {
+  local b
+  b="$(ui_dump | grep -oE 'bounds="\[0,0\]\[[0-9]+,[0-9]+\]"' | head -n1 | grep -oE '[0-9]+' | tr '\n' ' ')"
+  set -- $b
+  echo "${3:-0} ${4:-0}"
+}
+
+landscape_display() {
+  local w h
+  read -r w h <<< "$(window_size)"
+  [ "$w" -gt "$h" ]
 }
 
 audit_tablet_settings() {
@@ -335,32 +452,36 @@ run_ui_audit() {
   for theme in nord solarized-light; do
     if [ "$theme" = nord ]; then night=yes; bars=0; else night=no; bars=24; fi
     log "38: UI audit evidence ($theme, API 35)"
-    audit_first_frame "$theme" "$bars"
-    audit_settings_modal "$theme"
-    audit_clipboard_deny_after_ask
-    audit_rename "$theme"
-    audit_jump "$theme"
+    audit_step audit_first_frame "$theme" "$bars"
+    audit_step audit_settings_modal "$theme"
+    audit_step audit_clipboard_deny_after_ask
+    audit_step audit_rename "$theme"
+    audit_step audit_jump "$theme"
+    audit_step audit_exit_contrast "$theme"
+    audit_step audit_ime_explicit_show "$theme"
 
     adb shell wm density 160
-    audit_narrow_exits "$theme"
-    audit_long_notification "$theme" "$night"
+    audit_step audit_narrow_exits "$theme"
+    audit_step audit_long_notification "$theme" "$night"
     # Fresh running shell after the exit/notification fixture.
     adb shell am force-stop "$PKG"
     adb shell am start -W -n "$ACTIVITY" > /dev/null
     expect_screen '^sessions=1 ' "new session after the exited fixtures"
-    audit_short_drawer "$theme"
-    audit_tablet_settings "$theme"
+    audit_step audit_short_drawer "$theme"
+    audit_step audit_tablet_settings "$theme"
 
     adb shell settings put system font_scale 1.5
     for width in 320 340 360; do
-      large_font_keys "$theme" "$width" TWO_ROWS
-      large_font_keys "$theme" "$width" ONE_ROW
-      audit_narrow_settings "$theme" "$width"
+      audit_step large_font_keys "$theme" "$width" TWO_ROWS
+      audit_step large_font_keys "$theme" "$width" ONE_ROW
+      audit_step audit_narrow_settings "$theme" "$width"
     done
+    audit_step audit_narrow_samples "$theme" 320
     fixture_settings --es keys TWO_ROWS --ef font 13.0 --ez closeClean true
     adb shell settings put system font_scale 1.0
     adb shell wm size reset
     adb shell wm density reset
+    audit_step audit_rotation "$theme"
   done
 
   # The missing native library also removes the native theme catalogue, so this

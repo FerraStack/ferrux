@@ -55,6 +55,23 @@ class FerruxSettingsTest {
     }
 
     @Test
+    fun everyClipboardPolicyChangeCountsEvenWhenTheValueComesBack() {
+        withSettings { settings ->
+            val start = settings.clipboardPolicyEpoch.value
+            // Both calls run back to back on this thread, before the file's own
+            // (asynchronous) echo of the first write can be applied.
+            settings.setClipboardWrites(ClipboardPolicy.OFF)
+            val last = settings.setClipboardWrites(ClipboardPolicy.ASK)
+            assertEquals(ClipboardPolicy.ASK, settings.clipboardWrites.value)
+            assertEquals(start + 2, settings.clipboardPolicyEpoch.value)
+            // Setting the value it already has is not a change.
+            settings.setClipboardWrites(ClipboardPolicy.ASK)
+            assertEquals(start + 2, settings.clipboardPolicyEpoch.value)
+            last.join()
+        }
+    }
+
+    @Test
     fun cleanExitClosesByDefaultAndTheChoiceIsKept() {
         withSettings { settings ->
             assertTrue(settings.closeOnCleanExit.value)
