@@ -595,14 +595,22 @@ expect_screen_quiet() {
   return 1
 }
 
-# new_session_by_shortcut <n>: Ctrl+Alt+C makes session <n>. A key combination injected while the
-# previous new session is still taking focus can be lost (the API 35 job saw the fourth never
-# arrive), and a lost key says nothing about the app. The state is read before every resend, so a
-# slow session that appears late is never doubled: the shortcut is sent again only while the
-# count is still one short.
+# new_session_by_shortcut <n>: Ctrl+Alt+C makes session <n>. The shortcut is a key event of the
+# terminal view, so it needs the view's focus; the API 35 job saw the new session's view without it
+# (terminalFocused=false in the debug dump, the third key of three never arrived). A tap on the
+# terminal gives the focus back, and is made only when the dump says the focus is gone. A key
+# combination can also be lost on the way. The state is read before every resend, so a slow
+# session that appears late is never doubled: the shortcut is sent again only while the count is
+# still one short.
 new_session_by_shortcut() {
-  local n="$1" attempt count
+  local n="$1" attempt count w h
   for attempt in 1 2 3; do
+    if [ "$(ui_field terminalFocused)" != true ]; then
+      read -r w h <<< "$(window_size)"
+      log "the terminal has no focus before the shortcut for session $n; tapping it"
+      adb shell input tap "$((w / 2))" "$((h / 4))"
+      expect_ui terminalFocused '^true$' "the tap gave the terminal its focus back"
+    fi
     ctrl_alt C
     if expect_screen_quiet "^sessions=$n " 10; then
       log "ok: created session $n with the hardware shortcut (attempt $attempt)"
