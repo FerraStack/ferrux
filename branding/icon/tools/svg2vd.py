@@ -58,8 +58,20 @@ def main():
     if root.tag != NS + "svg":
         raise SystemExit(f"root element <{root.tag.replace(NS, '')}> is not <svg>")
     check_attrs(root, "svg")
-    vb =[float(v) for v in root.get("viewBox").split()]
+    vb = [float(v) for v in root.get("viewBox").split()]
     assert vb[:2] == [0, 0], "viewBox must start at 0,0"
+    # The output size comes from the viewBox. A root width/height that differs from it
+    # would scale the picture in SVG while the converter emits the same XML, so refuse.
+    for name, want in (("width", vb[2]), ("height", vb[3])):
+        got = root.get(name)
+        if got is not None:
+            try:
+                same = float(got) == want
+            except ValueError:  # "100%", "108px", ...: units the converter does not resolve
+                same = False
+            if not same:
+                raise SystemExit(f"root {name}={got!r} does not match the viewBox size "
+                                 f"{num(want)}; the converter sizes the drawable from the viewBox")
     grads = {}
     for g in root.iter():
         tag = g.tag.replace(NS, "")
@@ -100,6 +112,7 @@ def main():
                             f'{pad}    </gradient>\n{pad}</aapt:attr>\n')
         return ("attr", f'android:{attr}="{argb(value)}"')
 
+    parent = {child: el for el in root.iter() for child in el}
     paths = []
     uses_aapt = False
     for el in root.iter():
@@ -112,6 +125,10 @@ def main():
             check_attrs(el, tag)
         if tag in SKIP:
             continue
+        if tag in ("path", "rect") and parent[el] is not root:
+            # inside <defs> (or a gradient) SVG draws nothing, yet the converter would emit it
+            raise SystemExit(f"<{tag}> inside <{parent[el].tag.replace(NS, '')}> is not rendered "
+                             "by SVG; draw it as a direct child of the root <svg>")
         box = None
         if tag == "rect":
             x, y = float(el.get("x", 0)), float(el.get("y", 0))

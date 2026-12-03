@@ -215,7 +215,12 @@ class VerifyScript(Scratch):
                                (1, "5 (-)"), (0, "0 ()"), (1, "no metric at all"),
                                (0, "0 (0)\n0 (0)"), (1, "0.5 (0.9)\n0 (0)"),
                                (1, "x (.)\n(0)"), (0, "0 (0) 0 (0)"),
-                               (1, "warning: 0.9 (0.9)\n40040.9 (0.610985)"), (0, "x0 (0)")):
+                               (1, "warning: 0.9 (0.9)\n40040.9 (0.610985)"), (0, "x0 (0)"),
+                               # a record glued before or after the real one
+                               (1, "0 (0)34202.5 (0.521896)"), (1, "0 (0)garbage"),
+                               (1, "0 (0)compare: warning"), (1, "34202.5 (0.521896)0 (0)"),
+                               (1, "garbage 34202.5 (0.521896)"), (1, "34202.5 (0.521896) tail"),
+                               (1, "0 (0)\t0 (0)")):
             with self.subTest(output=output, status=status):
                 with open(text, "w", encoding="utf-8") as fh:
                     fh.write(output + "\n")
@@ -223,6 +228,36 @@ class VerifyScript(Scratch):
                     fh.write(str(status))
                 self.assert_rejected(self.verify(path=fakes),
                                      "FAIL: expected exactly one numeric metric")
+
+    def fake_magick(self, output, status):
+        real = shutil.which("magick")
+        fakes = os.path.join(self.dir, "fakebin")
+        os.makedirs(fakes, exist_ok=True)
+        script = os.path.join(fakes, "magick")
+        text = os.path.join(fakes, "compare-output")
+        with open(script, "w", encoding="utf-8") as fh:
+            fh.write(f'#!/bin/sh\nif [ "$1" = compare ]; then cat "{text}"; '
+                     f'exit {status}; fi\nexec "{real}" "$@"\n')
+        os.chmod(script, 0o755)
+        with open(text, "w", encoding="utf-8") as fh:
+            fh.write(output)
+        return fakes
+
+    def test_one_complete_metric_record_is_accepted_with_surrounding_white_space(self):
+        # the wrapper's exit status is compare's: 0 identical, 1 differ; both are measurements
+        for status, output in ((0, "0 (0)"), (1, "0 (0)\n"), (1, "  0.5 (7.6e-06) \n\n"),
+                               (1, "\t12.5 (1.9e-4)\r\n")):
+            with self.subTest(status=status, output=output):
+                proc = self.verify(path=self.fake_magick(output, status))
+                self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+                self.assertIn("OK", proc.stdout)
+
+    def test_a_valid_metric_with_a_compare_error_status_is_a_failure(self):
+        for status in (2, 3, 127):
+            with self.subTest(status=status):
+                proc = self.verify(path=self.fake_magick("0 (0)", status))
+                self.assert_rejected(proc, "FAIL: image comparison error")
+                self.assertNotIn("OK", proc.stdout)
 
     def hostile_tools(self):
         """Scratch tools + reference under a directory name that poses as compare output."""
@@ -537,6 +572,66 @@ class Svg2Vd(Scratch):
         proc, _ = self.convert('<svg xmlns="http://www.w3.org/2000/svg" '
                                'xmlns:xlink="http://www.w3.org/1999/xlink" width="108" height="108" '
                                f'viewBox="0 0 108 108" id="r" version="1.1">{body}</svg>')
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    def master(self, layer):
+        with open(os.path.join(self.MASTERS, f"ic_launcher_{layer}.svg"), encoding="utf-8") as fh:
+            return fh.read()
+
+    def test_a_root_size_that_differs_from_the_viewbox_is_rejected(self):
+        # width 108 -> 216 scales the picture in SVG but the XML would be identical
+        text = self.master("foreground")
+        self.assertEqual(text.count('width="108"'), 1)
+        for attr, value in (("width", "216"), ("height", "54"), ("width", "100%"),
+                            ("width", "108px"), ("height", "abc"), ("width", "")):
+            with self.subTest(attr=attr, value=value):
+                widened = text.replace(f'{attr}="108"', f'{attr}="{value}"', 1)
+                self.assertNotEqual(widened, text)
+                proc, dst = self.convert(widened)
+                self.assertNotEqual(proc.returncode, 0)
+                self.assertIn(f"root {attr}=", proc.stderr)
+                self.assertIn("viewBox", proc.stderr)
+                self.assertFalse(os.path.exists(dst))
+        # a matching size (or none) is fine; so is a non-integer spelling of the same number
+        for layer in ("background", "foreground", "monochrome"):
+            with self.subTest(layer=layer):
+                proc, _ = self.convert(self.master(layer))
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+        proc, _ = self.convert(self.master("foreground").replace('width="108"', 'width="108.0"'))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        proc, _ = self.convert(self.master("foreground").replace(' width="108" height="108"', ""))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    def test_drawable_content_outside_the_root_is_rejected(self):
+        rect = '<rect x="0" y="0" width="108" height="108" fill="#112233"/>'
+        path = '<path d="M0,0 L10,10" fill="#112233"/>'
+        stops = '<stop offset="0" stop-color="#FF0000"/><stop offset="1" stop-color="#0000FF"/>'
+        cases = {
+            "rect in defs": f"<defs>{rect}</defs>",
+            "path in defs": f"<defs>{path}</defs>",
+            "path in defs beside a gradient": ('<defs><linearGradient id="g">' + stops
+                                               + f'</linearGradient>{path}</defs>'),
+            "path in a gradient": f'<defs><linearGradient id="g">{stops}{path}</linearGradient></defs>',
+            "rect in a root gradient": f'<radialGradient id="g">{stops}{rect}</radialGradient>',
+        }
+        for name, element in cases.items():
+            with self.subTest(case=name):
+                proc, dst = self.convert(self.svg(element))
+                self.assertNotEqual(proc.returncode, 0)
+                self.assertIn("is not rendered by SVG", proc.stderr)
+                self.assertFalse(os.path.exists(dst))
+        # the real foreground with its paths moved into <defs> renders nothing: refuse it
+        text = self.master("foreground")
+        body = text[text.index("</defs>") + len("</defs>"):text.rindex("</svg>")]
+        self.assertIn("<path", body)
+        moved = text.replace(body, "").replace("</defs>", body + "</defs>")
+        proc, _ = self.convert(moved)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("is not rendered by SVG", proc.stderr)
+        # gradients, <title> and root-level drawables stay accepted
+        proc, _ = self.convert(self.svg('<title>t</title><defs><linearGradient id="g" '
+                                        f'gradientUnits="userSpaceOnUse">{stops}</linearGradient></defs>'
+                                        '<path d="M0,0 L10,10" fill="url(#g)"/>'))
         self.assertEqual(proc.returncode, 0, proc.stderr)
 
     def test_a_nested_svg_is_rejected_not_flattened(self):

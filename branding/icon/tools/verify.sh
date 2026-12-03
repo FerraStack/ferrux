@@ -23,7 +23,8 @@ python3 "$TOOLS/vd2svg.py" "$tmp/vd.svg" 18 18 72 72 \
 rsvg-convert -w 512 -h 512 "$tmp/vd.svg" -o "$tmp/vd-512.png"
 cp "$tmp/vd-512.png" "${VERIFY_OUT:-$tmp/out.png}"
 # compare exits 0 (identical), 1 (differ) or 2 (error: missing/unreadable image);
-# only 0 and 1 with exactly one numeric normalised metric count as a measurement.
+# only 0 and 1 with an output that is exactly one numeric normalised metric count as a
+# measurement.
 # The images are compared as copies under fixed names inside $tmp, from $tmp, so no
 # caller-controlled path (a directory name with parentheses or newlines) can reach
 # compare's text, where its warnings quote the file name and could pose as a metric.
@@ -35,21 +36,23 @@ metric() {
     exit 1
   fi
   status=0
-  RAW=$(cd "$tmp" && magick compare -metric RMSE cmp-a.png cmp-b.png null: 2>&1) || status=$?
+  # compare prints its metric on stderr; -quiet drops libpng/decoder warnings, which
+  # compare would otherwise glue onto the metric with no separator.
+  RAW=$(cd "$tmp" && magick compare -quiet -metric RMSE cmp-a.png cmp-b.png null: 2>&1) || status=$?
   if [ "$status" -gt 1 ]; then
     echo "FAIL: image comparison error (exit $status): $RAW" >&2
     exit 1
   fi
-  # one "<raw> (<fraction>)" pair, preceded by line start or white space; its fraction
-  # is the measurement. Zero pairs, or more than one (say a warning quoting a pair), is
-  # no measurement: refuse instead of choosing one.
-  pairs=$(printf '%s\n' "$RAW" | grep -Eo "(^|[[:space:]])$NUM \\($NUM\\)" || true)
-  count=$(printf '%s' "$pairs" | grep -c . || true)
-  if [ "$count" -ne 1 ]; then
-    echo "FAIL: expected exactly one numeric metric from compare, found $count: $RAW" >&2
+  # The whole output must be exactly one "<raw> (<fraction>)" record, with nothing but
+  # white space before or after it: a number prepended or appended to the real metric
+  # (a wrapper, a warning quoting a pair) is no measurement, so refuse instead of
+  # choosing a number. Line breaks are flattened first, so two records stay two records.
+  flat=$(printf '%s' "$RAW" | tr '\n\r\t' '   ')
+  if ! printf '%s' "$flat" | grep -Eq "^ *$NUM \\($NUM\\) *$"; then
+    echo "FAIL: expected exactly one numeric metric from compare, nothing else: $RAW" >&2
     exit 1
   fi
-  FRAC=$(printf '%s\n' "$pairs" | sed 's/.*(\(.*\))/\1/')
+  FRAC=$(printf '%s' "$flat" | sed 's/.*(\(.*\)) *$/\1/')
 }
 metric "$tmp/vd-512.png" "$ICON/icon-512.png"
 frac=$FRAC
