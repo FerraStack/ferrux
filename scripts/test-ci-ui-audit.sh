@@ -24,7 +24,9 @@ printf '%s\n' '#!/usr/bin/env bash' \
   '[ "${1:-}" = shell ] || exit 0' \
   'shift' \
   'case "$*" in' \
-  '  "am force-stop"*) rm -f "$S/exited"; exit 0 ;;' \
+  '  "am force-stop"*) rm -f "$S/exited" "$S/exited_sessions"; exit 0 ;;' \
+  '  "exited-add") echo s >> "$S/exited_sessions"; exit 0 ;;' \
+  '  "exited-count") if [ -e "$S/exited_sessions" ]; then wc -l < "$S/exited_sessions" | tr -d " "; else echo 0; fi; exit 0 ;;' \
   '  "am start"*|"wm size reset"|"settings put"*) exit 0 ;;' \
   '  "prompt-check") [ -e "$S/exited" ] && exit 1; exit 0 ;;' \
   '  "notice-check") [ -e "$S/exited" ] && exit 0; exit 1 ;;' \
@@ -45,7 +47,9 @@ check() {
   if [ "$2" = "$3" ]; then echo "ok: $1"; else echo "FAIL: $1 (got '$2', want '$3')"; failures=$((failures + 1)); fi
 }
 
-# run_case <name> <function> <expected rc> <expected scenario runs> [drop_on deliver drop_dump max_drops]
+# run_case <name> <function> <expected rc> <expected scenario runs> [drop_on deliver drop_dump max_drops fail_notify]
+# The function `separately` runs the fixture and the notification as two audit steps, as
+# run_ui_audit used to.
 run_case() {
   local name="$1" fn="$2" want_rc="$3" want_runs="$4"
   export STUB="$WORK/stub-$name"
@@ -55,6 +59,7 @@ run_case() {
   printf '%s' "${6:-no}" > "$STUB/deliver"
   printf '%s' "${8:-1}" > "$STUB/drop_max"
   [ "${7:-}" = dump ] && : > "$STUB/drop_dump"
+  [ -n "${9:-}" ] && : > "$STUB/fail_notify"
   : > "$STUB/runs"
   local rc
   rc="$(
@@ -84,7 +89,28 @@ run_case() {
         adb shell run-action exit3
         exit 1
       }
-      audit_step "$fn"
+      # The fixture and the capture that depends on it, as the real audit has them: the fixture
+      # leaves two exited sessions (the real one force-stops nothing, so a retry that skips it
+      # finds none), the capture needs both. Stubs replace the two real scenarios; the unit
+      # audit_exit_notification and the wrapper are the real ones.
+      audit_narrow_exits() {
+        echo fixture >> "$STUB/runs"
+        wait_grid_at_prompt || exit 1
+        adb shell exited-add
+        adb shell exited-add
+      }
+      audit_long_notification() {
+        echo notify >> "$STUB/runs"
+        [ "$(adb shell exited-count)" = 2 ] || { echo "the notification needs both exited sessions" >> "$STUB/log"; exit 1; }
+        [ ! -e "$STUB/fail_notify" ] || exit 1
+        adb shell run-action notify
+      }
+      if [ "$fn" = separately ]; then
+        audit_step audit_narrow_exits dark
+        audit_step audit_long_notification dark yes
+      else
+        audit_step "$fn" dark yes
+      fi
     ) > /dev/null 2>&1
     echo $?
   )"
@@ -105,6 +131,38 @@ run_case stale scenario_stale 0 2 "" no dump
 run_case assertion scenario_assertion 1 1
 # A drop that happens again in the retry fails the job.
 run_case repeated scenario_exit 1 2 exit3 yes "" 2
+
+# The dependent notification scenario (UI-37). Grouped as run_ui_audit has it, a transport drop
+# during the capture restarts the fixture too, so both exited sessions exist again: one clean run
+# is fixture + capture; a drop adds a second fixture + capture.
+run_case unit_clean audit_exit_notification 0 2
+run_case unit_dropped_in_capture audit_exit_notification 0 4 notify no "" 1
+run_case unit_dropped_delivered audit_exit_notification 0 4 notify yes "" 1
+# Retrying the capture alone (the old structure) finds no exited session after the force-stop.
+run_case separate_dropped_in_capture separately 1 3 notify no "" 1
+# A failed assertion in the capture is not retried, and the fixture is not run again either.
+run_case unit_assertion audit_exit_notification 1 2 "" no "" 1 fail
+# A drop that happens again in the retried unit fails the job.
+run_case unit_repeated audit_exit_notification 1 4 notify no "" 2
+
+# run_ui_audit runs the pair as one unit and no longer as two steps.
+grep -q 'audit_step audit_exit_notification "\$theme" "\$night"' "$HERE/ci-ui-audit.sh"
+check "run_ui_audit runs the exit fixture and the notification as one unit" "$?" 0
+grep -qE 'audit_step audit_(narrow_exits|long_notification)' "$HERE/ci-ui-audit.sh"
+check "run_ui_audit has no separate step for the fixture or the notification" "$?" 1
+
+# The producer-to-dump contract of the keyboard recheck (UI-38). The line below is the text the
+# app's unit test pins (KeyboardAutoHideTest, theDumpLinesAreTheTextTheAuditParses); it goes
+# through the real ui_field and recheck_field, as the audit reads the debug dump.
+contract="$(
+  line="$(grep -oE 'keyboardRecheck1=start=3 now=3 hid=true' "$HERE/../android/app/src/test/kotlin/dev/ferrux/app/ui/KeyboardAutoHideTest.kt" | head -n1)"
+  [ -n "$line" ] || { echo "no producer line in KeyboardAutoHideTest"; exit 0; }
+  ui_state() { printf 'keyboardRechecks=2\n%s\nkeyboardRecheck2=pending\n' "$line"; }
+  eval "$(grep -E '^ui_field\(\)' "$HERE/ci-screenshots.sh")"
+  eval "$(sed -n '/^recheck_field()/p' "$HERE/ci-ui-audit.sh")"
+  echo "$(recheck_field 1 start)/$(recheck_field 1 now)/$(recheck_field 1 hid)/$(ui_field keyboardRecheck2)"
+)"
+check "the producer's recheck line parses in the audit" "$contract" "3/3/true/pending"
 
 [ "$failures" -eq 0 ] || exit 1
 echo "all audit_step cases passed"

@@ -173,11 +173,7 @@ class DebugReceiver : BroadcastReceiver() {
                 appendLine("keyboardRequests=${view.keyboardRequests}")
                 appendLine("keyboardRechecks=${KeyboardRecheck.runs}")
                 // What each recheck of the latest sequence found when it ran (see KeyboardRecheck).
-                val done = KeyboardRecheck.completed
-                for (number in 1..2) {
-                    val entry = done.firstOrNull { it.contains(" recheck=$number ") }
-                    appendLine("keyboardRecheck$number=${entry?.substringAfter(" recheck=$number ") ?: "pending"}")
-                }
+                KeyboardRecheck.dumpLines().forEach { appendLine(it) }
                 appendLine("imeBottom=${view.rootWindowInsets?.getInsets(WindowInsets.Type.ime())?.bottom ?: 0}")
                 view.windowInsetsController?.let {
                     appendLine("barAppearance=${it.systemBarsAppearance}")

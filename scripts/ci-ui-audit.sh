@@ -246,21 +246,36 @@ wait_rechecks_done() {
   fail "$1: the keyboard rechecks never ran (recheck1='$first' recheck2='$second')"
 }
 
-# recheck_field <n> <key>: one value of the device's record of recheck n (start, now, hid).
+# recheck_field <n> <key>: one value of the device's record of recheck n (start, now, hid). The
+# device prints it as `keyboardRecheckN=start=A now=B hid=C` (KeyboardRecheck.dumpLines).
 recheck_field() { ui_field "keyboardRecheck$1" | tr ' ' '\n' | sed -n "s/^$2=//p"; }
 
-# close_settings_then_tap <what> <w> <h>: opens Settings, closes it, taps the terminal once the
-# recheck sequence has started, and checks the device's record of both rechecks.
+# wait_recheck_sequence <what> <runs before>: a recheck sequence newer than number <runs before>
+# has started (up to ~10 s). Every read of keyboardRecheck1/2 after this one is of the new
+# sequence: the device clears the old results when it starts a sequence, so without this wait an
+# earlier sequence's finished record could be mistaken for the one under test.
+wait_recheck_sequence() {
+  local what="$1" before="$2" i now
+  for i in $(seq 1 20); do
+    now="$(ui_field keyboardRechecks)"
+    if [[ "$now" =~ ^[0-9]+$ ]] && [ "$now" -gt "$before" ]; then
+      return 0
+    fi
+    sleep 0.5
+  done
+  fail "$what: Settings closed but the keyboard recheck sequence never started (still number '$now', was $before)"
+}
+
+# close_settings_then_tap <what> <shot> <w> <h>: opens Settings, closes it, taps the terminal once
+# the recheck sequence has started, and checks the device's record of both rechecks. The frame
+# <shot> is taken after both rechecks have run and the keyboard is still up.
 close_settings_then_tap() {
-  local what="$1" w="$2" h="$3" before runs waited=0 n
+  local what="$1" name="$2" w="$3" h="$4" before runs n
   open_settings
   before="$(ui_field keyboardRequests)"
   runs="$(ui_field keyboardRechecks)"
   adb shell input keyevent KEYCODE_BACK
-  until [ "$(ui_field keyboardRechecks)" -gt "$runs" ]; do
-    waited=$((waited + 1))
-    [ "$waited" -le 10 ] || fail "$what: Settings closed but the keyboard recheck sequence never started"
-  done
+  wait_recheck_sequence "$what" "$runs"
   adb shell input tap "$((w / 2))" "$((h / 3))"
   wait_for "$what: an explicit tap after Settings closed shows the keyboard" ime_shown
   [ "$(ui_field keyboardRequests)" -gt "$before" ] ||
@@ -274,18 +289,21 @@ close_settings_then_tap() {
     log "ok: $what: recheck $n found the request ($(ui_field "keyboardRecheck$n"))"
   done
   ime_shown || fail "$what: the keyboard the user asked for was hidden again after Settings closed"
+  shot "$name"
   hide_keyboard
 }
 
 audit_ime_explicit_show() {
-  local theme="$1" w h n
+  local theme="$1" w h n runs
   hide_keyboard
   read -r w h <<< "$(window_size)"
   adb shell am broadcast -n "$RECEIVER" -a dev.ferrux.debug.SET_KEYBOARD_RECHECK --es ms "$IME_FIRST_MS,$IME_SECOND_MS" > /dev/null
 
   # (1) Control: an idle close leaves the keyboard hidden, and both rechecks ran and saw no request.
   open_settings
+  runs="$(ui_field keyboardRechecks)"
   adb shell input keyevent KEYCODE_BACK
+  wait_recheck_sequence "idle close" "$runs"
   wait_rechecks_done "idle close"
   for n in 1 2; do
     [ "$(recheck_field "$n" now)" = "$(recheck_field "$n" start)" ] ||
@@ -295,15 +313,14 @@ audit_ime_explicit_show() {
   log "ok: idle close ($theme): both rechecks ran and the keyboard stayed hidden"
 
   # (2) The ordinary prompt: the tap waits out the double-tap timeout, then asks for the keyboard.
-  close_settings_then_tap "prompt tap ($theme)" "$w" "$h"
+  close_settings_then_tap "prompt tap ($theme)" "audit-ime-prompt-tap-$theme" "$w" "$h"
 
   # (3) Mouse reporting on: the same tap is a click for the program and asks for the keyboard at once.
   adb shell "run-as $PKG sh -c 'cat > files/home/mouse.sh'" < "$HERE/ci-mouse.sh"
   send_text 'sh mouse.sh mouse\n'
   expect_screen '^ALTSCREEN mouse' "the probe started with mouse reporting"
   hide_keyboard
-  close_settings_then_tap "mouse-mode tap ($theme)" "$w" "$h"
-  shot "audit-ime-after-settings-$theme"
+  close_settings_then_tap "mouse-mode tap ($theme)" "audit-ime-mouse-tap-$theme" "$w" "$h"
   send_text q
   expect_screen '^ALTSCREEN done$' "the probe exited"
   hide_keyboard
@@ -489,6 +506,18 @@ audit_narrow_exits() {
   shot "audit-exit-badges-selected-3-$theme"
   tap_node "text=\"$clean_title\""
   expect_field current "v == $clean" "selected the clean exit"
+}
+
+# The exited sessions are a fixture and the expanded notification is what depends on them
+# ("2 sessions · 2 exited"): the pair is one restartable unit for audit_step. A force-stop after a
+# dropped transport removes the exited sessions, so retrying only the notification would find
+# none; the retry starts again from the fixture. A failed assertion in either part is not retried.
+audit_exit_notification() {
+  # A restart can come from the middle of the notification scenario (font scale 1.5, a device
+  # mode); the fixture starts from the settings run_ui_audit left.
+  adb shell settings put system font_scale 1.0
+  audit_narrow_exits "$1"
+  audit_long_notification "$1" "$2"
 }
 
 audit_long_notification() {
@@ -721,8 +750,7 @@ run_ui_audit() {
     audit_step audit_ime_explicit_show "$theme"
 
     adb shell wm density 160
-    audit_step audit_narrow_exits "$theme"
-    audit_step audit_long_notification "$theme" "$night"
+    audit_step audit_exit_notification "$theme" "$night"
     # Fresh running shell after the exit/notification fixture.
     adb shell am force-stop "$PKG"
     adb shell am start -W -n "$ACTIVITY" > /dev/null

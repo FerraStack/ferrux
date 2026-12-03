@@ -5,15 +5,16 @@ and prints facts about painted pixels, so CI can check colours without an image 
 
   ci-frame.py status-bar          -> "same|different <bar> <below> <ratio>"
   ci-frame.py region X0 Y0 X1 Y1  -> "<background> <ratio>"
-  ci-frame.py nav-icons Y0        -> "<background> <glyph> <ratio>"
+  ci-frame.py nav-icons Y0        -> "<background> <glyph> <ratio> all=<back>,<home>,<recents>"
   ci-frame.py glyph X0 Y0 X1 Y1   -> "<background> <glyph> <ratio>"
 
 The ratio is the best WCAG contrast between any pixel of the region (the glyphs) and the
-background. For `status-bar` the region is the clock's area and the background is the bar
+background (for `nav-icons`, the worst of the three buttons, each against its own background). For `status-bar` the region is the clock's area and the background is the bar
 between the clock and the icons; for `region` it is the pixel at the right edge of the
 region's first row.
 """
 import sys
+from collections import Counter
 
 
 def main() -> int:
@@ -68,19 +69,28 @@ def main() -> int:
                     r, g = v, c
         print("%s %s %.2f" % (hexc(bg), hexc(g), r))
     elif mode == "nav-icons":
-        # The three-button bar: rows Y0.. of the frame, between the screen's side margins. The
-        # background is the colour at the left margin; the glyph is the pixel contrasting most.
+        # The three-button bar: rows Y0.. of the frame. Each button is judged on its own: the
+        # bar is cut into thirds (Back, Home, Recents), the background of a third is its most
+        # common colour and its glyph is the pixel contrasting most with that background. One
+        # button that reads well says nothing about its neighbours, so the result is the worst
+        # of the three: "<background> <glyph> <ratio> all=<back>,<home>,<recents>".
         y0 = int(sys.argv[2])
-        x0, x1 = w // 8, w - w // 8
-        bg = px(w // 40, (y0 + h) // 2)
-        r, g = 0.0, bg
-        for y in range(y0, h):
-            for x in range(x0, x1):
-                c = px(x, y)
+        worst = None
+        ratios = []
+        for k in range(3):
+            xa, xb = k * w // 3, (k + 1) * w // 3
+            counts = Counter(px(x, y) for y in range(y0, h) for x in range(xa, xb))
+            bg = counts.most_common(1)[0][0]
+            r, g = 0.0, bg
+            for c in counts:
                 v = ratio(c, bg)
                 if v > r:
                     r, g = v, c
-        print("%s %s %.2f" % (hexc(bg), hexc(g), r))
+            ratios.append(r)
+            if worst is None or r < worst[2]:
+                worst = (bg, g, r)
+        print("%s %s %.2f all=%s" % (hexc(worst[0]), hexc(worst[1]), worst[2],
+                                     ",".join("%.2f" % r for r in ratios)))
     else:
         return 2
     return 0

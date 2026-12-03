@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -497,13 +498,12 @@ private fun SettingsWindow(settings: FerruxSettings, onClose: () -> Unit) {
             window.statusBarColor = android.graphics.Color.TRANSPARENT
             @Suppress("DEPRECATION")
             window.navigationBarColor = android.graphics.Color.TRANSPARENT
-            // The three navigation buttons are drawn by the system in a colour that follows the
+            // The three navigation buttons are drawn by the system, in a colour that follows the
             // device's light or dark mode, not the terminal theme (a dark theme on a light-mode
-            // device gets dark buttons: 1.33:1 on Nord). The platform's own contrast scrim sits
-            // behind them, white or black as the bar appearance says, and the appearance follows
-            // the device's mode, so the buttons and the scrim always differ. The list ends above
-            // the bar (see SettingsScreen), so the scrim covers no text.
-            window.isNavigationBarContrastEnforced = true
+            // device gets dark buttons). The platform's contrast scrim did not paint behind them
+            // in this window (2.0:1 on Ferrux Night, API 35), so the backdrop is drawn below,
+            // in the content (see navigationBarBackdrop), and the platform's is not asked for.
+            window.isNavigationBarContrastEnforced = false
             @Suppress("DEPRECATION")
             window.isStatusBarContrastEnforced = false
             // Status bar: dark icons on the light themes, light icons on the dark ones.
@@ -512,9 +512,30 @@ private fun SettingsWindow(settings: FerruxSettings, onClose: () -> Unit) {
                 isAppearanceLightNavigationBars = lightNavigationBarAppearance(systemNight)
             }
         }
-        SettingsScreen(settings, onBack = onClose)
+        Box(Modifier.fillMaxSize()) {
+            SettingsScreen(settings, onBack = onClose)
+            // Under the three navigation buttons only (a gesture bar has no buttons, and the
+            // list already ends above them, see SettingsScreen): nothing is hidden behind it.
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .windowInsetsBottomHeight(WindowInsets.tappableElement)
+                    .background(navigationBarBackdrop(systemNight))
+                    .clearAndSetSemantics { },
+            )
+        }
     }
 }
+
+/**
+ * The colour painted behind the three navigation buttons of the Settings window: white under the
+ * dark buttons of a light-mode device, black under the light buttons of a dark-mode one. These
+ * are the platform's own scrim colours; the terminal theme plays no part, because the buttons do
+ * not follow it.
+ */
+internal fun navigationBarBackdrop(systemNight: Boolean): Color =
+    if (systemNight) Color.Black else Color.White
 
 /**
  * Whether the Settings window asks for the light navigation bar appearance (a light scrim behind
@@ -665,7 +686,18 @@ internal object KeyboardRecheck {
     fun record(run: Int, number: Int, requestsAtStart: Int, requestsNow: Int, hid: Boolean) {
         // A recheck left over from an earlier sequence says nothing about this one.
         if (run != runs) return
-        completed = completed + "recheck=$number start=$requestsAtStart now=$requestsNow hid=$hid"
+        completed = completed + "$number:start=$requestsAtStart now=$requestsNow hid=$hid"
+    }
+
+    /**
+     * The debug dump's lines for the two rechecks of the latest sequence, in the form the UI
+     * audit reads (scripts/ci-ui-audit.sh, recheck_field): `keyboardRecheckN=start=A now=B hid=C`,
+     * or `keyboardRecheckN=pending` until recheck N has run. The dump is built here, next to the
+     * writer, so that the two cannot drift apart (KeyboardAutoHideTest pins the exact text).
+     */
+    fun dumpLines(): List<String> = (1..2).map { number ->
+        val entry = completed.firstOrNull { it.startsWith("$number:") }
+        "keyboardRecheck$number=${entry?.substringAfter(':') ?: "pending"}"
     }
 }
 

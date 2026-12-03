@@ -30,8 +30,37 @@ class KeyboardAutoHideTest {
         KeyboardRecheck.record(run, 1, requestsAtStart = 3, requestsNow = 4, hid = false)
         KeyboardRecheck.record(run, 2, requestsAtStart = 3, requestsNow = 4, hid = false)
         assertEquals(
-            listOf("recheck=1 start=3 now=4 hid=false", "recheck=2 start=3 now=4 hid=false"),
+            listOf("1:start=3 now=4 hid=false", "2:start=3 now=4 hid=false"),
             KeyboardRecheck.completed,
         )
+    }
+
+    // The producer-to-dump contract: the text below is what the UI audit parses
+    // (recheck_field in scripts/ci-ui-audit.sh, and its case in scripts/test-ci-ui-audit.sh).
+    @Test
+    fun theDumpLinesAreTheTextTheAuditParses() {
+        val run = KeyboardRecheck.begin()
+        assertEquals(
+            listOf("keyboardRecheck1=pending", "keyboardRecheck2=pending"),
+            KeyboardRecheck.dumpLines(),
+        )
+        KeyboardRecheck.record(run, 1, requestsAtStart = 3, requestsNow = 3, hid = true)
+        assertEquals(
+            listOf("keyboardRecheck1=start=3 now=3 hid=true", "keyboardRecheck2=pending"),
+            KeyboardRecheck.dumpLines(),
+        )
+        KeyboardRecheck.record(run, 2, requestsAtStart = 3, requestsNow = 4, hid = false)
+        assertEquals(
+            listOf("keyboardRecheck1=start=3 now=3 hid=true", "keyboardRecheck2=start=3 now=4 hid=false"),
+            KeyboardRecheck.dumpLines(),
+        )
+    }
+
+    @Test
+    fun aNewSequenceNumberIsNeededToReadANewSequence() {
+        val before = KeyboardRecheck.runs
+        val run = KeyboardRecheck.begin()
+        assertEquals(before + 1, run)
+        assertEquals(run, KeyboardRecheck.runs)
     }
 }
