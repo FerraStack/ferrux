@@ -21,7 +21,11 @@ SKIP = ("svg", "defs", "title", "linearGradient", "radialGradient", "stop")
 # transform, style, ...) is rejected instead of silently dropped.
 PAINT_ATTRS = {"id", "fill", "fill-rule", "stroke", "stroke-width", "stroke-linecap",
                "stroke-linejoin"}
-ATTRS = {"path": PAINT_ATTRS | {"d"},
+# The root <svg> is converted from its viewBox alone; width/height/id/version describe
+# the file, not the picture. Presentation attributes on it (opacity, fill, transform,
+# style, filter, mask, clip-path, ...) would change the render and are rejected by name.
+ATTRS = {"svg": {"width", "height", "viewBox", "id", "version"},
+         "path": PAINT_ATTRS | {"d"},
          "rect": PAINT_ATTRS | {"x", "y", "width", "height", "rx", "ry"},
          "linearGradient": {"id", "x1", "y1", "x2", "y2", "gradientUnits"},
          "radialGradient": {"id", "cx", "cy", "r", "gradientUnits"},
@@ -51,7 +55,10 @@ def main():
     src, dst = sys.argv[1], sys.argv[2]
     comment = sys.argv[3] if len(sys.argv) > 3 else None
     root = ET.parse(src).getroot()
-    vb = [float(v) for v in root.get("viewBox").split()]
+    if root.tag != NS + "svg":
+        raise SystemExit(f"root element <{root.tag.replace(NS, '')}> is not <svg>")
+    check_attrs(root, "svg")
+    vb =[float(v) for v in root.get("viewBox").split()]
     assert vb[:2] == [0, 0], "viewBox must start at 0,0"
     grads = {}
     for g in root.iter():
@@ -97,6 +104,10 @@ def main():
     uses_aapt = False
     for el in root.iter():
         tag = el.tag.replace(NS, "")
+        if tag == "svg":
+            if el is not root:
+                raise SystemExit("unsupported nested <svg>; the converter would drop its viewport")
+            continue  # root attributes were checked above
         if tag in ATTRS:
             check_attrs(el, tag)
         if tag in SKIP:

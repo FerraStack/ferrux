@@ -5,11 +5,13 @@
 The approved VectorDrawables must pass; each hostile variant, written to a scratch
 copy outside the repository, must make the verifier exit non-zero with a clear
 message. Colour decoding is checked on all four Android literal forms.
-usage: python3 -I branding/icon/tools/test_verify.py   (needs rsvg-convert and ImageMagick)
+usage: python3 -I branding/icon/tools/test_verify.py   (needs rsvg-convert and ImageMagick;
+VERIFY_REQUIRE_TOOLS=1 turns a missing tool into a failure instead of a skip)
 """
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -66,8 +68,13 @@ class Scratch(unittest.TestCase):
             self.assertIn(needle, proc.stderr)
 
 
-@unittest.skipUnless(shutil.which("rsvg-convert") and shutil.which("magick"),
-                     "needs rsvg-convert and ImageMagick")
+HAVE_RENDERERS = bool(shutil.which("rsvg-convert") and shutil.which("magick"))
+if os.environ.get("VERIFY_REQUIRE_TOOLS") and not HAVE_RENDERERS:
+    # CI sets this: a missing tool must fail the job, not skip the render tests unseen.
+    raise SystemExit("VERIFY_REQUIRE_TOOLS is set but rsvg-convert or magick is missing")
+
+
+@unittest.skipUnless(HAVE_RENDERERS, "needs rsvg-convert and ImageMagick")
 class VerifyScript(Scratch):
     def test_approved_files_pass(self):
         proc = self.verify()
@@ -122,6 +129,16 @@ class VerifyScript(Scratch):
                 self.edit_fg("</vector>", f'<path android:pathData="M0,0 {segments}" '
                                           f'android:strokeColor="#FF0000FF" {attrs} /></vector>')
                 self.assert_rejected(self.verify(), "painted stroke needs a strokeWidth above 0")
+
+    def test_an_invisible_zero_width_stroke_passes_the_approved_icon(self):
+        for attrs in ('android:strokeColor="#00000000"',
+                      'android:strokeColor="#FF0000FF" android:strokeAlpha="0" android:strokeWidth="0"'):
+            with self.subTest(attrs=attrs):
+                shutil.copy(os.path.join(RES, "drawable", "ic_launcher_foreground.xml"), self.fg)
+                self.edit_fg("</vector>", f'<path android:pathData="M0,0 L108,108" {attrs} /></vector>')
+                proc = self.verify()
+                self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+                self.assertIn("OK", proc.stdout)
 
     def test_gradients_android_cannot_inflate_are_rejected(self):
         item = '<item android:offset="0" android:color="#FF0000" />'
@@ -187,14 +204,66 @@ class VerifyScript(Scratch):
         fakes = os.path.join(self.dir, "fakebin")
         os.makedirs(fakes)
         script = os.path.join(fakes, "magick")
+        text = os.path.join(fakes, "compare-output")
+        with open(script, "w", encoding="utf-8") as fh:
+            fh.write(f'#!/bin/sh\nif [ "$1" = compare ]; then cat "{text}"; '
+                     f'exit "$(cat "{text}.status")"; fi\nexec "{real}" "$@"\n')
+        os.chmod(script, 0o755)
+        # none, or more than one, "<raw> (<fraction>)" pair is no measurement; neither is a
+        # pair whose fraction is not a plain number or that is glued to other text
         for status, output in ((0, "0 (garbage)"), (1, "5 (.)"), (1, "5 (e)"), (0, "0 (nan)"),
-                               (1, "5 (-)"), (0, "0 ()"), (1, "no metric at all")):
+                               (1, "5 (-)"), (0, "0 ()"), (1, "no metric at all"),
+                               (0, "0 (0)\n0 (0)"), (1, "0.5 (0.9)\n0 (0)"),
+                               (1, "x (.)\n(0)"), (0, "0 (0) 0 (0)"),
+                               (1, "warning: 0.9 (0.9)\n40040.9 (0.610985)"), (0, "x0 (0)")):
             with self.subTest(output=output, status=status):
-                with open(script, "w", encoding="utf-8") as fh:
-                    fh.write(f'#!/bin/sh\nif [ "$1" = compare ]; then echo "{output}"; '
-                             f'exit {status}; fi\nexec "{real}" "$@"\n')
-                os.chmod(script, 0o755)
-                self.assert_rejected(self.verify(path=fakes), "FAIL: no numeric metric")
+                with open(text, "w", encoding="utf-8") as fh:
+                    fh.write(output + "\n")
+                with open(text + ".status", "w", encoding="utf-8") as fh:
+                    fh.write(str(status))
+                self.assert_rejected(self.verify(path=fakes),
+                                     "FAIL: expected exactly one numeric metric")
+
+    def hostile_tools(self):
+        """Scratch tools + reference under a directory name that poses as compare output."""
+        root = os.path.join(self.dir, "hostile (.)\n(0)")
+        tools = os.path.join(root, "icon", "tools")
+        os.makedirs(tools)
+        for name in ("verify.sh", "vd2svg.py"):
+            shutil.copy(os.path.join(TOOLS, name), tools)
+        with open(self.reference, "rb") as fh:
+            png = fh.read()
+        # a tEXt chunk with a wrong CRC: libpng warns, and compare's warning quotes the path
+        chunk = b"Comment\0x"
+        bad = (struct.pack(">I", len(chunk)) + b"tEXt" + chunk + struct.pack(">I", 0xDEADBEEF))
+        after_ihdr = 8 + 4 + 4 + 13 + 4
+        with open(os.path.join(root, "icon", "icon-512.png"), "wb") as fh:
+            fh.write(png[:after_ihdr] + bad + png[after_ihdr:])
+        return os.path.join(tools, "verify.sh")
+
+    def run_hostile(self, script):
+        env = dict(os.environ, RES=self.res)
+        return subprocess.run(["sh", script], capture_output=True, text=True, env=env, cwd=self.dir)
+
+    def test_a_path_that_poses_as_a_metric_cannot_hide_a_mismatch(self):
+        # Probe: blue background overlay + bad tEXt CRC in the reference, run from a directory
+        # whose name holds "(.)", a newline and "(0)". compare reported RMSE 0.52 against the
+        # 0.01 limit; the old parser read the name's "." and "0" as metrics and printed OK.
+        bg = os.path.join(self.res, "drawable", "ic_launcher_background.xml")
+        with open(bg, encoding="utf-8") as fh:
+            text = fh.read()
+        with open(bg, "w", encoding="utf-8") as fh:
+            fh.write(text.replace("</vector>", f'<path android:pathData="{FULL_TILE}" '
+                                               'android:fillColor="#FF0000FF" /></vector>'))
+        proc = self.run_hostile(self.hostile_tools())
+        self.assert_rejected(proc, "FAIL: render differs")
+        self.assertNotIn("OK", proc.stdout)
+        self.assertNotIn("hostile", proc.stdout + proc.stderr)  # the name never reaches the text
+
+    def test_the_approved_icon_still_passes_from_a_hostile_directory_with_a_warning(self):
+        proc = self.run_hostile(self.hostile_tools())
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("OK", proc.stdout)
 
 
 class ColourDecoding(Scratch):
@@ -318,6 +387,74 @@ class ColourDecoding(Scratch):
                                 'android:strokeWidth="0" />')  # no stroke painted: nothing to hide
         self.assertEqual(proc.returncode, 0, proc.stderr)
 
+    @unittest.skipUnless(HAVE_RENDERERS, "needs rsvg-convert")
+    def test_a_stroke_with_no_effective_paint_is_not_a_hairline(self):
+        # Android skips a transparent stroke, so width 0 / omitted hides nothing; the image
+        # must equal the same path without any stroke.
+        def two(a, b):
+            return ('<aapt:attr name="android:strokeColor"><gradient android:type="linear" '
+                    'android:startX="0" android:startY="0" android:endX="108" android:endY="108">'
+                    f'<item android:offset="0" android:color="{a}" />'
+                    f'<item android:offset="1" android:color="{b}" /></gradient></aapt:attr>')
+        head = f'<path android:pathData="{FULL_TILE}" android:fillColor="#FF336699" '
+        cases = {
+            "#00000000, omitted width": head + 'android:strokeColor="#00000000" />',
+            "#00000000, zero width": head + 'android:strokeColor="#00000000" android:strokeWidth="0" />',
+            "#0000, zero width": head + 'android:strokeColor="#0000" android:strokeWidth="0" />',
+            "#00FF0000, omitted width": head + 'android:strokeColor="#00FF0000" />',
+            "strokeAlpha 0, omitted width": head + 'android:strokeColor="#FF0000FF" '
+                                                   'android:strokeAlpha="0" />',
+            "strokeAlpha 0, zero width": head + 'android:strokeColor="#FF0000FF" '
+                                                'android:strokeAlpha="0" android:strokeWidth="0" />',
+            "gradient all transparent, omitted width": head + '>' + two("#00FF0000", "#000000FF")
+                                                       + '</path>',
+            "gradient all transparent, zero width": head + 'android:strokeWidth="0">'
+                                                    + two("#0F00", "#0000") + '</path>',
+            "gradient transparent, strokeAlpha 1, width 0": head + 'android:strokeAlpha="1" '
+                                                            'android:strokeWidth="0">'
+                                                            + two("#00000000", "#00000000") + '</path>',
+        }
+        _, baseline = self.render(head + '/>')
+        for name, body in cases.items():
+            with self.subTest(case=name):
+                proc, svg = self.render(body)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                self.assertEqual(self.raster(svg), self.raster(baseline), svg)
+
+    def test_a_visible_stroke_without_a_width_above_zero_still_fails(self):
+        def gradient(a, b):
+            return ('<aapt:attr name="android:strokeColor"><gradient android:type="linear" '
+                    'android:startX="0" android:startY="0" android:endX="108" android:endY="108">'
+                    f'<item android:offset="0" android:color="{a}" />'
+                    f'<item android:offset="1" android:color="{b}" /></gradient></aapt:attr>')
+        head = f'<path android:pathData="{FULL_TILE}" '
+        cases = {
+            "colour 1/255 alpha": head + 'android:strokeColor="#01000000" />',
+            "colour, strokeAlpha 0.01": head + 'android:strokeColor="#FF000000" '
+                                               'android:strokeAlpha="0.01" android:strokeWidth="0" />',
+            "colour, strokeAlpha 1": head + 'android:strokeColor="#FF000000" android:strokeAlpha="1" />',
+            "gradient, one visible stop": head + '>' + gradient("#00000000", "#01000000") + '</path>',
+            "gradient, one visible stop, zero width": head + 'android:strokeWidth="0">'
+                                                      + gradient("#FF000000", "#00000000") + '</path>',
+            "gradient visible, strokeAlpha 0.5": head + 'android:strokeAlpha="0.5">'
+                                                 + gradient("#FF0000", "#0000FF") + '</path>',
+        }
+        for name, body in cases.items():
+            with self.subTest(case=name):
+                proc, _ = self.render(body)
+                self.assertNotEqual(proc.returncode, 0)
+                self.assertIn("painted stroke needs a strokeWidth above 0", proc.stderr)
+
+    def raster(self, svg):
+        """PNG bytes of an SVG string, for an exact before/after comparison."""
+        src = os.path.join(self.dir, "raster.svg")
+        with open(src, "w", encoding="utf-8") as fh:
+            fh.write(svg)
+        proc = subprocess.run(["rsvg-convert", "-w", "108", "-h", "108", src],
+                              capture_output=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        return proc.stdout
+
     def test_a_radial_gradient_with_a_positive_radius_and_two_stops_still_renders(self):
         body = (f'<path android:pathData="{FULL_TILE}"><aapt:attr name="android:fillColor">'
                 '<gradient android:type="radial" android:centerX="54" android:centerY="54" '
@@ -380,6 +517,33 @@ class Svg2Vd(Scratch):
                 self.assertNotEqual(proc.returncode, 0)
                 self.assertIn("unsupported", proc.stderr)
                 self.assertIn(attr.split("=")[0], proc.stderr)
+
+    def test_unsupported_root_attributes_are_rejected_not_dropped(self):
+        body = '<rect x="0" y="0" width="108" height="108" fill="#112233"/>'
+        for attr in ('opacity="0"', 'fill-opacity="0"', 'stroke-opacity="0"', 'transform="scale(0)"',
+                     'style="opacity:0"', 'filter="url(#f)"', 'mask="url(#m)"',
+                     'clip-path="url(#c)"', 'display="none"', 'visibility="hidden"',
+                     'fill="#FF0000"', 'stroke="#FF0000"', 'color="#FF0000"', 'x="5"',
+                     'preserveAspectRatio="none"'):
+            with self.subTest(attr=attr):
+                proc, dst = self.convert(
+                    f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" {attr}>'
+                    f'{body}</svg>')
+                self.assertNotEqual(proc.returncode, 0)
+                self.assertIn("unsupported <svg> attributes", proc.stderr)
+                self.assertIn(attr.split("=")[0], proc.stderr)
+                self.assertFalse(os.path.exists(dst))
+        # the approved masters' own root attributes, and file-describing ones, stay accepted
+        proc, _ = self.convert('<svg xmlns="http://www.w3.org/2000/svg" '
+                               'xmlns:xlink="http://www.w3.org/1999/xlink" width="108" height="108" '
+                               f'viewBox="0 0 108 108" id="r" version="1.1">{body}</svg>')
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    def test_a_nested_svg_is_rejected_not_flattened(self):
+        proc, _ = self.convert(self.svg(
+            '<svg opacity="0"><rect x="0" y="0" width="108" height="108" fill="#112233"/></svg>'))
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("nested <svg>", proc.stderr)
 
     def test_unsupported_gradient_attributes_are_rejected_not_dropped(self):
         for gradient in ('<linearGradient id="g" gradientTransform="rotate(90)">',

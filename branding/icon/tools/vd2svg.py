@@ -95,6 +95,7 @@ def main():
         if kind == "radial" and values["gradientRadius"] <= 0:
             fail(f"radial gradientRadius {values['gradientRadius']:g} must be positive in {layer}")
         stops = []
+        visible = False  # some stop has a non-zero alpha
         for item in g:
             if item.tag != "item":
                 fail(f"unsupported gradient element <{item.tag}> in {layer}")
@@ -105,6 +106,7 @@ def main():
             if not 0 <= offset <= 1:
                 fail(f"gradient offset {offset} outside 0..1 in {layer}")
             c, op = colour(item.get(A + "color"))
+            visible |= op > 0
             stops.append(f'<stop offset="{offset:g}" stop-color="{c}" stop-opacity="{op:.4f}"/>')
         if len(stops) < 2:
             fail(f"gradient needs at least two <item> stops, found {len(stops)} in {layer}")
@@ -118,16 +120,18 @@ def main():
             defs.append(f'<radialGradient id="{ident}" gradientUnits="userSpaceOnUse" '
                         f'cx="{values["centerX"]:g}" cy="{values["centerY"]:g}" '
                         f'r="{values["gradientRadius"]:g}">{"".join(stops)}</radialGradient>')
-        return f"url(#{ident})", None
+        return f"url(#{ident})", None, visible
 
     def paint(path, attr, holders, layer):
-        """-> (value, opacity) for fillColor/strokeColor, or None when absent."""
+        """-> (value, opacity, visible) for fillColor/strokeColor, or None when absent.
+        `visible` is False when the colour, or every gradient stop, is fully transparent."""
         literal = path.get(A + attr)
         nested = holders.get("android:" + attr)
         if literal is not None and nested is not None:
             fail(f"{attr} given both as attribute and as <aapt:attr> in {layer}")
         if literal is not None:
-            return colour(literal)
+            c, op = colour(literal)
+            return c, op, op > 0
         if nested is not None:
             return gradient(nested, layer)
         return None
@@ -160,12 +164,15 @@ def main():
                 fail(f"missing or unsupported pathData in {layer}")
             attrs = [f'd="{escape(path_data)}"']
             alpha = {"fill": number(p, "fillAlpha"), "stroke": number(p, "strokeAlpha")}
+            stroke_visible = False
             for attr, name in (("fillColor", "fill"), ("strokeColor", "stroke")):
                 v = paint(p, attr, holders, layer)
                 if v is None:
                     if name == "fill":
                         attrs.append('fill="none"')
                     continue
+                if name == "stroke":
+                    stroke_visible = v[2] and alpha["stroke"] > 0
                 attrs.append(f'{name}="{v[0]}"')
                 opacity = (1 if v[1] is None else v[1]) * alpha[name]
                 if opacity != 1:
@@ -182,9 +189,11 @@ def main():
                 attrs.append(f'stroke-width="{width:g}"')
             else:
                 width = 0.0
-            if (p.get(A + "strokeColor") is not None or "android:strokeColor" in holders) and width <= 0:
+            if stroke_visible and width <= 0:
                 # Android draws a zero (or default, omitted) width as a one-pixel hairline;
-                # SVG draws nothing, so the render cannot stand in for the device.
+                # SVG draws nothing, so the render cannot stand in for the device. A stroke
+                # with no effective paint (transparent colour, all stops transparent, or
+                # strokeAlpha 0) draws nothing on Android either, so it is not a hairline.
                 fail(f"painted stroke needs a strokeWidth above 0 (found "
                      f"{'none' if p.get(A + 'strokeWidth') is None else p.get(A + 'strokeWidth')}) in {layer}")
             for attr, svg_name, allowed in (("strokeLineCap", "stroke-linecap", LINE_CAPS),
