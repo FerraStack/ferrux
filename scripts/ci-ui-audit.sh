@@ -596,20 +596,20 @@ expect_screen_quiet() {
 }
 
 # new_session_by_shortcut <n>: Ctrl+Alt+C makes session <n>. The shortcut is a key event of the
-# terminal view, so it needs the view's focus; the API 35 job saw the new session's view without it
-# (terminalFocused=false in the debug dump, the third key of three never arrived). A tap on the
-# terminal gives the focus back, and is made only when the dump says the focus is gone. A key
-# combination can also be lost on the way. The state is read before every resend, so a slow
-# session that appears late is never doubled: the shortcut is sent again only while the count is
-# still one short.
+# terminal view, so it needs the view's focus. In this 320 dp-tall window the soft keyboard takes
+# the focus (the API 35 job's dump had imeBottom=214 and terminalFocused=false, and the third key
+# of three never arrived; a tap on the terminal did not help, it asks for the keyboard). The
+# keyboard is hidden, as step 26 of ci-screenshots.sh does before its shortcuts, whenever the dump
+# says the terminal has lost its focus. A key combination can also be lost on the way. The state is
+# read before every resend, so a slow session that appears late is never doubled: the shortcut is
+# sent again only while the count is still one short.
 new_session_by_shortcut() {
-  local n="$1" attempt count w h
+  local n="$1" attempt count
   for attempt in 1 2 3; do
     if [ "$(ui_field terminalFocused)" != true ]; then
-      read -r w h <<< "$(window_size)"
-      log "the terminal has no focus before the shortcut for session $n; tapping it"
-      adb shell input tap "$((w / 2))" "$((h / 4))"
-      expect_ui terminalFocused '^true$' "the tap gave the terminal its focus back"
+      log "the terminal has no focus before the shortcut for session $n; hiding the keyboard"
+      hide_keyboard
+      expect_ui terminalFocused '^true$' "the terminal has its focus back"
     fi
     ctrl_alt C
     if expect_screen_quiet "^sessions=$n " 10; then
@@ -628,6 +628,7 @@ audit_short_drawer() {
   adb shell wm size 640x320
   fixture_settings --es keys TWO_ROWS --ef font 13.0
   expect_ui textSizeSp '^13\.0$' "landscape terminal zoom reset"
+  hide_keyboard
   for i in $(seq 2 9); do
     new_session_by_shortcut "$i"
   done

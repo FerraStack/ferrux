@@ -25,7 +25,6 @@ printf '%s\n' '#!/usr/bin/env bash' \
   'shift' \
   'case "$*" in' \
   '  "am force-stop"*) rm -f "$S/exited" "$S/exited_sessions"; exit 0 ;;' \
-  '  "input tap"*) echo true > "$S/focus"; exit 0 ;;' \
   '  "input keycombination"*) if [ "$(cat "$S/focus")" != true ]; then exit 0; fi; if [ -s "$S/lose" ] && [ "$(cat "$S/lose")" -gt 0 ]; then echo $(( $(cat "$S/lose") - 1 )) > "$S/lose"; else echo $(( $(cat "$S/sessions") + 1 )) > "$S/sessions"; fi; exit 0 ;;' \
   '  "exited-add") echo s >> "$S/exited_sessions"; exit 0 ;;' \
   '  "exited-count") if [ -e "$S/exited_sessions" ]; then wc -l < "$S/exited_sessions" | tr -d " "; else echo 0; fi; exit 0 ;;' \
@@ -75,7 +74,7 @@ run_case() {
       log() { echo "== $*" >> "$STUB/log"; }
       fail() { echo "FAIL: $*" >> "$STUB/log"; exit 1; }
       expect_screen() { command adb shell prompt-check; }
-      hide_keyboard() { :; }
+      hide_keyboard() { echo hide >> "$STUB/hides"; [ ! -e "$STUB/focus" ] || echo true > "$STUB/focus"; }
       # shellcheck source=scripts/ci-ui-audit.sh
       . "$HERE/ci-ui-audit.sh"
       # The scenarios.
@@ -168,12 +167,14 @@ check "shortcut_lost_once: resent once, exactly one session added" "$(cat "$WORK
 run_case shortcut_always_lost scenario_shortcut 1 1 "" no "" 1 "" 9
 check "shortcut_always_lost: nothing was created" "$(cat "$WORK/stub-shortcut_always_lost/sessions")" 3
 
-# The terminal view lost its focus: a tap brings it back before the shortcut is sent (the stub
-# device ignores the key combination while unfocused).
+# The terminal view lost its focus (the soft keyboard has it): the keyboard is hidden before the
+# shortcut is sent, and the terminal is not tapped (a tap asks for the keyboard again). The stub
+# device ignores the key combination while unfocused.
 run_case shortcut_unfocused scenario_shortcut 0 1 "" no "" 1 "" "" yes
 check "shortcut_unfocused: one session added" "$(cat "$WORK/stub-shortcut_unfocused/sessions")" 4
-check "shortcut_unfocused: the terminal was tapped" "$(grep -c 'input tap' "$WORK/stub-shortcut_unfocused/calls")" 1
-check "shortcut_clean: no tap when the terminal has focus" "$(grep -c 'input tap' "$WORK/stub-shortcut_clean/calls")" 0
+check "shortcut_unfocused: the keyboard was hidden" "$(grep -c hide "$WORK/stub-shortcut_unfocused/hides")" 1
+check "shortcut_unfocused: the terminal was not tapped" "$(grep -c 'input tap' "$WORK/stub-shortcut_unfocused/calls")" 0
+check "shortcut_clean: nothing hidden when the terminal has focus" "$(cat "$WORK/stub-shortcut_clean/hides" 2>/dev/null | wc -l | tr -d ' ')" 0
 
 # run_ui_audit runs the pair as one unit and no longer as two steps.
 grep -q 'audit_step audit_exit_notification "\$theme" "\$night"' "$HERE/ci-ui-audit.sh"
