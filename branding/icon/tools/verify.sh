@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
 # Verification render: rasterises the shipped VectorDrawables (background +
 # foreground, converted back to SVG by vd2svg.py) over the adaptive icon's 72 dp
 # visible window at 512 px and compares the result with icon-512.png.
@@ -17,10 +18,24 @@ python3 "$TOOLS/vd2svg.py" "$tmp/vd.svg" 18 18 72 72 \
   "$RES/drawable/ic_launcher_background.xml" "$RES/drawable/ic_launcher_foreground.xml"
 rsvg-convert -w 512 -h 512 "$tmp/vd.svg" -o "$tmp/vd-512.png"
 cp "$tmp/vd-512.png" "${VERIFY_OUT:-$tmp/out.png}"
-# Normalised RMSE (0 = identical); compare exits 1 when the images differ at all.
-rmse=$(magick compare -metric RMSE "$tmp/vd-512.png" "$ICON/icon-512.png" "$tmp/diff.png" 2>&1 || true)
-frac=$(printf '%s' "$rmse" | sed -n 's/.*(\(.*\)).*/\1/p')
-echo "VectorDrawable render vs icon-512.png: RMSE $rmse"
+# compare exits 0 (identical), 1 (differ) or 2 (error: missing/unreadable image);
+# only 0 and 1 with a numeric normalised metric count as a measurement.
+# usage: metric <a.png> <b.png> <diff.png>; sets RAW (compare's text) and FRAC (fraction).
+metric() {
+  status=0
+  RAW=$(magick compare -metric RMSE "$1" "$2" "$3" 2>&1) || status=$?
+  if [ "$status" -gt 1 ]; then
+    echo "FAIL: image comparison error (exit $status): $RAW" >&2
+    exit 1
+  fi
+  FRAC=$(printf '%s' "$RAW" | sed -n 's/.*(\(.*\)).*/\1/p')
+  case $FRAC in
+    ''|*[!0-9.eE+-]*) echo "FAIL: no numeric metric from compare: $RAW" >&2; exit 1 ;;
+  esac
+}
+metric "$tmp/vd-512.png" "$ICON/icon-512.png" "$tmp/diff.png"
+frac=$FRAC
+echo "VectorDrawable render vs icon-512.png: RMSE $RAW"
 # Monochrome: same silhouette as the foreground (alpha only).
 python3 "$TOOLS/vd2svg.py" "$tmp/fg.svg" 18 18 72 72 "$RES/drawable/ic_launcher_foreground.xml"
 python3 "$TOOLS/vd2svg.py" "$tmp/mono.svg" 18 18 72 72 "$RES/drawable/ic_launcher_monochrome.xml"
@@ -28,9 +43,9 @@ rsvg-convert -w 512 -h 512 "$tmp/fg.svg" -o "$tmp/fg.png"
 rsvg-convert -w 512 -h 512 "$tmp/mono.svg" -o "$tmp/mono.png"
 magick "$tmp/fg.png" -alpha extract "$tmp/fg-a.png"
 magick "$tmp/mono.png" -alpha extract "$tmp/mono-a.png"
-mrmse=$(magick compare -metric RMSE "$tmp/fg-a.png" "$tmp/mono-a.png" "$tmp/mdiff.png" 2>&1 || true)
-mfrac=$(printf '%s' "$mrmse" | sed -n 's/.*(\(.*\)).*/\1/p')
-echo "Monochrome alpha vs foreground alpha: RMSE $mrmse"
+metric "$tmp/fg-a.png" "$tmp/mono-a.png" "$tmp/mdiff.png"
+mfrac=$FRAC
+echo "Monochrome alpha vs foreground alpha: RMSE $RAW"
 awk -v a="$frac" -v b="$mfrac" -v m="$MAX" 'BEGIN { exit !(a <= m && b <= m) }' \
   || { echo "FAIL: render differs by more than $MAX" >&2; exit 1; }
 echo "OK (limit $MAX)"

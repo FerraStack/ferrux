@@ -38,4 +38,6 @@ VectorDrawables rather than the masters: it rasterises background plus foregroun
 the 72 dp window at 512 px with `rsvg-convert`, compares the result with `icon-512.png`
 with ImageMagick (limit: RMSE 1 % of full scale, currently about 0.1 %, at most 2 of
 255 on any channel from 8-bit alpha rounding) and checks that the monochrome layer has the
-same alpha silhouette as the foreground.
+same alpha silhouette as the foreground. `vd2svg.py` renders `fillAlpha`, `strokeAlpha`
+and `fillType` and rejects any other path attribute; `verify.sh` fails when the
+reference is missing or unreadable or the comparison gives no numeric result.

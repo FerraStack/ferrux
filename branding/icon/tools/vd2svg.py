@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Android VectorDrawable layers -> one SVG, for the launcher-icon verification render.
 
 Reads the shipped VectorDrawable XML (not the SVG masters), so a render of the
@@ -18,6 +19,22 @@ def colour(argb):
     if len(argb) != 8:
         raise SystemExit(f"unsupported colour #{argb}")
     return "#" + argb[2:], int(argb[:2], 16) / 255
+
+
+# Path attributes this narrow renderer represents; anything else is rejected.
+SUPPORTED = {"pathData", "fillColor", "strokeColor", "fillAlpha", "strokeAlpha", "fillType",
+             "strokeWidth", "strokeLineCap", "strokeLineJoin"}
+
+
+def number(path, attr):
+    """Alpha-style attribute in [0, 1]; 1 when absent."""
+    raw = path.get(A + attr)
+    if raw is None:
+        return 1.0
+    value = float(raw)
+    if not 0 <= value <= 1:
+        raise SystemExit(f"{attr} {raw} outside 0..1")
+    return value
 
 
 def main():
@@ -59,8 +76,17 @@ def main():
         root = ET.parse(layer).getroot()
         assert float(root.get(A + "viewportWidth")) == 108 and float(root.get(A + "viewportHeight")) == 108, layer
         assert root.get(A + "width") == "108dp" and root.get(A + "height") == "108dp", layer
+        for child in root:
+            if child.tag != "path":
+                raise SystemExit(f"unsupported element <{child.tag}> in {layer}")
         for p in root.findall("path"):
+            unknown = sorted(k[len(A):] for k in p.attrib if k.startswith(A)
+                             and k[len(A):] not in SUPPORTED)
+            unknown += sorted(k for k in p.attrib if not k.startswith(A))
+            if unknown:
+                raise SystemExit(f"unsupported path attributes {unknown} in {layer}")
             attrs = [f'd="{p.get(A + "pathData")}"']
+            alpha = {"fill": number(p, "fillAlpha"), "stroke": number(p, "strokeAlpha")}
             for attr, name in (("fillColor", "fill"), ("strokeColor", "stroke")):
                 v = paint(p, attr)
                 if v is None:
@@ -68,8 +94,14 @@ def main():
                         attrs.append('fill="none"')
                     continue
                 attrs.append(f'{name}="{v[0]}"')
-                if v[1] is not None and v[1] != 1:
-                    attrs.append(f'{name}-opacity="{v[1]:.4f}"')
+                opacity = (1 if v[1] is None else v[1]) * alpha[name]
+                if opacity != 1:
+                    attrs.append(f'{name}-opacity="{opacity:.4f}"')
+            fill_type = p.get(A + "fillType", "nonZero")
+            if fill_type == "evenOdd":
+                attrs.append('fill-rule="evenodd"')
+            elif fill_type != "nonZero":
+                raise SystemExit(f"unsupported fillType {fill_type!r} in {layer}")
             for attr in ("strokeWidth", "strokeLineCap", "strokeLineJoin"):
                 if p.get(A + attr):
                     svg = {"strokeWidth": "stroke-width", "strokeLineCap": "stroke-linecap",

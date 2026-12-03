@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
 # Regenerates the Android VectorDrawables from the three layer SVG masters in
 # branding/icon/. The masters, icon.svg, icon-512.png and preview.png are sourced
 # from the approved Ember Glow proposal and are not regenerated here (see README.md).

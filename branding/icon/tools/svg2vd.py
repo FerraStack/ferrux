@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Minimal SVG -> Android VectorDrawable converter for the Ferrux icon layers.
 
 Supports exactly what the layers use: <path> and <rect> with fill / stroke (solid
