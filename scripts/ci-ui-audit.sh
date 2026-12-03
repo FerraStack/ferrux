@@ -582,14 +582,46 @@ short_drawer_action() {
   fail "$label did not scroll completely into the viewport above the IME"
 }
 
+# expect_screen_quiet <ERE> [seconds]: expect_screen without the failure, for a caller that decides
+# what a miss means.
+expect_screen_quiet() {
+  local i
+  for i in $(seq 1 "${2:-30}"); do
+    if dump_screen > "$OUT/screen.txt" 2> /dev/null && grep -Eq -- "$1" "$OUT/screen.txt"; then
+      return 0
+    fi
+    sleep 1
+  done
+  return 1
+}
+
+# new_session_by_shortcut <n>: Ctrl+Alt+C makes session <n>. A key combination injected while the
+# previous new session is still taking focus can be lost (the API 35 job saw the fourth never
+# arrive), and a lost key says nothing about the app. The state is read before every resend, so a
+# slow session that appears late is never doubled: the shortcut is sent again only while the
+# count is still one short.
+new_session_by_shortcut() {
+  local n="$1" attempt count
+  for attempt in 1 2 3; do
+    ctrl_alt C
+    if expect_screen_quiet "^sessions=$n " 10; then
+      log "ok: created session $n with the hardware shortcut (attempt $attempt)"
+      return 0
+    fi
+    count="$(dump_screen | head -n1 | sed -n 's/^sessions=\([0-9]*\) .*/\1/p')"
+    [ "$count" = "$((n - 1))" ] || fail "the shortcut for session $n left $count sessions (expected $((n - 1)) or $n)"
+    log "the shortcut for session $n did not register; sending it again ($attempt/3)"
+  done
+  fail "the hardware shortcut did not create session $n in 3 attempts"
+}
+
 audit_short_drawer() {
   local theme="$1" ime_bottom ytop height screen_h usable new_action settings_action
   adb shell wm size 640x320
   fixture_settings --es keys TWO_ROWS --ef font 13.0
   expect_ui textSizeSp '^13\.0$' "landscape terminal zoom reset"
   for i in $(seq 2 9); do
-    ctrl_alt C
-    expect_screen "^sessions=$i " "created session $i with the hardware shortcut"
+    new_session_by_shortcut "$i"
   done
   wait_grid_at_prompt
   # Gboard versions differ in panel height. Use the first configuration that
