@@ -27,9 +27,14 @@ Android 11 or newer · arm64-v8a or x86_64 · free and open source (Apache-2.0)
 
 ### ⬇️ [Get the latest release](https://github.com/FerraStack/ferrux/releases/latest)
 
-Take the file named `ferrux-<version>.apk`. It runs on 64-bit ARM phones and tablets (arm64-v8a) and
-on x86_64, with **Android 11 or newer**; 32-bit devices aren't supported. The `.aab` file beside it
-is an app-store bundle and can't be installed directly.
+**On a phone, download `ferrux-<version>.apk`.** This one file carries the arm64-v8a build for phones
+and tablets and the x86_64 build for emulators and Chromebooks. It needs **Android 11 or newer**;
+32-bit devices aren't supported.
+
+| Other release files | What they are |
+|---|---|
+| `ferrux-<version>.aab` | App-store bundle; **not installable** on a device |
+| `SHA256SUMS` | Checksums, see [Verify your download](#verify-your-download) |
 
 ### Install
 
@@ -42,13 +47,13 @@ On first run Ferrux downloads its Linux environment, so you need a network conne
 
 ### Update
 
-Download the newer APK and install it over the app you have; don't uninstall first. Android
-accepts an update only when it is signed with the same certificate as the installed app.
+To update, install the new APK over the old one. If Android says the package conflicts with an
+existing one, you have a non-release (development) build installed — uninstall it first; in-app
+data is lost.
 
-**Coming from 1.0.0?** That release was signed with a different certificate, so Android refuses
-to install a newer one over it. Copy anything you want to keep out of Ferrux (push it to a
-remote, for example), uninstall, then install the latest APK. **Uninstalling deletes the whole
-Linux environment, including your home directory.** Releases from 1.0.1 on update in place.
+**Ferrux 1.0.0 was signed with a development key; if you have 1.0.0, uninstall it before installing
+a newer version.** Copy anything you want to keep out of Ferrux first (push it to a remote, for
+example): uninstalling deletes the whole Linux environment, including your home directory.
 
 ### Verify your download
 
