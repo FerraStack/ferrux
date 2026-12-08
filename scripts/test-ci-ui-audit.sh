@@ -189,6 +189,105 @@ frame_rc="$(
 )"
 check "a capture that stays cut short is given up after three tries" "$frame_rc" "3 3"
 
+# typed_case <name> <what the line shows after each typing, "|"-separated> <expected rc and
+# typings> [what the line shows before the first typing]: expect_typed_at_prompt with the real
+# wait_line and clear_prompt against a stub prompt line. `input text` takes the next entry;
+# Ctrl+U empties the line.
+typed_case() {
+  local got
+  got="$(
+    export STUB="$WORK/typed-$1" HERE
+    mkdir -p "$STUB"
+    printf '%s\n' "${4:-~ \$}" > "$STUB/line"
+    : > "$STUB/typed"
+    printf '%s' "$2" | tr '|' '\n' > "$STUB/script"
+    log() { :; }
+    fail() { echo "$1" >> "$STUB/failed"; exit 1; }
+    sleep() { :; }
+    grid_lines() { cat "$STUB/line"; }
+    fresh_screen() { printf 'header\n---\n'; cat "$STUB/line"; }
+    adb() {
+      case "$*" in
+        "shell input text "*)
+          echo x >> "$STUB/typed"
+          sed -n "$(wc -l < "$STUB/typed" | tr -d ' ')p" "$STUB/script" > "$STUB/line" ;;
+        "shell input keycombination "*) printf '~ $\n' > "$STUB/line" ;;
+      esac
+    }
+    eval "$(sed -n '/^wait_line()/,/^}/p' "$HERE/ci-screenshots.sh")"
+    . "$HERE/ci-ui-audit.sh"
+    (expect_typed_at_prompt modalkeys "keys reach the shell") > /dev/null 2>&1
+    echo "$? $(wc -l < "$STUB/typed" | tr -d ' ')"
+  )"
+  check "typed keys, $1: status and typings" "$got" "$3"
+}
+typed_case right_first_time '~ $ modalkeys' "0 1"
+typed_case swapped_once '~ $ omdalkeys|~ $ modalkeys' "0 2"
+typed_case swapped_twice '~ $ omdalkeys|~ $ omdalkeys' "1 2"
+typed_case nothing_arrived '~ $|~ $ modalkeys' "1 1"
+# Only the same letters in another order are typed again: these say something about the app or the
+# keys and fail at once.
+typed_case late_leak '~ $ modalkeysmodalkeys|~ $ modalkeys' "1 1"
+typed_case first_keys_lost '~ $ alkeys|~ $ modalkeys' "1 1"
+typed_case extra_key_in_front '~ $ kmodalkeys|~ $ modalkeys' "1 1"
+typed_case other_letter_same_length '~ $ modalkeyz|~ $ modalkeys' "1 1"
+typed_case text_before_the_prompt 'x~ $ modalkeys|~ $ modalkeys' "1 1"
+# Text already at the prompt fails before anything is typed.
+typed_case line_not_empty '~ $ modalkeys' "1 0" '~ $ x'
+
+# leak_case <name> <prompt line behind Settings> <expected rc> [line that arrives during the wait]
+# [dump: ok|unreadable|no-marker]: the lines audit_settings_modal runs between typing at the open
+# Settings and its clipboard check, with the real fresh_screen and dump_screen against a stub
+# terminal. The stub starts with an older dump of an untouched prompt,
+# which must never be what is judged.
+leak_case() {
+  local got
+  got="$(
+    export STUB="$WORK/leak-$1" HERE
+    mkdir -p "$STUB"
+    PKG=pkg RECEIVER=pkg/.Receiver
+    printf '%s\n' "$2" > "$STUB/line"
+    printf 'header\n---\nMODAL-OSC-SENT\n~ $\n' > "$STUB/dump"
+    late="${4:-}" mode="${5:-ok}"
+    log() { :; }
+    fail() { echo "$1" >> "$STUB/failed"; exit 1; }
+    sleep() { [ -z "$late" ] || printf '%s\n' "$late" > "$STUB/line"; }
+    adb() {
+      case "$*" in
+        "shell run-as pkg rm -f files/debug-screen.txt") rm -f "$STUB/dump" ;;
+        "shell am broadcast "*)
+          [ "$mode" != unreadable ] || return 1
+          { printf 'header\n---\n'
+            [ "$mode" = no-marker ] || echo MODAL-OSC-SENT
+            cat "$STUB/line"; printf '\n\n'; } > "$STUB/dump" ;;
+        "exec-out run-as pkg cat files/debug-screen.txt") cat "$STUB/dump" ;;
+      esac
+    }
+    eval "$(sed -n '/^dump_screen()/,/^}/p;/^fresh_screen()/,/^}/p' "$HERE/ci-screenshots.sh")"
+    . "$HERE/ci-ui-audit.sh"
+    block="$(awk '/^audit_settings_modal\(\)/ { inside = 1 }
+      inside && /ui_field clipboard\)" = "\$before"/ { exit }
+      typed { print }
+      inside && /adb shell input text modalkeys$/ { typed = 1 }' "$HERE/ci-ui-audit.sh")"
+    [ -n "$block" ] || { echo "no leak check found in audit_settings_modal"; exit 0; }
+    eval "after_typing() { local dump
+$block
+}"
+    (after_typing) > /dev/null 2>&1
+    echo "$?"
+  )"
+  check "keys behind Settings, $1: status" "$got" "$3"
+}
+leak_case untouched '~ $' 0
+leak_case full_leak_after_recall '~ $ sh osc52-modal.shmodalkeys' 1
+leak_case extra_key_then_word '~ $ xmodalkeys' 1
+leak_case swapped_letters '~ $ omdalkeys' 1
+leak_case recall_only '~ $ sh osc52-modal.sh' 1
+leak_case word_submitted_and_scrolled_up $'~ $ modalkeys\nsh: modalkeys: not found\n~ $' 1
+leak_case arrives_during_the_wait '~ $' 1 '~ $ modalkeys'
+leak_case unreadable_dump '~ $' 1 '' unreadable
+leak_case dump_without_the_marker '~ $' 1 '' no-marker
+
 # The producer-to-dump contract of the keyboard recheck (UI-38). The line below is the text the
 # app's unit test pins (KeyboardAutoHideTest, theDumpLinesAreTheTextTheAuditParses); it goes
 # through the real ui_field and recheck_field, as the audit reads the debug dump.
