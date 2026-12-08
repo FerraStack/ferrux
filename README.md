@@ -1,7 +1,90 @@
+<div align="center">
+
+<img src="branding/icon/icon-512.png" width="128" alt="Ferrux logo">
+
 # Ferrux
 
-[![CI](https://github.com/FerraStack/ferrux/actions/workflows/ci.yml/badge.svg)](https://github.com/FerraStack/ferrux/actions/workflows/ci.yml)
+**A real Linux terminal on your Android phone: bash, apt packages and multiple sessions.**
+
 [![Latest release](https://img.shields.io/github/v/release/FerraStack/ferrux)](https://github.com/FerraStack/ferrux/releases/latest)
+[![License](https://img.shields.io/github/license/FerraStack/ferrux)](LICENSE)
+[![CI](https://github.com/FerraStack/ferrux/actions/workflows/ci.yml/badge.svg)](https://github.com/FerraStack/ferrux/actions/workflows/ci.yml)
+
+<a href="https://github.com/FerraStack/ferrux/releases/latest"><img src="https://img.shields.io/badge/Download-latest%20APK-FF5A2B?style=for-the-badge&logo=android&logoColor=white" height="48" alt="Download the latest APK"></a>
+
+Android 11 or newer · arm64-v8a or x86_64 · free and open source (Apache-2.0)
+
+<img src="docs/screenshots/shell-dark.png" width="200" alt="A bash session with the extra-keys row">
+<img src="docs/screenshots/colors-dark.png" width="200" alt="256 colours, truecolor and text styles">
+<img src="docs/screenshots/solarized-light.png" width="200" alt="The Solarized Light theme">
+<img src="docs/screenshots/settings-dark.png" width="200" alt="Settings with live theme previews">
+
+<sub>Screenshots from the app running on the CI emulator.</sub>
+
+</div>
+
+## Download
+
+### ⬇️ [Get the latest release](https://github.com/FerraStack/ferrux/releases/latest)
+
+**On a phone, download `ferrux-<version>.apk`.** This one file carries the arm64-v8a build for phones
+and tablets and the x86_64 build for emulators and Chromebooks. It needs **Android 11 or newer**;
+32-bit devices aren't supported.
+
+| Other release files | What they are |
+|---|---|
+| `ferrux-<version>.aab` | App-store bundle; **not installable** on a device |
+| `SHA256SUMS` | Checksums, see [Verify your download](#verify-your-download) |
+
+### Install
+
+1. On your phone, open the [latest release](https://github.com/FerraStack/ferrux/releases/latest) and download `ferrux-<version>.apk`.
+2. Open the downloaded file. If Android asks, allow your browser or file manager to
+   **install unknown apps**, then go back.
+3. Tap **Install**, then **Open**.
+
+On first run Ferrux downloads its Linux environment, so you need a network connection.
+
+### Update
+
+To update, install the new APK over the old one. If Android says the package conflicts with an
+existing one, you have a non-release (development) build installed — uninstall it first; in-app
+data is lost.
+
+**Ferrux 1.0.0 was signed with a development key; if you have 1.0.0, uninstall it before installing
+a newer version.** Copy anything you want to keep out of Ferrux first (push it to a remote, for
+example): uninstalling deletes the whole Linux environment, including your home directory.
+
+### Verify your download
+
+Each release carries a `SHA256SUMS` file next to the APK. With both in one folder:
+
+```sh
+sha256sum --check --ignore-missing SHA256SUMS
+```
+
+To check who signed it, run `apksigner verify --print-certs` on the APK (from the Android SDK
+build tools). The certificate SHA-256 digest of the current release is:
+
+```
+69feea703d182ad6190b761c674ed15646a09c63892a87c9ac6908ede658fb83
+```
+
+## Features
+
+- **A Linux environment in an app**: `bash`, `apt` and `pkg install`, with packages from
+  [FerraStack/ferrux-packages](https://github.com/FerraStack/ferrux-packages).
+- **Multiple sessions** in a side drawer: rename them, reorder them, and keep them running behind a
+  foreground-service notification.
+- **Touch-first terminal**: an extra-keys row with Ctrl, Alt and arrows, pinch to zoom, kinetic
+  scrollback, and text selection with handles.
+- **Full terminal behaviour**: 256 colours and truecolor, tappable links, mouse reporting, and OSC 52
+  clipboard writes that ask you first.
+- **Six themes**, three cursor shapes, adjustable font size and bell.
+- **Hardware keyboard and screen reader support** (TalkBack, Switch Access).
+- **Works with [Ferride](https://github.com/FerraStack/ferride)**, the FerraStack code editor.
+
+## About
 
 Ferrux is a terminal emulator and Linux environment for Android, in the spirit of
 [Termux](https://termux.dev), built as a **Rust core with a thin Kotlin shell**.
@@ -9,51 +92,14 @@ It is part of [FerraStack](https://github.com/FerraStack). Ferride, the FerraSta
 code editor, reuses Ferrux's terminal crates and talks to Ferrux over a Binder
 service.
 
-Download the latest signed APK from
-[GitHub Releases](https://github.com/FerraStack/ferrux/releases/latest). On first
-run the app downloads a bootstrap (bash, apt, coreutils) into
+On first run the app downloads a bootstrap (bash, apt, coreutils) into
 `/data/data/dev.ferrux/files/usr`; sessions run `bash` through the system linker,
 and `pkg install` installs packages from
 [FerraStack/ferrux-packages](https://github.com/FerraStack/ferrux-packages). See
 [docs/PACKAGES.md](docs/PACKAGES.md) for packages and
 [docs/RESEARCH.md](docs/RESEARCH.md) for the architecture and design notes.
 
-## Architecture
-
-```
-┌──────────────────────────── Android app (Kotlin) ─────────────────────────────┐
-│ app/            MainActivity (Compose drawer, title bar, extra-keys row)      │
-│                 FerruxService (foreground service, specialUse) owning         │
-│                 SessionManager (event thread → titles, bell, exit, redraw)    │
-│                 FerruxAppNative: Ferrux-only natives (env, shell, spawn)      │
-│ terminal-view/  TerminalView: Canvas renderer, InputConnection (IME),         │
-│                 hardware keys, pinch-zoom, scrollback. No Compose deps.       │
-│                 TerminalNative: the terminal JNI surface (reusable)           │
-└───────────────────────────────────────┬───────────────────────────────────────┘
-                                        │ JNI (snapshot as int[], key codes, events)
-┌───────────────────────────────────────▼───────────────────────────────────────┐
-│ libferrux.so   crates/ferrux-android  JNI_OnLoad + Ferrux app natives         │
-│ crates/ferrux-jni-core terminal natives (RegisterNatives), shared manager,    │
-│                        attach-fd; no ferrux-env. Also in libferruxterm.so     │
-├───────────────────────────────────────────────────────────────────────────────┤
-│ crates/ferrux-session  session registry, one poll(2) I/O thread, per-pid      │
-│                        waiter threads, input queues, change notifications     │
-│ crates/ferrux-term     VT engine facade over alacritty_terminal: feed bytes,  │
-│                        snapshot/damage, key + paste encoding, OSC events      │
-│ crates/ferrux-pty      openpt + fork/exec (async-signal-safe child), resize,  │
-│                        exec modes Direct | Linker (/system/bin/linker64)      │
-│ crates/ferrux-env      package/prefix constants, layout, session env,         │
-│                        bootstrap installer (verify, extract, atomic rename)   │
-└───────────────────────────────────────────────────────────────────────────────┘
-```
-
-`ferrux-term`, `ferrux-pty` and `ferrux-session` have no Android dependencies and
-are tested on Linux. Other apps (Ferride, API clients) reuse the terminal through
-`terminal-view` and `ferrux-jni-core` without Ferrux's environment; see
-[docs/REUSE.md](docs/REUSE.md). The renderer is a Kotlin `Canvas` for now; the wgpu renderer
-(`ferrux-render`) is an M0 spike.
-
-### Look and feel
+## Using Ferrux
 
 The app opens straight into a shell, with the terminal edge to edge. The extra-keys
 row sits above the soft keyboard. A single tap on CTRL or ALT applies it to the next
@@ -166,6 +212,42 @@ once and is kept across restarts:
 - **Close sessions that exit cleanly** (on by default). When it is off, a session whose shell
   exits with 0 stays open, like a failed one.
 - **Programs copying to the clipboard** (OSC 52): ask, allow or deny.
+
+## Architecture
+
+```
+┌──────────────────────────── Android app (Kotlin) ─────────────────────────────┐
+│ app/            MainActivity (Compose drawer, title bar, extra-keys row)      │
+│                 FerruxService (foreground service, specialUse) owning         │
+│                 SessionManager (event thread → titles, bell, exit, redraw)    │
+│                 FerruxAppNative: Ferrux-only natives (env, shell, spawn)      │
+│ terminal-view/  TerminalView: Canvas renderer, InputConnection (IME),         │
+│                 hardware keys, pinch-zoom, scrollback. No Compose deps.       │
+│                 TerminalNative: the terminal JNI surface (reusable)           │
+└───────────────────────────────────────┬───────────────────────────────────────┘
+                                        │ JNI (snapshot as int[], key codes, events)
+┌───────────────────────────────────────▼───────────────────────────────────────┐
+│ libferrux.so   crates/ferrux-android  JNI_OnLoad + Ferrux app natives         │
+│ crates/ferrux-jni-core terminal natives (RegisterNatives), shared manager,    │
+│                        attach-fd; no ferrux-env. Also in libferruxterm.so     │
+├───────────────────────────────────────────────────────────────────────────────┤
+│ crates/ferrux-session  session registry, one poll(2) I/O thread, per-pid      │
+│                        waiter threads, input queues, change notifications     │
+│ crates/ferrux-term     VT engine facade over alacritty_terminal: feed bytes,  │
+│                        snapshot/damage, key + paste encoding, OSC events      │
+│ crates/ferrux-pty      openpt + fork/exec (async-signal-safe child), resize,  │
+│                        exec modes Direct | Linker (/system/bin/linker64)      │
+│ crates/ferrux-env      package/prefix constants, layout, session env,         │
+│                        bootstrap installer (verify, extract, atomic rename)   │
+└───────────────────────────────────────────────────────────────────────────────┘
+```
+
+`ferrux-term`, `ferrux-pty` and `ferrux-session` have no Android dependencies and
+are tested on Linux. Other apps (Ferride, API clients) reuse the terminal through
+`terminal-view` and `ferrux-jni-core` without Ferrux's environment; see
+[docs/REUSE.md](docs/REUSE.md). The renderer is a Kotlin `Canvas` for now; the wgpu renderer
+(`ferrux-render`) is an M0 spike.
+
 
 ### Package name and prefix
 
