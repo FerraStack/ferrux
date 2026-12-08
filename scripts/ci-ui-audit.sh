@@ -89,25 +89,49 @@ clear_prompt() {
   wait_line '~ $' > /dev/null || fail "could not clear the positive-control input"
 }
 
+# assert_prompt_empty <what>: the last line of a fresh terminal dump reads exactly `~ $`. When the
+# dump is given as a second argument, that one is judged.
+assert_prompt_empty() {
+  local what="$1" dump="${2:-}" line
+  [ -n "$dump" ] || dump="$(fresh_screen)" || fail "$what: could not read a fresh terminal dump"
+  line="$(sed '1,/^---$/d' <<< "$dump" | grep -v '^$' | tail -n1)" || true
+  [ "$line" = '~ $' ] || fail "$what: the prompt line shows '$line'"
+}
+
+sorted_chars() { printf '%s' "$1" | fold -w1 | LC_ALL=C sort | tr -d '\n'; }
+
 # expect_typed_at_prompt <word> <what>: types <word> with real key events (`adb shell input text`)
-# and waits for the prompt line to read exactly that. `input text` now and then delivers two
-# characters swapped ("omdalkeys" for "modalkeys"), which says nothing about the app: when other
-# text than typed reached the line, it is cleared and typed once more. A line that stays empty
-# means no key arrived, which is the failure the check exists for, and is not retried.
+# at an empty prompt and waits for the line to read exactly that. `input text` now and then delivers
+# two characters swapped ("omdalkeys" for "modalkeys"), which says nothing about the app: when the
+# line holds the same characters in another order, it is cleared and typed once more. Anything else
+# (no key, a lost key, an extra key, keys that arrived late) fails at once.
 expect_typed_at_prompt() {
   local word="$1" what="$2" line attempt
   for attempt in 1 2; do
+    assert_prompt_empty "$what: before typing '$word'"
     adb shell input text "$word"
     if line="$(wait_line "~ \$ $word")"; then
       log "ok: $what"
       return 0
     fi
-    case "$line" in '~ $ '?*) ;; *) break ;; esac
     [ "$attempt" = 1 ] || break
+    case "$line" in '~ $ '*) ;; *) break ;; esac
+    [ "$(sorted_chars "${line#'~ $ '}")" = "$(sorted_chars "$word")" ] || break
     echo "::warning::$what: typed '$word' but the line shows '$line'; clearing and typing once more"
     clear_prompt
   done
   fail "$what: typed '$word' but the line shows '$line'"
+}
+
+# assert_no_keys_behind_settings: keys were just sent at the open Settings, with the shell behind it
+# back at its prompt. After a short wait for late keys, that prompt must still be empty: any text
+# there is a leak, including a command that a leaked DPAD_UP recalled.
+assert_no_keys_behind_settings() {
+  local dump
+  sleep 2
+  dump="$(fresh_screen)" || fail "could not read a fresh terminal dump with Settings open"
+  grep -Fx 'MODAL-OSC-SENT' <<< "$dump" > /dev/null || fail "fresh dump lacks the OSC fixture marker"
+  assert_prompt_empty "physical keys reached the shell behind Settings" "$dump"
 }
 
 assert_settings_isolated() {
@@ -171,7 +195,7 @@ audit_settings_end() {
 }
 
 audit_settings_modal() {
-  local theme="$1" edge_left edge_right y dump before view_before
+  local theme="$1" edge_left edge_right y before view_before
   fixture_settings --es theme "$theme" --es keys TWO_ROWS
   expect_ui settings "^theme:$theme," "modal fixture theme"
   before="$(ui_field clipboard)"
@@ -201,12 +225,7 @@ SCRIPT
   adb shell input keyevent KEYCODE_TAB KEYCODE_TAB KEYCODE_TAB KEYCODE_TAB KEYCODE_DPAD_DOWN \
     KEYCODE_TAB KEYCODE_TAB KEYCODE_TAB KEYCODE_TAB KEYCODE_DPAD_UP
   adb shell input text modalkeys
-  dump="$(fresh_screen)" || fail "could not read a fresh terminal dump with Settings open"
-  grep -Fx 'MODAL-OSC-SENT' <<< "$dump" > /dev/null || fail "fresh dump lacks the OSC fixture marker"
-  # Any order of the letters: a leak with two of them swapped must not pass.
-  if grep -E '^~ \$ [modalkeys]+$' <<< "$dump" > /dev/null; then
-    fail "physical keys reached the shell behind Settings"
-  fi
+  assert_no_keys_behind_settings
   [ "$(ui_field clipboard)" = "$before" ] || fail "Settings allowed a hidden clipboard action"
   expect_ui terminalFocused '^false$' "Settings has isolated native focus"
   ime_shown && fail "a tap or swipe in Settings focused the terminal IME"
