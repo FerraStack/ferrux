@@ -49,7 +49,8 @@ android {
     //
     // The one exception is for emulator tests, which need that environment:
     // -Pferrux.emulatorTestApk=true keeps the release applicationId in the debug build and packages
-    // x86_64 only, so the APK cannot be installed on a phone. CONTRIBUTING.md, "Debug builds".
+    // x86_64 only. It is for CI emulators only: x86_64 devices, Chromebooks included, can install it,
+    // and it would then block the release update. CONTRIBUTING.md, "Debug builds".
     val emulatorTestApk = providers.gradleProperty("ferrux.emulatorTestApk")
         .map { it.isEmpty() || it.toBoolean() }
         .getOrElse(false)

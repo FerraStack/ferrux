@@ -35,10 +35,13 @@ Ferrux's packages are compiled for `/data/data/dev.ferrux/files/usr`, so a
 `dev.ferrux.debug` install has no Linux environment: it offers no first-run setup
 and its sessions run Android's `/system/bin/sh`.
 
-- **On an emulator**, with the environment:
-  `./gradlew :app:assembleDebug -Pferrux.emulatorTestApk=true` keeps `dev.ferrux`
-  and packages x86_64 only, so no phone can install it. CI's emulator jobs (and
-  Ferride's cross-app test) use this build.
+- **Emulator test APK:**
+  `./gradlew :app:assembleDebug -Pferrux.emulatorTestApk=true` keeps `dev.ferrux`,
+  so the environment works, and packages x86_64 only. CI's emulator jobs (and
+  Ferride's cross-app test) use this build. It is signed with a debug key, and
+  x86_64 Android devices, including Chromebooks, can install it; it would then
+  block the update to a released Ferrux. It is for CI emulators only. The CI
+  artifacts that hold it expire after one day.
 - **On a phone**, with the environment: use a release build signed with your own
   keystore (`KEYSTORE_PATH`, `STORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`). It
   has the id `dev.ferrux`, so uninstall a released Ferrux first.

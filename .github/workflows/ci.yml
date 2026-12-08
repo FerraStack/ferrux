@@ -174,7 +174,8 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       # The emulator jobs need the Linux environment, which only works under the release
-      # applicationId: the same debug build again with that id, x86_64 only (no phone installs it).
+      # applicationId: the same debug build again with that id, x86_64 only. For CI emulators only: x86_64
+      # devices, Chromebooks included, can install it, so artifacts that hold it expire after one day.
       - name: Emulator test APK (release applicationId, x86_64 only)
         run: |
           (cd android && ./gradlew --max-workers=4 :app:assembleDebug -Pferrux.emulatorTestApk=true \
@@ -193,6 +194,7 @@ jobs:
           name: ferrux-emulator-test-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 1
       - name: API test APKs (sample client, re-signed copies)
         run: |
           bt="$ANDROID_SDK_ROOT/build-tools/36.0.0"
@@ -219,6 +221,7 @@ jobs:
           name: ferrux-api-apks
           path: api-apks/
           if-no-files-found: error
+          retention-days: 1 # holds a copy of the emulator test APK (app-debug.apk)
 
   screenshots:
     name: Emulator (API ${{ matrix.api }}, ${{ matrix.mode }})
