@@ -14,6 +14,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,7 +31,9 @@ import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.windowInsetsEndWidth
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsStartWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -85,6 +88,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -501,8 +505,9 @@ private fun SettingsWindow(settings: FerruxSettings, onClose: () -> Unit) {
             // The three navigation buttons are drawn by the system, in a colour that follows the
             // device's light or dark mode, not the terminal theme (a dark theme on a light-mode
             // device gets dark buttons). The platform's contrast scrim did not paint behind them
-            // in this window (2.0:1 on Ferrux Night, API 35), so the backdrop is drawn below,
-            // in the content (see navigationBarBackdrop), and the platform's is not asked for.
+            // in this window (2.0:1 on Ferrux Night, API 35), so where one is needed the backdrop
+            // is drawn below, in the content (see navigationBarBackdrop), and the platform's is
+            // not asked for.
             window.isNavigationBarContrastEnforced = false
             @Suppress("DEPRECATION")
             window.isStatusBarContrastEnforced = false
@@ -514,28 +519,49 @@ private fun SettingsWindow(settings: FerruxSettings, onClose: () -> Unit) {
         }
         Box(Modifier.fillMaxSize()) {
             SettingsScreen(settings, onBack = onClose)
-            // Under the three navigation buttons only (a gesture bar has no buttons, and the
-            // list already ends above them, see SettingsScreen): nothing is hidden behind it.
-            Box(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .windowInsetsBottomHeight(WindowInsets.tappableElement)
-                    .background(navigationBarBackdrop(systemNight))
-                    .clearAndSetSemantics { },
-            )
+            navigationBarBackdrop(themeDark = dark, systemNight = systemNight)?.let {
+                NavigationBarBackdrops(WindowInsets.tappableElement, it)
+            }
         }
     }
 }
 
 /**
- * The colour painted behind the three navigation buttons of the Settings window: white under the
- * dark buttons of a light-mode device, black under the light buttons of a dark-mode one. These
- * are the platform's own scrim colours; the terminal theme plays no part, because the buttons do
- * not follow it.
+ * Paints [color] behind the three navigation buttons, on whichever edge [buttons] puts them: the
+ * bottom in portrait, the left or right side of a phone held in landscape. A gesture bar takes no
+ * touches, so it reports no tappable element and gets no backdrop. SettingsScreen keeps its content
+ * clear of all three edges, so nothing is hidden behind a strip.
  */
-internal fun navigationBarBackdrop(systemNight: Boolean): Color =
-    if (systemNight) Color.Black else Color.White
+@Composable
+internal fun BoxScope.NavigationBarBackdrops(buttons: WindowInsets, color: Color) {
+    val paint = Modifier.background(color).clearAndSetSemantics { }
+    Box(
+        Modifier.align(Alignment.BottomCenter).testTag("nav-backdrop-bottom")
+            .fillMaxWidth().windowInsetsBottomHeight(buttons).then(paint),
+    )
+    Box(
+        Modifier.align(Alignment.CenterStart).testTag("nav-backdrop-start")
+            .fillMaxHeight().windowInsetsStartWidth(buttons).then(paint),
+    )
+    Box(
+        Modifier.align(Alignment.CenterEnd).testTag("nav-backdrop-end")
+            .fillMaxHeight().windowInsetsEndWidth(buttons).then(paint),
+    )
+}
+
+/**
+ * The colour painted behind the three navigation buttons of the Settings window, or null where
+ * none is needed. The buttons follow the device's mode, not the terminal theme: when the theme is
+ * as dark or light as the device they already read on the screen's own background, and a painted
+ * strip would only be a band of foreign colour (an empty one in a window where the system draws no
+ * buttons in its inset). Otherwise it is white under the dark buttons of a light-mode device and
+ * black under the light buttons of a dark-mode one, the platform's own scrim colours.
+ */
+internal fun navigationBarBackdrop(themeDark: Boolean, systemNight: Boolean): Color? = when {
+    themeDark == systemNight -> null
+    systemNight -> Color.Black
+    else -> Color.White
+}
 
 /**
  * Whether the Settings window asks for the light navigation bar appearance (a light scrim behind

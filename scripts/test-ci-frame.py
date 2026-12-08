@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Checks `ci-frame.py nav-icons` on synthetic frames, so the oracle that judges the three
+"""Checks `ci-frame.py nav-icons` and `side-nav-icons` on synthetic frames, so the oracle that judges the three
 navigation buttons is itself tested (no device needed). Run: python3 -I scripts/test-ci-frame.py
 
 A frame is what `adb exec-out screencap` prints: a 12-byte header (width, height, format), then
@@ -60,16 +60,16 @@ class NavIcons(unittest.TestCase):
         self.assertEqual(min(ratios), worst)
 
     # The four combinations the Settings window has to get right: a dark and a light terminal
-    # theme, on a device in light and in dark mode. The backdrop under the buttons follows the
-    # device, the glyphs follow the device, and the theme behind the bar is irrelevant.
+    # theme, on a device in light and in dark mode. The glyphs follow the device. Behind them is
+    # the theme's own background where it is as dark or light as the device, else the backdrop.
     def test_nord_on_light_device(self):
         self.check(NORD, WHITE, DARK_GLYPH, True)
 
     def test_nord_on_dark_device(self):
-        self.check(NORD, BLACK, LIGHT_GLYPH, True)
+        self.check(NORD, NORD, LIGHT_GLYPH, True)
 
     def test_solarized_light_on_light_device(self):
-        self.check(SOLARIZED_LIGHT, WHITE, DARK_GLYPH, True)
+        self.check(SOLARIZED_LIGHT, SOLARIZED_LIGHT, DARK_GLYPH, True)
 
     def test_solarized_light_on_dark_device(self):
         self.check(SOLARIZED_LIGHT, BLACK, LIGHT_GLYPH, True)
@@ -100,6 +100,48 @@ class NavIcons(unittest.TestCase):
         worst, ratios = nav_icons(data, 2400)
         self.assertAlmostEqual(ratios[1], 1.0, delta=0.01)
         self.assertLess(worst, 3.0)
+
+
+def side_frame(w, h, app, bar, glyphs, left=False, bar_w=48):
+    """A bar on a side: `bar` in the outer `bar_w` columns, one glyph colour per third of height."""
+    rows = []
+    for y in range(h):
+        third = y * 3 // h
+        centre = (2 * third + 1) * h // 6
+        row = []
+        for x in range(w):
+            inward = x if left else w - 1 - x
+            c = bar if inward < bar_w else app
+            if 16 <= inward < 32 and abs(y - centre) < 8:
+                c = glyphs[third]
+            row.append(bytes(c) + b"\xff")
+        rows.append(b"".join(row))
+    header = w.to_bytes(4, "little") + h.to_bytes(4, "little") + (1).to_bytes(4, "little")
+    return header + b"".join(rows)
+
+
+class SideNavIcons(unittest.TestCase):
+    def worst(self, app, bar, glyphs, left=False, w=800, h=360):
+        x0, x1 = (0, 40) if left else (w - 40, w)
+        out = subprocess.run(
+            [sys.executable, "-I", FRAME, "side-nav-icons", str(x0), str(x1)],
+            input=side_frame(w, h, app, bar, glyphs, left), capture_output=True, check=True,
+        ).stdout.decode().split()
+        return float(out[2])
+
+    def test_a_backed_bar_reads_on_either_side(self):
+        for left in (False, True):
+            self.assertGreaterEqual(self.worst(NORD, WHITE, (DARK_GLYPH,) * 3, left), 3.0)
+            self.assertGreaterEqual(self.worst(SOLARIZED_LIGHT, BLACK, (LIGHT_GLYPH,) * 3, left), 3.0)
+
+    # The unfixed landscape window: the theme behind the buttons of the other device mode.
+    def test_an_unbacked_bar_fails_on_either_side(self):
+        for left in (False, True):
+            self.assertLess(self.worst(NORD, NORD, (DARK_GLYPH,) * 3, left), 3.0)
+            self.assertLess(self.worst(SOLARIZED_LIGHT, SOLARIZED_LIGHT, (LIGHT_GLYPH,) * 3, left), 3.0)
+
+    def test_one_unreadable_button_fails(self):
+        self.assertLess(self.worst(NORD, NORD, (LIGHT_GLYPH, LIGHT_GLYPH, DARK_GLYPH)), 3.0)
 
 
 class Truncated(unittest.TestCase):

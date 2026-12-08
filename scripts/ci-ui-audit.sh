@@ -89,6 +89,27 @@ clear_prompt() {
   wait_line '~ $' > /dev/null || fail "could not clear the positive-control input"
 }
 
+# expect_typed_at_prompt <word> <what>: types <word> with real key events (`adb shell input text`)
+# and waits for the prompt line to read exactly that. `input text` now and then delivers two
+# characters swapped ("omdalkeys" for "modalkeys"), which says nothing about the app: when other
+# text than typed reached the line, it is cleared and typed once more. A line that stays empty
+# means no key arrived, which is the failure the check exists for, and is not retried.
+expect_typed_at_prompt() {
+  local word="$1" what="$2" line attempt
+  for attempt in 1 2; do
+    adb shell input text "$word"
+    if line="$(wait_line "~ \$ $word")"; then
+      log "ok: $what"
+      return 0
+    fi
+    case "$line" in '~ $ '?*) ;; *) break ;; esac
+    [ "$attempt" = 1 ] || break
+    echo "::warning::$what: typed '$word' but the line shows '$line'; clearing and typing once more"
+    clear_prompt
+  done
+  fail "$what: typed '$word' but the line shows '$line'"
+}
+
 assert_settings_isolated() {
   local xml="$1"
   adb shell rm -f /sdcard/ferrux-audit.xml
@@ -182,7 +203,8 @@ SCRIPT
   adb shell input text modalkeys
   dump="$(fresh_screen)" || fail "could not read a fresh terminal dump with Settings open"
   grep -Fx 'MODAL-OSC-SENT' <<< "$dump" > /dev/null || fail "fresh dump lacks the OSC fixture marker"
-  if grep -F modalkeys <<< "$dump" > /dev/null; then
+  # Any order of the letters: a leak with two of them swapped must not pass.
+  if grep -E '^~ \$ [modalkeys]+$' <<< "$dump" > /dev/null; then
     fail "physical keys reached the shell behind Settings"
   fi
   [ "$(ui_field clipboard)" = "$before" ] || fail "Settings allowed a hidden clipboard action"
@@ -204,8 +226,7 @@ SCRIPT
   fi
   expect_ui terminalFocused '^true$' "terminal focus is restored"
   expect_field view "v == $view_before" "Settings kept the same terminal view"
-  adb shell input text modalkeys
-  expect_screen '^~ \$ modalkeys$' "the same keystrokes reach the shell after closing Settings"
+  expect_typed_at_prompt modalkeys "the same keystrokes reach the shell after closing Settings"
   clear_prompt
 
   open_settings
@@ -640,6 +661,8 @@ audit_short_drawer() {
   wait_node 'content-desc="Back"' > /dev/null
   wait_for "opening Settings hides the landscape keyboard" not ime_shown
   shot "audit-settings-landscape-$theme"
+  # The device mode here is the one that matches the theme (set by the notification scenario).
+  expect_no_empty_band "wide window, $theme"
   close_settings
 }
 
@@ -736,8 +759,81 @@ landscape_display() {
   [ "$w" -gt "$h" ]
 }
 
+# expect_no_empty_band <what>: with the theme as dark or light as the device, Settings paints no
+# black or white strip in the bottom inset. In a size-override window the system can report that
+# inset and draw no buttons in it, so such a strip would be an empty band. (Where the system does
+# draw its own bar there, its colour is neither pure black nor pure white.)
+expect_no_empty_band() {
+  local w h result
+  read -r w h <<< "$(window_size)"
+  result="$(frame_fact region 0 $((h - $(px_of_dp 40))) "$w" "$h")" ||
+    fail "$1: could not read the screen buffer"
+  case "$result" in
+    '#000000 1.00' | '#ffffff 1.00') fail "$1: an empty ${result% *} band in the bottom inset" ;;
+  esac
+  log "ok: $1: no empty band in the bottom inset ($result)"
+}
+
+# nav_bar_on <RIGHT|LEFT>: the system reports its navigation bar on that side of the display.
+nav_bar_on() {
+  local dump
+  dump="$(adb shell dumpsys window displays)" || return 1
+  grep -E "type=navigationBars .*sideHint=$1" <<< "$dump" > /dev/null
+}
+
+# expect_side_nav_bar <RIGHT|LEFT> <what>: each of the three buttons on that side reaches 3:1
+# against the bar behind it, measured on the frame (up to five captures while it repaints).
+expect_side_nav_bar() {
+  local side="$1" what="$2" w h x0=0 x1 nav ratio
+  read -r w h <<< "$(window_size)"
+  x1="$(px_of_dp 40)"
+  if [ "$side" = RIGHT ]; then x0=$((w - x1)); x1="$w"; fi
+  for _ in 1 2 3 4 5; do
+    nav="$(frame_fact side-nav-icons "$x0" "$x1")" || fail "$what: could not read the screen buffer"
+    ratio="$(echo "$nav" | cut -d' ' -f3)"
+    if awk -v r="$ratio" 'BEGIN { exit !(r >= 3.0) }'; then
+      log "ok: $what: navigation glyphs on the side $ratio:1 ($nav)"
+      return 0
+    fi
+    sleep 1
+  done
+  fail "$what: the navigation buttons on the side are only $ratio:1 against the bar ($nav)"
+}
+
+# Settings with the three-button bar on a side: a phone really rotated to landscape (the bar on
+# the right, then on the left), on a device in light and in dark mode.
+audit_side_nav() {
+  local theme="$1" mode rotation side night_before
+  night_before="$(adb shell cmd uimode night | tr -d '\r' | awk '{ print $NF }')"
+  fixture_settings --es theme "$theme"
+  expect_ui settings "^theme:$theme," "side navigation fixture theme"
+  adb shell settings put system accelerometer_rotation 0
+  for mode in no yes; do
+    adb shell cmd uimode night "$mode"
+    sleep 2
+    open_settings
+    for rotation in 1:RIGHT 3:LEFT; do
+      side="${rotation#*:}"
+      adb shell settings put system user_rotation "${rotation%:*}"
+      wait_for "the navigation bar is on the $side" nav_bar_on "$side"
+      wait_for "the display is in landscape" landscape_display
+      wait_node 'content-desc="Back"' > /dev/null
+      sleep 2
+      shot "audit-settings-side-nav-$theme-night-$mode-${side,,}"
+      expect_side_nav_bar "$side" "$theme, device night=$mode, bar on the $side"
+    done
+    adb shell settings put system user_rotation 0
+    wait_for "the display rotated back to portrait" not landscape_display
+    wait_node 'content-desc="Back"' > /dev/null
+    close_settings
+  done
+  adb shell settings put system accelerometer_rotation 1
+  adb shell cmd uimode night "$night_before"
+}
+
 audit_tablet_settings() {
-  local theme="$1" left right
+  local theme="$1" night="$2" left right
+  adb shell cmd uimode night "$night"
   adb shell wm size 1000x1200
   open_settings
   left="$(node_edge 'scrollable="true"' 1)"
@@ -745,6 +841,7 @@ audit_tablet_settings() {
   [ "$((right - left))" -eq 640 ] || fail "tablet Settings list is not 640dp wide"
   [ "$((left + right))" -eq 1000 ] || fail "tablet Settings list is not centred"
   shot "audit-settings-tablet-$theme"
+  expect_no_empty_band "tablet window, $theme"
   close_settings
 }
 
@@ -772,7 +869,7 @@ run_ui_audit() {
     adb shell am start -W -n "$ACTIVITY" > /dev/null
     expect_screen '^sessions=1 ' "new session after the exited fixtures"
     audit_step audit_short_drawer "$theme"
-    audit_step audit_tablet_settings "$theme"
+    audit_step audit_tablet_settings "$theme" "$night"
 
     adb shell settings put system font_scale 1.5
     for width in 320 340 360; do
@@ -786,6 +883,7 @@ run_ui_audit() {
     adb shell wm size reset
     adb shell wm density reset
     audit_step audit_rotation "$theme"
+    audit_step audit_side_nav "$theme"
   done
 
   # The missing native library also removes the native theme catalogue, so this

@@ -189,6 +189,41 @@ frame_rc="$(
 )"
 check "a capture that stays cut short is given up after three tries" "$frame_rc" "3 3"
 
+# typed_case <name> <what the line shows after each typing, "|"-separated> <expected rc and
+# typings>: expect_typed_at_prompt with the real wait_line and clear_prompt against a stub prompt
+# line. `input text` takes the next entry; Ctrl+U empties the line.
+typed_case() {
+  local got
+  got="$(
+    export STUB="$WORK/typed-$1" HERE
+    mkdir -p "$STUB"
+    printf '~ $\n' > "$STUB/line"
+    : > "$STUB/typed"
+    printf '%s' "$2" | tr '|' '\n' > "$STUB/script"
+    log() { :; }
+    fail() { echo "$1" >> "$STUB/failed"; exit 1; }
+    sleep() { :; }
+    grid_lines() { cat "$STUB/line"; }
+    adb() {
+      case "$*" in
+        "shell input text "*)
+          echo x >> "$STUB/typed"
+          sed -n "$(wc -l < "$STUB/typed" | tr -d ' ')p" "$STUB/script" > "$STUB/line" ;;
+        "shell input keycombination "*) printf '~ $\n' > "$STUB/line" ;;
+      esac
+    }
+    eval "$(sed -n '/^wait_line()/,/^}/p' "$HERE/ci-screenshots.sh")"
+    . "$HERE/ci-ui-audit.sh"
+    (expect_typed_at_prompt modalkeys "keys reach the shell") > /dev/null 2>&1
+    echo "$? $(wc -l < "$STUB/typed" | tr -d ' ')"
+  )"
+  check "typed keys, $1: status and typings" "$got" "$3"
+}
+typed_case right_first_time '~ $ modalkeys' "0 1"
+typed_case swapped_once '~ $ omdalkeys|~ $ modalkeys' "0 2"
+typed_case swapped_twice '~ $ omdalkeys|~ $ omdalkeys' "1 2"
+typed_case nothing_arrived '~ $|~ $ modalkeys' "1 1"
+
 # The producer-to-dump contract of the keyboard recheck (UI-38). The line below is the text the
 # app's unit test pins (KeyboardAutoHideTest, theDumpLinesAreTheTextTheAuditParses); it goes
 # through the real ui_field and recheck_field, as the audit reads the debug dump.

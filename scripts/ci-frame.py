@@ -6,12 +6,14 @@ and prints facts about painted pixels, so CI can check colours without an image 
   ci-frame.py status-bar          -> "same|different <bar> <below> <ratio>"
   ci-frame.py region X0 Y0 X1 Y1  -> "<background> <ratio>"
   ci-frame.py nav-icons Y0        -> "<background> <glyph> <ratio> all=<back>,<home>,<recents>"
+  ci-frame.py side-nav-icons X0 X1 -> the same for a bar on a side (columns X0..X1, any order)
   ci-frame.py glyph X0 Y0 X1 Y1   -> "<background> <glyph> <ratio>"
 
 Exit status 3 means the frame was cut short (nothing was measured).
 
 The ratio is the best WCAG contrast between any pixel of the region (the glyphs) and the
-background (for `nav-icons`, the worst of the three buttons, each against its own background). For `status-bar` the region is the clock's area and the background is the bar
+background (for the `nav-icons` modes, the worst of the three buttons, each against its own
+background). For `status-bar` the region is the clock's area and the background is the bar
 between the clock and the icons; for `region` it is the pixel at the right edge of the
 region's first row.
 """
@@ -75,18 +77,23 @@ def main() -> int:
                 if v > r:
                     r, g = v, c
         print("%s %s %.2f" % (hexc(bg), hexc(g), r))
-    elif mode == "nav-icons":
-        # The three-button bar: rows Y0.. of the frame. Each button is judged on its own: the
-        # bar is cut into thirds (Back, Home, Recents), the background of a third is its most
-        # common colour and its glyph is the pixel contrasting most with that background. One
-        # button that reads well says nothing about its neighbours, so the result is the worst
-        # of the three: "<background> <glyph> <ratio> all=<back>,<home>,<recents>".
-        y0 = int(sys.argv[2])
+    elif mode in ("nav-icons", "side-nav-icons"):
+        # The three-button bar: rows Y0.. of the frame, or for a bar on a side the columns
+        # X0..X1 over the whole height. Each button is judged on its own: the bar is cut into
+        # thirds along its length (Back, Home, Recents; top to bottom on a side), the background
+        # of a third is its most common colour and its glyph is the pixel contrasting most with
+        # that background. One button that reads well says nothing about its neighbours, so the
+        # result is the worst of the three: "<background> <glyph> <ratio> all=<a>,<b>,<c>".
+        if mode == "nav-icons":
+            y0 = int(sys.argv[2])
+            thirds = [(k * w // 3, y0, (k + 1) * w // 3, h) for k in range(3)]
+        else:
+            x0, x1 = int(sys.argv[2]), int(sys.argv[3])
+            thirds = [(x0, k * h // 3, x1, (k + 1) * h // 3) for k in range(3)]
         worst = None
         ratios = []
-        for k in range(3):
-            xa, xb = k * w // 3, (k + 1) * w // 3
-            counts = Counter(px(x, y) for y in range(y0, h) for x in range(xa, xb))
+        for xa, ya, xb, yb in thirds:
+            counts = Counter(px(x, y) for y in range(ya, yb) for x in range(xa, xb))
             bg = counts.most_common(1)[0][0]
             r, g = 0.0, bg
             for c in counts:
