@@ -523,9 +523,9 @@ class Svg2Vd(Scratch):
         proc = subprocess.run(["sh", os.path.join(TOOLS, "build.sh")], capture_output=True, text=True,
                               env=dict(os.environ, RES=out, PYTHONDONTWRITEBYTECODE="1"))
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        for layer in ("background", "foreground", "monochrome"):
-            with self.subTest(layer=layer):
-                name = f"ic_launcher_{layer}.xml"
+        for name in ("ic_launcher_background.xml", "ic_launcher_foreground.xml",
+                     "ic_launcher_monochrome.xml", "ic_notification.xml"):
+            with self.subTest(name=name):
                 with open(os.path.join(out, "drawable", name), "rb") as new, \
                         open(os.path.join(RES, "drawable", name), "rb") as old:
                     self.assertEqual(new.read(), old.read())

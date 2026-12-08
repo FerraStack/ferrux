@@ -12,6 +12,16 @@ A round `>_` prompt (chevron and pill cursor) with a light-to-ember gradient
 | `icon-512.png` | The 72 dp visible window, full-bleed at 512 px (store/listing icon). |
 | `preview.png` | Circle, squircle and rounded-square masks, plus 48 px light/dark/themed checks. |
 
+## Notification icon
+
+`ic_notification.svg` is the status-bar (notification small) icon, 24 x 24 dp, white on
+transparent. It is the glyph of `ic_launcher_monochrome.svg` with no new art: every
+coordinate and the stroke width are scaled by 0.4 and centred,
+`x' = 12 + (x - 52) * 0.4`, `y' = 12 + (y - 54.5) * 0.4`, so the 11.5 stroke becomes
+4.6 dp (about 3 dp when drawn at 16 dp, so no extra thickening) and the glyph keeps at
+least 2 dp of padding. `tools/build.sh` converts it to
+`android/app/src/main/res/drawable/ic_notification.xml`. Change both SVGs together.
+
 ## Provenance
 
 The SVG layers, `icon-512.png` and `preview.png` are taken unchanged from the approved
@@ -27,7 +37,7 @@ are generated from the three layer SVGs (108 x 108 dp viewport, gradients as
 plus monochrome (themed icon) layer.
 
 ```
-branding/icon/tools/build.sh    # SVG layers -> VectorDrawables (python3)
+branding/icon/tools/build.sh    # SVG layers + notification icon -> VectorDrawables (python3)
 branding/icon/tools/verify.sh   # (no arguments) VectorDrawables -> SVG -> PNG, compared with icon-512.png
 ```
 
