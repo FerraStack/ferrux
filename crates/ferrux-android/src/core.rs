@@ -55,8 +55,17 @@ pub fn is_bootstrapped() -> bool {
     layout().is_bootstrapped()
 }
 
-/// `[url, sha256, release]` of the bootstrap pinned for this ABI, if any.
+/// `[url, sha256, release]` of the bootstrap pinned for this ABI, if any. None when this install
+/// cannot use it: the packages are compiled for [`ferrux_env::PREFIX`], so an app under another
+/// applicationId (a debug build) is offered no setup and runs Android's shell.
 pub fn bootstrap_info() -> Option<[String; 3]> {
+    bootstrap_info_for(layout())
+}
+
+fn bootstrap_info_for(layout: &Layout) -> Option<[String; 3]> {
+    if !layout.matches_compiled_prefix() {
+        return None;
+    }
     let pin = PinnedBootstrap::current()?;
     Some([
         pin.url(),
@@ -274,6 +283,14 @@ mod tests {
             )
             .is_err()
         );
+    }
+
+    #[test]
+    fn bootstrap_is_offered_only_under_the_compiled_prefix() {
+        let release = bootstrap_info_for(&Layout::default());
+        assert_eq!(release.is_some(), PinnedBootstrap::current().is_some());
+        let debug = Layout::new("/data/data/dev.ferrux.debug/files");
+        assert_eq!(bootstrap_info_for(&debug), None);
     }
 
     #[test]

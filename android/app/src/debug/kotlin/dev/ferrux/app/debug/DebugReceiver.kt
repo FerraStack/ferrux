@@ -35,7 +35,7 @@ import kotlinx.coroutines.launch
  * `adb shell run-as <pkg> cat files/debug-screen.txt`) and to logcat.
  *
  * ```
- * adb shell am broadcast -a dev.ferrux.debug.DUMP_SCREEN -p dev.ferrux
+ * adb shell am broadcast -a dev.ferrux.debug.DUMP_SCREEN -p dev.ferrux.debug   (dev.ferrux for the emulator test APK)
  * ```
  *
  * Format: one `key=value` header line, then `---`, then the grid text.

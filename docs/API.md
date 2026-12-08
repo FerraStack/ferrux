@@ -53,6 +53,11 @@ also granted to apps signed with a known FerraStack key
 | Version meta-data | `dev.ferrux.api.VERSION` on the `<service>` | integer; lets clients check the API version **without binding** |
 | AIDL package | `dev.ferrux.api` | shipped in the `ferrux-client` artifact (§9) |
 
+Debug builds of Ferrux are `dev.ferrux.debug` and declare
+`dev.ferrux.debug.permission.API`; they have no Linux environment. Clients,
+their debug builds included, talk to `dev.ferrux` (CONTRIBUTING.md, "Debug
+builds").
+
 A client needs, in its manifest (the `ferrux-client` library merges these in):
 
 ```xml
