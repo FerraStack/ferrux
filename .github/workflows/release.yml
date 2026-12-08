@@ -150,6 +150,8 @@ jobs:
           aab=android/app/build/outputs/bundle/release/app-release.aab
           "$bt/zipalign" -c -P 16 -v 4 "$apk"
           "$bt/apksigner" verify --verbose "$apk"
+          package="$("$bt/aapt2" dump packagename "$apk")"
+          [ "$package" = dev.ferrux ] || { echo "::error::$apk is $package, not dev.ferrux"; exit 1; }
           jarsigner -verify "$aab"
           mkdir -p dist
           cp "$apk" "dist/ferrux-${VERSION}.apk"
@@ -197,8 +199,20 @@ jobs:
           set -euo pipefail
           cd dist
           sha256sum --check SHA256SUMS
+          # The top of the release text; GitHub's generated notes follow it.
+          sed "s/@VERSION@/${VERSION}/g" > "$RUNNER_TEMP/download-notes.md" <<'EOF'
+          ## Which file do I download?
+
+          - **Phones and tablets (arm64-v8a):** `ferrux-@VERSION@.apk`. It is the only APK; the same file also covers x86_64 (emulators, Chromebooks). 32-bit devices are not supported.
+          - `ferrux-@VERSION@.aab`: an app store bundle; it cannot be installed on a device.
+          - `SHA256SUMS`: checksums of the files above.
+
+          **Updating:** install the new APK over the old version; don't uninstall first. If Android says the package conflicts with an existing package, you have a non-release build installed: uninstall it first (in-app data is lost, including the Ferrux home folder and installed packages).
+
+          ferrux 1.0.0 was signed with a development key; if you have 1.0.0, uninstall it before installing this version.
+          EOF
           # Never overwrite an existing release's binaries on a rerun.
-          args=(--verify-tag --generate-notes --title "Ferrux ${TAG}")
+          args=(--verify-tag --notes-file "$RUNNER_TEMP/download-notes.md" --generate-notes --title "Ferrux ${TAG}")
           if [[ "$TAG" == *-* ]]; then
             args+=(--prerelease --latest=false)
           fi

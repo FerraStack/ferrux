@@ -22,3 +22,26 @@ Thanks for helping. Some ground rules:
 - **Design changes** that touch architecture (engine, renderer, IPC, package
   layout) should get an issue first. Reference
   [docs/RESEARCH.md](docs/RESEARCH.md) where it applies.
+
+## Debug builds
+
+Anything not signed with the release key (every `debug` build, and the release
+variant under `-Pferrux.signReleaseWithDebugKey`) is a separate app:
+applicationId `dev.ferrux.debug`, version suffix `-debug`, launcher label
+"Ferrux (debug)". It installs beside a released Ferrux and cannot take its place
+or block its next update.
+
+Ferrux's packages are compiled for `/data/data/dev.ferrux/files/usr`, so a
+`dev.ferrux.debug` install has no Linux environment: it offers no first-run setup
+and its sessions run Android's `/system/bin/sh`.
+
+- **On an emulator**, with the environment:
+  `./gradlew :app:assembleDebug -Pferrux.emulatorTestApk=true` keeps `dev.ferrux`
+  and packages x86_64 only, so no phone can install it. CI's emulator jobs (and
+  Ferride's cross-app test) use this build.
+- **On a phone**, with the environment: use a release build signed with your own
+  keystore (`KEYSTORE_PATH`, `STORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`). It
+  has the id `dev.ferrux`, so uninstall a released Ferrux first.
+- **Clients** (Ferride, `ferrux-client`) talk to `dev.ferrux` by default, also in
+  their debug builds; none of them binds `dev.ferrux.debug` unless it passes that
+  package name and requests `dev.ferrux.debug.permission.API` itself.

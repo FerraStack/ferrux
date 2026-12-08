@@ -47,7 +47,7 @@ class BootstrapInstaller(private val context: Context) {
 
     @Volatile private var worker: Thread? = null
 
-    /** Whether there is a bootstrap for this device's ABI at all. */
+    /** Whether there is a bootstrap for this install at all: its ABI and its applicationId. */
     val available: Boolean get() = FerruxAppNative.bootstrapInfo() != null
 
     /** Starts (or restarts after a failure) the download and install. */

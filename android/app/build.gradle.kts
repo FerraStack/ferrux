@@ -25,6 +25,8 @@ android {
         targetSdk = 36
         versionCode = 3
         versionName = "1.1.0"
+        // The launcher label; builds not signed with the release key replace it (see buildTypes).
+        manifestPlaceholders["appLabel"] = "@string/app_name"
     }
 
     dependenciesInfo {
@@ -40,6 +42,21 @@ android {
         .map { it.isEmpty() || it.toBoolean() }
         .getOrElse(false)
 
+    // A build that is not signed with the release key is a different app, "Ferrux (debug)"
+    // (<applicationId>.debug): it installs beside a release install and never takes its place or
+    // blocks its next update. Ferrux's packages are compiled for /data/data/<applicationId>/files/usr,
+    // so such a build has no Linux environment (Android's /system/bin/sh only).
+    //
+    // The one exception is for emulator tests, which need that environment:
+    // -Pferrux.emulatorTestApk=true keeps the release applicationId in the debug build and packages
+    // x86_64 only, so the APK cannot be installed on a phone. CONTRIBUTING.md, "Debug builds".
+    val emulatorTestApk = providers.gradleProperty("ferrux.emulatorTestApk")
+        .map { it.isEmpty() || it.toBoolean() }
+        .getOrElse(false)
+    val debugApplicationIdSuffix = ".debug"
+    val debugVersionNameSuffix = "-debug"
+    val debugAppLabel = "Ferrux (debug)"
+
     signingConfigs {
         create("release") {
             if (releaseKeystoreFile != null) {
@@ -52,6 +69,15 @@ android {
     }
 
     buildTypes {
+        debug {
+            if (emulatorTestApk) {
+                ndk { abiFilters += "x86_64" }
+            } else {
+                applicationIdSuffix = debugApplicationIdSuffix
+            }
+            versionNameSuffix = debugVersionNameSuffix
+            manifestPlaceholders["appLabel"] = debugAppLabel
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -60,6 +86,9 @@ android {
                 signingConfig = signingConfigs.getByName("release")
             } else if (signReleaseWithDebugKey) {
                 signingConfig = signingConfigs.getByName("debug")
+                applicationIdSuffix = debugApplicationIdSuffix
+                versionNameSuffix = debugVersionNameSuffix
+                manifestPlaceholders["appLabel"] = debugAppLabel
             }
         }
     }

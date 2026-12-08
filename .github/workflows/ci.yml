@@ -138,6 +138,9 @@ jobs:
         run: |
           apk=android/app/build/outputs/apk/debug/app-debug.apk
           ls -l "$apk"
+          # A phone-installable debug build must not carry the release applicationId.
+          package="$("$ANDROID_SDK_ROOT/build-tools/36.0.0/aapt2" dump packagename "$apk")"
+          [ "$package" = dev.ferrux.debug ] || { echo "::error::$apk is $package, not dev.ferrux.debug"; exit 1; }
           unzip -l "$apk" | grep -E 'lib/(arm64-v8a|x86_64)/libferrux.so'
           # libferrux.so has the terminal natives; a second library would mean a
           # second session manager (docs/REUSE.md).
@@ -155,7 +158,7 @@ jobs:
           aapt2="$ANDROID_SDK_ROOT/build-tools/36.0.0/aapt2"
           apk=android/app/build/outputs/apk/debug/app-debug.apk
           "$aapt2" dump xmltree --file AndroidManifest.xml "$apk" > manifest.txt
-          grep -A8 'E: permission' manifest.txt | grep -q 'dev.ferrux.permission.API'
+          grep -A8 'E: permission' manifest.txt | grep -q 'dev.ferrux.debug.permission.API'
           # protectionLevel signature (0x2) | knownSigner (0x8000000)
           grep -A8 'E: permission' manifest.txt | grep protectionLevel | tee /dev/stderr | grep -q '=0x08000002'
           grep -A12 'FerruxApiService' manifest.txt | grep -q 'dev.ferrux.api.action.BIND'
@@ -168,6 +171,26 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ferrux-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      # The emulator jobs need the Linux environment, which only works under the release
+      # applicationId: the same debug build again with that id, x86_64 only (no phone installs it).
+      - name: Emulator test APK (release applicationId, x86_64 only)
+        run: |
+          (cd android && ./gradlew --max-workers=4 :app:assembleDebug -Pferrux.emulatorTestApk=true \
+            -Pferrux.skipCargo=true -Pferrux.api.knownSigners="$KNOWN_SIGNER")
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          bt="$ANDROID_SDK_ROOT/build-tools/36.0.0"
+          package="$("$bt/aapt2" dump packagename "$apk")"
+          [ "$package" = dev.ferrux ] || { echo "::error::$apk is $package, not dev.ferrux"; exit 1; }
+          abis="$(unzip -Z1 "$apk" | sed -n 's|^lib/\([^/]*\)/.*|\1|p' | sort -u)"
+          [ "$abis" = x86_64 ] || { echo "::error::emulator test APK packages: $abis"; exit 1; }
+          unzip -Z1 "$apk" | grep -x 'lib/x86_64/libferrux.so'
+          "$bt/aapt2" dump xmltree --file AndroidManifest.xml "$apk" > manifest-emulator.txt
+          grep -A8 'E: permission' manifest-emulator.txt | grep -q 'dev.ferrux.permission.API'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ferrux-emulator-test-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: API test APKs (sample client, re-signed copies)
@@ -224,7 +247,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: ferrux-debug-apk
+          name: ferrux-emulator-test-apk
           path: apk
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
