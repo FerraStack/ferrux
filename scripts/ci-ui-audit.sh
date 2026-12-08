@@ -110,7 +110,9 @@ expect_typed_at_prompt() {
   for attempt in 1 2; do
     assert_prompt_empty "$what: before typing '$word'"
     adb shell input text "$word"
-    if line="$(wait_line "~ \$ $word")"; then
+    # wait_line matches the end of the line; the whole line must be the prompt and the word.
+    if line="$(wait_line "~ \$ $word")" && line="$(grid_lines | grep -v '^$' | tail -n1)" &&
+      [ "$line" = "~ \$ $word" ]; then
       log "ok: $what"
       return 0
     fi
@@ -124,13 +126,17 @@ expect_typed_at_prompt() {
 }
 
 # assert_no_keys_behind_settings: keys were just sent at the open Settings, with the shell behind it
-# back at its prompt. After a short wait for late keys, that prompt must still be empty: any text
-# there is a leak, including a command that a leaked DPAD_UP recalled.
+# back at its prompt. After a short wait for late keys, the word must be nowhere on the screen and
+# that prompt must still be empty: any text there is a leak, including swapped letters or a command
+# that a leaked DPAD_UP recalled.
 assert_no_keys_behind_settings() {
   local dump
   sleep 2
   dump="$(fresh_screen)" || fail "could not read a fresh terminal dump with Settings open"
   grep -Fx 'MODAL-OSC-SENT' <<< "$dump" > /dev/null || fail "fresh dump lacks the OSC fixture marker"
+  if grep -F modalkeys <<< "$dump" > /dev/null; then
+    fail "physical keys reached the shell behind Settings"
+  fi
   assert_prompt_empty "physical keys reached the shell behind Settings" "$dump"
 }
 

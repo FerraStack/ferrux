@@ -231,12 +231,14 @@ typed_case late_leak '~ $ modalkeysmodalkeys|~ $ modalkeys' "1 1"
 typed_case first_keys_lost '~ $ alkeys|~ $ modalkeys' "1 1"
 typed_case extra_key_in_front '~ $ kmodalkeys|~ $ modalkeys' "1 1"
 typed_case other_letter_same_length '~ $ modalkeyz|~ $ modalkeys' "1 1"
+typed_case text_before_the_prompt 'x~ $ modalkeys|~ $ modalkeys' "1 1"
 # Text already at the prompt fails before anything is typed.
 typed_case line_not_empty '~ $ modalkeys' "1 0" '~ $ x'
 
 # leak_case <name> <prompt line behind Settings> <expected rc> [line that arrives during the wait]
-# [dump: ok|unreadable|no-marker]: assert_no_keys_behind_settings with the real fresh_screen and
-# dump_screen against a stub terminal. The stub starts with an older dump of an untouched prompt,
+# [dump: ok|unreadable|no-marker]: the lines audit_settings_modal runs between typing at the open
+# Settings and its clipboard check, with the real fresh_screen and dump_screen against a stub
+# terminal. The stub starts with an older dump of an untouched prompt,
 # which must never be what is judged.
 leak_case() {
   local got
@@ -263,7 +265,15 @@ leak_case() {
     }
     eval "$(sed -n '/^dump_screen()/,/^}/p;/^fresh_screen()/,/^}/p' "$HERE/ci-screenshots.sh")"
     . "$HERE/ci-ui-audit.sh"
-    (assert_no_keys_behind_settings) > /dev/null 2>&1
+    block="$(awk '/^audit_settings_modal\(\)/ { inside = 1 }
+      inside && /ui_field clipboard\)" = "\$before"/ { exit }
+      typed { print }
+      inside && /adb shell input text modalkeys$/ { typed = 1 }' "$HERE/ci-ui-audit.sh")"
+    [ -n "$block" ] || { echo "no leak check found in audit_settings_modal"; exit 0; }
+    eval "after_typing() { local dump
+$block
+}"
+    (after_typing) > /dev/null 2>&1
     echo "$?"
   )"
   check "keys behind Settings, $1: status" "$got" "$3"
@@ -273,14 +283,10 @@ leak_case full_leak_after_recall '~ $ sh osc52-modal.shmodalkeys' 1
 leak_case extra_key_then_word '~ $ xmodalkeys' 1
 leak_case swapped_letters '~ $ omdalkeys' 1
 leak_case recall_only '~ $ sh osc52-modal.sh' 1
+leak_case word_submitted_and_scrolled_up $'~ $ modalkeys\nsh: modalkeys: not found\n~ $' 1
 leak_case arrives_during_the_wait '~ $' 1 '~ $ modalkeys'
 leak_case unreadable_dump '~ $' 1 '' unreadable
 leak_case dump_without_the_marker '~ $' 1 '' no-marker
-# The audit makes this check right after typing at the open Settings.
-awk '/^audit_settings_modal\(\)/ { inside = 1 }
-  inside && /adb shell input text modalkeys/ { getline; found = ($1 == "assert_no_keys_behind_settings"); exit }
-  END { exit !found }' "$HERE/ci-ui-audit.sh"
-check "the Settings audit checks for leaked keys right after typing" "$?" 0
 
 # The producer-to-dump contract of the keyboard recheck (UI-38). The line below is the text the
 # app's unit test pins (KeyboardAutoHideTest, theDumpLinesAreTheTextTheAuditParses); it goes
