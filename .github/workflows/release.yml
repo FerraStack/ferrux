@@ -207,7 +207,7 @@ jobs:
           - `ferrux-@VERSION@.aab`: an app store bundle; it cannot be installed on a device.
           - `SHA256SUMS`: checksums of the files above.
 
-          **Updating:** install the new APK over the old version; don't uninstall first. If Android says the package conflicts with an existing package, you have a non-release build installed: uninstall it first (in-app data is lost, including the Ferrux home folder and installed packages).
+          **Updating:** install the new APK over the old version. If Android says the package conflicts with an existing package, you have a non-release build installed: uninstall it first (in-app data is lost, including the Ferrux home folder and installed packages).
 
           ferrux 1.0.0 was signed with a development key; if you have 1.0.0, uninstall it before installing this version.
           EOF
