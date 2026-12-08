@@ -11,8 +11,10 @@ import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertTopPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,13 +34,20 @@ class NavigationBarBackdropTest {
 
     private fun strip(edge: String) = compose.onNodeWithTag("nav-backdrop-$edge")
 
+    /** No strip with any area on [edge]. A zero-size node has no bounds to assert on. */
+    private fun assertNothingPainted(edge: String) {
+        val painted = compose.onAllNodesWithTag("nav-backdrop-$edge").fetchSemanticsNodes()
+            .filter { it.size.width > 0 && it.size.height > 0 }
+        assertTrue("the $edge strip takes no space", painted.isEmpty())
+    }
+
     @Test
     fun aBarOnTheRightIsBackedOverItsWholeHeight() {
         show(WindowInsets(top = 24.dp, right = 48.dp))
         strip("end").assertWidthIsEqualTo(48.dp).assertHeightIsEqualTo(320.dp)
             .assertLeftPositionInRootIsEqualTo(592.dp)
-        strip("start").assertWidthIsEqualTo(0.dp)
-        strip("bottom").assertHeightIsEqualTo(0.dp)
+        assertNothingPainted("start")
+        assertNothingPainted("bottom")
     }
 
     @Test
@@ -46,8 +55,8 @@ class NavigationBarBackdropTest {
         show(WindowInsets(left = 48.dp, top = 24.dp))
         strip("start").assertWidthIsEqualTo(48.dp).assertHeightIsEqualTo(320.dp)
             .assertLeftPositionInRootIsEqualTo(0.dp)
-        strip("end").assertWidthIsEqualTo(0.dp)
-        strip("bottom").assertHeightIsEqualTo(0.dp)
+        assertNothingPainted("end")
+        assertNothingPainted("bottom")
     }
 
     @Test
@@ -55,7 +64,7 @@ class NavigationBarBackdropTest {
         show(WindowInsets(top = 24.dp, bottom = 48.dp))
         strip("bottom").assertWidthIsEqualTo(640.dp).assertHeightIsEqualTo(48.dp)
             .assertTopPositionInRootIsEqualTo(272.dp)
-        strip("start").assertWidthIsEqualTo(0.dp)
-        strip("end").assertWidthIsEqualTo(0.dp)
+        assertNothingPainted("start")
+        assertNothingPainted("end")
     }
 }
