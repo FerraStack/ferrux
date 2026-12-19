@@ -116,6 +116,9 @@ class FerruxSettings internal constructor(
     private val _cursorBlink = MutableStateFlow(false)
     val cursorBlink: StateFlow<Boolean> = _cursorBlink.asStateFlow()
 
+    private val _sessionTabs = MutableStateFlow(true)
+    val sessionTabs: StateFlow<Boolean> = _sessionTabs.asStateFlow()
+
     private val _extraKeys = MutableStateFlow(ExtraKeysPreset.TWO_ROWS)
     val extraKeys: StateFlow<ExtraKeysPreset> = _extraKeys.asStateFlow()
 
@@ -153,6 +156,7 @@ class FerruxSettings internal constructor(
         _theme.value = prefs[THEME] ?: DEFAULT_THEME
         _cursorStyle.value = enumOf(prefs[CURSOR_STYLE], CursorStyle.BLOCK)
         _cursorBlink.value = prefs[CURSOR_BLINK] ?: false
+        _sessionTabs.value = prefs[SESSION_TABS] ?: true
         _extraKeys.value = enumOf(prefs[EXTRA_KEYS], ExtraKeysPreset.TWO_ROWS)
         _bell.value = enumOf(prefs[BELL], BellMode.VIBRATE)
     }
@@ -195,6 +199,11 @@ class FerruxSettings internal constructor(
         return scope.launch { store.edit { it[CURSOR_BLINK] = blink } }
     }
 
+    fun setSessionTabs(visible: Boolean): Job {
+        _sessionTabs.value = visible
+        return scope.launch { store.edit { it[SESSION_TABS] = visible } }
+    }
+
     fun setExtraKeys(value: ExtraKeysPreset): Job {
         _extraKeys.value = value
         return scope.launch { store.edit { it[EXTRA_KEYS] = value.name } }
@@ -233,6 +242,7 @@ class FerruxSettings internal constructor(
         internal val THEME = stringPreferencesKey("theme")
         internal val CURSOR_STYLE = stringPreferencesKey("cursor_style")
         internal val CURSOR_BLINK = booleanPreferencesKey("cursor_blink")
+        internal val SESSION_TABS = booleanPreferencesKey("session_tabs")
         internal val EXTRA_KEYS = stringPreferencesKey("extra_keys")
         internal val BELL = stringPreferencesKey("bell")
 

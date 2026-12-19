@@ -116,6 +116,9 @@ android {
         unitTests.isReturnDefaultValues = true
         // Robolectric (Compose UI tests) needs the merged resources and manifest.
         unitTests.isIncludeAndroidResources = true
+        if (System.getenv("GITHUB_ACTIONS") == "true") {
+            unitTests.all { it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2") }
+        }
     }
 }
 

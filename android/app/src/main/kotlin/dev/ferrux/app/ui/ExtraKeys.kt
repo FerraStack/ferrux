@@ -3,6 +3,8 @@ package dev.ferrux.app.ui
 
 import android.os.SystemClock
 import android.view.HapticFeedbackConstants
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -293,17 +295,28 @@ private fun KeyCell(
 
     val keysBackground = TerminalColors.ExtraKeysBackground
     val onceBackground = lerp(keysBackground, TerminalColors.Accent, ONCE_TINT)
-    val background = when {
-        state == ModState.Locked -> TerminalColors.Accent
-        state == ModState.Once -> onceBackground
-        pressed -> TerminalColors.KeyPressed
-        else -> Color.Transparent
+    val chrome = LocalChrome.current
+    val base = when (key) {
+        is ExtraKey.Action -> chrome.selectedSegment
+        is ExtraKey.Toggle -> lerp(chrome.surface, chrome.foreground, 0.05f)
+        else -> chrome.surface
     }
+    val background by animateColorAsState(
+        targetValue = when {
+            state == ModState.Locked -> chrome.accent
+            state == ModState.Once -> onceBackground
+            pressed -> chrome.keyPressed
+            else -> base
+        },
+        animationSpec = tween(if (pressed) 35 else 110),
+        label = "extra key surface",
+    )
     val content = when (state) {
         ModState.Locked -> TerminalColors.OnAccent
         // The accent on its own tint is below the text minimum on several themes.
         ModState.Once -> TerminalColors.Accent.withContrast(onceBackground, keysBackground)
-        ModState.Off -> TerminalColors.KeyLabel
+        ModState.Off -> if (key is ExtraKey.Action) chrome.onSelectedSegment.withContrast(base, chrome.keyPressed)
+            else chrome.keyLabel.withContrast(base, chrome.keyPressed)
     }
 
     // The cell is the touch target (the full row height and its share of the width); the
@@ -368,7 +381,7 @@ private fun KeyCell(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 2.dp, vertical = 3.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(RoundedCornerShape(9.dp))
                 .background(background),
         ) {
             val icon = when (key) {

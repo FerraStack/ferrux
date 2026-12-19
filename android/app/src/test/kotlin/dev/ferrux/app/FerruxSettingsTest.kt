@@ -40,6 +40,15 @@ class FerruxSettingsTest {
     }
 
     @Test
+    fun sessionTabsCanBeHiddenAcrossRestarts() {
+        withSettings { settings ->
+            assertTrue(settings.sessionTabs.value)
+            settings.setSessionTabs(false).join()
+        }
+        withSettings { assertFalse(it.sessionTabs.value) }
+    }
+
+    @Test
     fun fontSizeDefaultsToNull() {
         withSettings { assertNull(it.fontSizeSp.value) }
     }

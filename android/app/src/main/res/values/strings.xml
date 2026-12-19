@@ -2,6 +2,11 @@
 <resources>
     <string name="app_name">Ferrux</string>
     <string name="sessions">Sessions</string>
+    <string name="tab_show_sessions">Manage sessions</string>
+    <string name="tab_session">Terminal %1$d, %2$s</string>
+    <string name="tab_exited">%1$s, exited with status %2$d</string>
+    <string name="settings_session_tabs">Session tabs</string>
+    <string name="settings_session_tabs_summary">Switch terminals and start a session above the prompt. Tabs hide when space is tight.</string>
     <string name="new_session">New session</string>
     <string name="kill_session">Kill session</string>
     <!-- Drawer row menu; %1$s is the session's name. -->
