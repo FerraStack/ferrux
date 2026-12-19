@@ -401,7 +401,9 @@ impl Host {
             SpawnConfig::new(program).arg0(arg0.as_str())
         };
         config.exec_mode = self.exec_mode_for(&config.program);
-        config = config.args(req.argv[1..].iter().map(String::as_str)).cwd(cwd);
+        config = config
+            .args(req.argv[1..].iter().map(String::as_str))
+            .cwd(cwd);
         config.env = env.into_iter().map(|(k, v)| (k.into(), v.into())).collect();
         if matches!(config.exec_mode, ExecMode::Linker { .. })
             && !config
