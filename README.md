@@ -362,4 +362,5 @@ or **Settings → About Ferrux → Credits and licenses** for the offline texts.
 The optional [package repository](https://github.com/FerraStack/ferrux-packages)
 forks [the Termux Google Play package build](https://github.com/termux-play-store/termux-packages)
 and supplies [termux-exec](https://github.com/termux-play-store/termux-exec).
-Individual packages retain their licenses. See [distribution checks](docs/DISTRIBUTION.md).
+Individual packages retain their licenses. Find [package sources and patches by version](docs/package-sources/README.md)
+and consult the [distribution checks](docs/DISTRIBUTION.md) before updating packages.

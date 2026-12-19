@@ -1,0 +1,485 @@
+repository_arch	binary_package	version	in_bootstrap	recipe	recipe_license	build_commit	deb_filename	deb_sha256
+aarch64	apr	1.7.6-2	no	apr	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	apr_1.7.6-2_aarch64.deb	e808d87f9e9830cc098d66ff423207baa01137e613c3a6a5d32c5711f13fb72c
+aarch64	apr-static	1.7.6-2	no	apr	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	apr-static_1.7.6-2_aarch64.deb	6f5653da11b97f2e1bfd00f7b10649339baa80a52254e048f70f472ce75df602
+aarch64	apr-util	1.6.5	no	apr-util	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	apr-util_1.6.5_aarch64.deb	2da21d2c5515f1930c93c03abdedeb2b73739147a45a87a8d11527b44cb9387e
+aarch64	apr-util-static	1.6.5	no	apr-util	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	apr-util-static_1.6.5_aarch64.deb	62038be5ae0c585a995b7e0bd5866db32a79f733a2323fcbcc283c78db10ac32
+aarch64	apt	3.3.3	yes	apt	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	apt_3.3.3_aarch64.deb	64ca6cde1570263427a851787bbb9a9a375740eba6330b7227957f139777922a
+aarch64	apt-ftparchive	3.3.3	no	apt	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	apt-ftparchive_3.3.3_aarch64.deb	cfb5e81e5c1bcad42808a6ad47fe80f6322aa6b63947a7e98d4bf5291794fd89
+aarch64	apt-transport-tor	3.3.3	no	apt	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	apt-transport-tor_3.3.3_all.deb	1b7ca3d09bebdfd7aa6cf11de78b801ac168160a3cfad768fb788de6004243cd
+aarch64	attr	2.6.0	yes	attr	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	attr_2.6.0_aarch64.deb	cbf61a45ceca8c89c484fd38660755ceaed1c831dc63c0fd901831783a3bfe93
+aarch64	attr-static	2.6.0	no	attr	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	attr-static_2.6.0_aarch64.deb	80484514daa04b83af3f2f7456c51da75ed22c3b74a9f3a62b1d8dd8d1d8f764
+aarch64	bash	5.3.20	yes	bash	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	bash_5.3.20_aarch64.deb	4c20d8be7c4ca9292499484ca1f0f424c9a924081f657cba6e127066ab6f4376
+aarch64	bash-completion	2.18.0	no	bash-completion	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	bash-completion_2.18.0_all.deb	8977af979d871795d390f3cb0ef8f29174623b46fd8edf79264a3b86e8086e72
+aarch64	blk-utils	2.42.4	no	util-linux	GPL-3.0-or-later, GPL-2.0-or-later, LGPL-2.1-or-later, BSD 3-Clause, BSD, ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	blk-utils_2.42.4_aarch64.deb	f3b7ff808a3c3a1dab7fc88cb12769086bb4b3541267333e964968b02a32524f
+aarch64	brotli	1.2.0	no	brotli	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	brotli_1.2.0_aarch64.deb	7e358e976ced6f07900efd44e03fbbd91c6974e6d633e46058d5324335c2575f
+aarch64	bzip2	1.0.8-8	no	libbz2	BSD	50e039b54f0c57a9244e6dea97bb71fe69e1042b	bzip2_1.0.8-8_aarch64.deb	05206ab9df2e5fb498bd732fea2089b55edaf82d69bea012ea704114eb71d2bd
+aarch64	ca-certificates	1:2026.10.20	yes	ca-certificates	MPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	ca-certificates_1_2026.10.20_all.deb	5dd4e1d21e98a34a8d2b91cf82cebbe4133f30bb34c000e4e9a1b5fd580da6f0
+aarch64	ca-certificates-java	1:2026.10.20	no	ca-certificates	MPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	ca-certificates-java_1_2026.10.20_all.deb	56bb6354d3c6448c4cc66ed5060699ca2111679023e549f9599b0eef998a5985
+aarch64	coreutils	9.12	yes	coreutils	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	coreutils_9.12_aarch64.deb	e3c6be0c610ec910e696f3dafb615ca8bce86d36c7404d71d9dd20a62fd1bd37
+aarch64	curl	8.23.0	yes	libcurl	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	curl_8.23.0_aarch64.deb	29d18e7fa8443d8a09b82d8b77f9ca0bf1c5720f27841332fe139917dddb18e1
+aarch64	dash	0.5.13.5	yes	dash	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	dash_0.5.13.5_aarch64.deb	734d95d65706255d0e0e978493d9d709e872f1f792461bd79a448cde22656008
+aarch64	db	18.1.40-6	no	libdb	AGPL-3.0-only	50e039b54f0c57a9244e6dea97bb71fe69e1042b	db_18.1.40-6_aarch64.deb	2cb8fc80f4e14f68d9f0903276b93b226a8fb00a053ff09607dd5520847bcf0b
+aarch64	debianutils	5.24	yes	debianutils	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	debianutils_5.24_aarch64.deb	8c09b131565e1554295b8e2e07fabb058468d57e8495c931394dba745670889e
+aarch64	diffutils	3.12-2	yes	diffutils	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	diffutils_3.12-2_aarch64.deb	9f0a28ed4b499b9772cd57d6cfff1867e2024d18e0d1e4d55a792d31ce8ab753
+aarch64	docbook-xml	5.1-1	no	docbook-xml	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	docbook-xml_5.1-1_all.deb	ffc3e28f75070e121822435756013f22188e3efdda16d2bc6b5ddf2d2160c05d
+aarch64	docbook-xsl	1.79.2-4	no	docbook-xsl	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	docbook-xsl_1.79.2-4_all.deb	0c3b69077fd1b7de4085b91e61a05a908daaad2a6947100605bea7f857b6f016
+aarch64	dos2unix	7.5.7	yes	dos2unix	BSD 2-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	dos2unix_7.5.7_aarch64.deb	74275c4f5571c976e1cc20cad5cdb0d1073e5dce11eb0b61f1649184ddf33ad2
+aarch64	doxygen	1.18.0	no	doxygen	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	doxygen_1.18.0_aarch64.deb	a5fde6be677db4436d754da287e6771f448641f3ec0cabdcf19af4b334d1a001
+aarch64	dpkg	1.22.6-5	yes	dpkg	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	dpkg_1.22.6-5_aarch64.deb	5a94cab552f019b35e535be7d92e0629554c0a498a5b7db72eea2e1f98693053
+aarch64	dpkg-perl	1.22.6-5	no	dpkg	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	dpkg-perl_1.22.6-5_all.deb	90969d9e84832a6d5565c1b7e1dcb170efcceba0f6d4cc1d998322b3e8ea7360
+aarch64	dpkg-scanpackages	1.22.6-5	no	dpkg	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	dpkg-scanpackages_1.22.6-5_all.deb	98f256e7030cf1876d59f3d691a0ac5850170a5120a708980b713e069786f6fa
+aarch64	ed	1.22.6	yes	ed	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	ed_1.22.6_aarch64.deb	46b49e9a1673feaf632aea141e784e58e739568c242b101cddfb26cfcf35c7c9
+aarch64	fdisk	2.42.4	no	util-linux	GPL-3.0-or-later, GPL-2.0-or-later, LGPL-2.1-or-later, BSD 3-Clause, BSD, ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	fdisk_2.42.4_aarch64.deb	be8058b9cb73cedd79d2ee4273e0d34eaf38a914d66701ee52738522ed1a8106
+aarch64	file	5.48-3	no	libmagic	BSD 2-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	file_5.48-3_aarch64.deb	7159b5a289c73c0acf0d6ef03d8421bda5fac8176ca5c7461683737e71fbb6ad
+aarch64	findutils	4.11.0	yes	findutils	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	findutils_4.11.0_aarch64.deb	212a5ff21e68e96f7b941946864da08168d203cf4ca98ed670694acbd36847be
+aarch64	fontconfig	2.18.3	no	fontconfig	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	fontconfig_2.18.3_aarch64.deb	89e287a44afdf524f1193da60d6ccd367ce99e2951f61da8f8930045d82debea
+aarch64	fontconfig-static	2.18.3	no	fontconfig	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	fontconfig-static_2.18.3_aarch64.deb	486aeb8fbec222fb71a8e00df29892dc15c8077ee13e33eb83a2300e1be33310
+aarch64	fontconfig-utils	2.18.3	no	fontconfig	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	fontconfig-utils_2.18.3_aarch64.deb	accb2b11e16e1464aca5c53ea33ef5f845fb842695a572bf7bfd8035574b1154
+aarch64	freetype	2.15.0	no	freetype	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	freetype_2.15.0_aarch64.deb	dfb968fc1fa8907e6dbf54b84657122df7f395f2f711dc217e747f1a46f6cd39
+aarch64	freetype-static	2.15.0	no	freetype	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	freetype-static_2.15.0_aarch64.deb	fbe4112574730afb3d835e8ee378a4f105d9077df990aeaf60357123d62f3871
+aarch64	gawk	5.4.1	yes	gawk	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	gawk_5.4.1_aarch64.deb	56a3390f14549da16fe3a24414258483b3e2458d79c6d11fe7148a39f6d65c52
+aarch64	gawk-static	5.4.1	no	gawk	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	gawk-static_5.4.1_aarch64.deb	9318f55a9e11f9ece6ac6dfd62109e59636847d99553ecff1dac0392f04b5fb4
+aarch64	gdbm	1.26-1	no	gdbm	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	gdbm_1.26-1_aarch64.deb	2b0f39695c31820898a44bd5692dd9d647d472e909c280e7d780aa98f89607c0
+aarch64	gdbm-static	1.26-1	no	gdbm	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	gdbm-static_1.26-1_aarch64.deb	af125ce3da6508c0b49426c8a9074bb0a1b64b589bfacc74b84acf467cf79023
+aarch64	git	2.56.0	no	git	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	git_2.56.0_aarch64.deb	9039f72659295603ca101556ef8dccb0390d755edbff07a20b327102662045a5
+aarch64	git-svn	2.56.0	no	git	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	git-svn_2.56.0_all.deb	b77f1d6c8d468820d57ddf27e4ad8835b5ec04e4ae557721d47359f84d20046f
+aarch64	gnupg	2.5.24	no	gnupg	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	gnupg_2.5.24_aarch64.deb	ba081512a004e64e423cd8690697e90dbbd4f4019bff8dd37aeaeef260c84269
+aarch64	gnutls	3.8.13-1	no	libgnutls	LGPL-2.1, GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	gnutls_3.8.13-1_aarch64.deb	c96639d5ab2f7890324fb57099a1ccd52d79dc794509ab3dd6625781a5d39236
+aarch64	gpgv	2.5.24	yes	gnupg	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	gpgv_2.5.24_aarch64.deb	0f37c0a3213baa17ebb653331fd1ede7653d88a8a98ef9cfbaffaa4bea2f9d53
+aarch64	grep	3.12-3	yes	grep	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	grep_3.12-3_aarch64.deb	eef330b7aea548fc3b7113ffee6f3c2b8a01ce7a8bb87b14d9d1cac6020297e5
+aarch64	iconv	1.19	no	libiconv	LGPL-2.1, GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	iconv_1.19_aarch64.deb	55043b5ba7a53d5e5e8ae8d2284260e3e9796d3d8bd89059a2036234c3e6b2b8
+aarch64	inetutils	2.8-1	yes	inetutils	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	inetutils_2.8-1_aarch64.deb	12b0d2877c70f54f6dcdbb6389655ed092a4424a64ab5bb0e6c0f3a6728405e7
+aarch64	krb5	1.22.2	no	krb5	custom	50e039b54f0c57a9244e6dea97bb71fe69e1042b	krb5_1.22.2_aarch64.deb	8aa19ce53f87888525f2fa45190551b993afad7e062c1cd340bd311620af6ade
+aarch64	ldns	1.9.2	no	ldns	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	ldns_1.9.2_aarch64.deb	7f77a398eedfb059dc65ee225f8228b989dfb807f430098ac4090215e0a0ac07
+aarch64	ldns-static	1.9.2	no	ldns	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	ldns-static_1.9.2_aarch64.deb	077a1ddd27ea7455589e8d6cf2bd90209e651075f63f319be57a4c8c48fc729e
+aarch64	less	710	yes	less	GPL-3.0, custom	50e039b54f0c57a9244e6dea97bb71fe69e1042b	less_710_aarch64.deb	c1c9e33550274a9bf7c51068f7897e7f05446163f34cc04d1fd794559e8b7c49
+aarch64	libacl	2.4.0	yes	libacl	LGPL-2.1, GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libacl_2.4.0_aarch64.deb	d7da0e3630b98d7aacdde3ebed9e3e4fa039db3a7053093ac23fbf85a22ab1fd
+aarch64	libacl-static	2.4.0	no	libacl	LGPL-2.1, GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libacl-static_2.4.0_aarch64.deb	d0f1e3aa755babf3d100318fea38a2bd15f8e307cdb485687ecda9dd48a654d4
+aarch64	libandroid-execinfo	0.1-3	no	libandroid-execinfo	BSD 2-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libandroid-execinfo_0.1-3_aarch64.deb	34cd022cd9ade234ae6a4ae7cd4af2f41a0be97e45f7bd2092d6bb0e9cf90d7b
+aarch64	libandroid-execinfo-static	0.1-3	no	libandroid-execinfo	BSD 2-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libandroid-execinfo-static_0.1-3_aarch64.deb	92720c9a2b86e16dd976a1eba482f06e42266bee019d1830d2aa38f86808b76c
+aarch64	libandroid-glob	0.7-2	yes	libandroid-glob	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libandroid-glob_0.7-2_aarch64.deb	b7e711cf81f00fb88f0421b121c9e078db006bac00d94847b9e00c059969d085
+aarch64	libandroid-posix-semaphore	0.1-4	yes	libandroid-posix-semaphore	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libandroid-posix-semaphore_0.1-4_aarch64.deb	f719f2dea0bf148cdedc9fe13f4453cafdb863b18720abb1fefa6ce2a9e72d31
+aarch64	libandroid-posix-semaphore-static	0.1-4	no	libandroid-posix-semaphore	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libandroid-posix-semaphore-static_0.1-4_aarch64.deb	3a3068e0092ebc761aca04ed7b1775a32e2013c1ceaf8a38ee043b4904be836f
+aarch64	libandroid-selinux	14.0.0.11-1	yes	libandroid-selinux	Public Domain	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libandroid-selinux_14.0.0.11-1_aarch64.deb	c1c1f3bcfeee55e85898549763bdc49f5a6599974210dca19c9ec0a90324b984
+aarch64	libandroid-spawn	0.4-2	no	libandroid-spawn	GPL-3.0	5730bd321f2e65f153d775a3311e403353e9db30	libandroid-spawn_0.4-2_aarch64.deb	72c24a649c2fa60b89bf4a0586327e10a1b478e786d24dbcd92963ff37508347
+aarch64	libandroid-support	28-1	yes	libandroid-support	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libandroid-support_28-1_aarch64.deb	1118c5efd224c53a33f41d7c8c39ec891aeec2c3de1f6baa64fb6f8a91d87b56
+aarch64	libandroid-utimes	0.5-2	no	libandroid-utimes	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libandroid-utimes_0.5-2_aarch64.deb	cd6d01805e0a761114317d312258c387e026997a84b92a455223a7641e709af8
+aarch64	libassuan	3.0.2-1	yes	libassuan	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libassuan_3.0.2-1_aarch64.deb	b8fd8fcec73bec0a8e49c6b7b17aabadea0083bdd13c6e61d3ebdb243ed66494
+aarch64	libassuan-static	3.0.2-1	no	libassuan	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libassuan-static_3.0.2-1_aarch64.deb	599f703b3cbe1062ac8d1c0bc0459af715722508832327c287f7dcc9624d0c41
+aarch64	libblkid	2.42.4	no	util-linux	GPL-3.0-or-later, GPL-2.0-or-later, LGPL-2.1-or-later, BSD 3-Clause, BSD, ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libblkid_2.42.4_aarch64.deb	5c862ea3f9bb84169b7ebfcfefa871344a8d53b8805c09e02bc0c9c2c97c531d
+aarch64	libbz2	1.0.8-8	yes	libbz2	BSD	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libbz2_1.0.8-8_aarch64.deb	0bbdb51cb33357a9b3dc2878ee76784122abe747f620c0247dc3b9e7e3b1df65
+aarch64	libc++	30	yes	libc++	NCSA	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libc___30_aarch64.deb	15a697dea8bb5053b526e944845d9f6076bc81b325abb63b9a2bea100e30725f
+aarch64	libcap-ng	2:0.9.6	yes	libcap-ng	LGPL-2.1	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libcap-ng_2_0.9.6_aarch64.deb	446dc3a2f2b8bf4a976b35e6314aa3b18f12b76620787dba11a12555e9428809
+aarch64	libcap-ng-static	2:0.9.6	no	libcap-ng	LGPL-2.1	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libcap-ng-static_2_0.9.6_aarch64.deb	a353b2adf98aa91d397a6aa80d0f06aabbcbec7215420dfed74dae089bb7a273
+aarch64	libcrypt	0.2-6	no	libcrypt	BSD 2-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libcrypt_0.2-6_aarch64.deb	8ad87753d55bf156720004e9718b9cb5d46465827283b2bdb5dd37b6cb9378a7
+aarch64	libcurl	8.23.0	yes	libcurl	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libcurl_8.23.0_aarch64.deb	7ab9dd01224ffcc89f1b526bf416855f45ac21c5aaa193f71f7c9e7c9c05ac12
+aarch64	libcurl-static	8.23.0	no	libcurl	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libcurl-static_8.23.0_aarch64.deb	3c98b5ba9301ee37b09f6b29e560b1d4f4ed84d2dee0195dcf442c937fd03461
+aarch64	libdb	18.1.40-6	no	libdb	AGPL-3.0-only	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libdb_18.1.40-6_aarch64.deb	374635c9cb8a5f7e1d78ea779332bec346ac73ad401b8ff9cec3d96db0445b6b
+aarch64	libdb-static	18.1.40-6	no	libdb	AGPL-3.0-only	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libdb-static_18.1.40-6_aarch64.deb	543077a48fd53368078a5ecb7b964b1f8b1527516e5248bf73777b5be52d28d8
+aarch64	libedit	20260512-3.1-0	no	libedit	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libedit_20260512-3.1-0_aarch64.deb	a50b64d38220e5fbdcf99289c5799c0d880b8e18f928708243fccbfdb721f68c
+aarch64	libedit-static	20260512-3.1-0	no	libedit	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libedit-static_20260512-3.1-0_aarch64.deb	5e4ce956b6f950a36687033820134ddf6b8d149503f88af299be1be4796a488d
+aarch64	libevent	2.1.13	no	libevent	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libevent_2.1.13_aarch64.deb	105362e14800876e0ea9ae3fc5849d16681e95797b34a589b847216d7484c35a
+aarch64	libexpat	2.9.0	no	libexpat	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libexpat_2.9.0_aarch64.deb	7cd4c31da787db2f26745d3d7413315a2e15347d3a95bef437fdd6ec58d4e6e3
+aarch64	libexpat-static	2.9.0	no	libexpat	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libexpat-static_2.9.0_aarch64.deb	d3c5bb3607d7889c2a6b388763aadef0e0362b647e0b316941cbc80c75538add
+aarch64	libfdisk	2.42.4	no	util-linux	GPL-3.0-or-later, GPL-2.0-or-later, LGPL-2.1-or-later, BSD 3-Clause, BSD, ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libfdisk_2.42.4_aarch64.deb	ecb8f285999955e0669b41e01bd1b4f5761506b8e637659d10a0f84a86ac0670
+aarch64	libffi	3.8.0	no	libffi	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libffi_3.8.0_aarch64.deb	0c51bdc904ab11eb90a5c63a4025f09c49e4f071a2e9cad3328227a022e6a6cd
+aarch64	libffi-static	3.8.0	no	libffi	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libffi-static_3.8.0_aarch64.deb	c8c7e633de8b8fa7d68512eaff5e310872fa43c0524398e432515029518a1714
+aarch64	libgcrypt	1.12.4	yes	libgcrypt	GPL-2.0, LGPL-2.1, BSD 3-Clause, MIT, Public Domain	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libgcrypt_1.12.4_aarch64.deb	38ae3ff016fe40392e3100790f11e68a478eb8b3f4d79773d4bb79749043bff7
+aarch64	libgcrypt-static	1.12.4	no	libgcrypt	GPL-2.0, LGPL-2.1, BSD 3-Clause, MIT, Public Domain	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libgcrypt-static_1.12.4_aarch64.deb	c0303b2ec2c587b6d517c340ec5a4468ca8546608c3493cc611525e142318c98
+aarch64	libgmp	6.3.0-2	yes	libgmp	LGPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libgmp_6.3.0-2_aarch64.deb	a38b74cf779fd716e577344cd121ef5fb91a8e08db284c37b401e7e4f3562d98
+aarch64	libgmp-static	6.3.0-2	no	libgmp	LGPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libgmp-static_6.3.0-2_aarch64.deb	f2fef501a184565a780aff900e39360cfc960db815cd4f59f431c59e83428da4
+aarch64	libgnutls	3.8.13-1	no	libgnutls	LGPL-2.1, GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libgnutls_3.8.13-1_aarch64.deb	7705a4b18c14cdb76f84691d8832f985b6b42c125a747e6dfe568b3e831ebe1e
+aarch64	libgnutls-dane	3.8.13-1	no	libgnutls	LGPL-2.1, GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libgnutls-dane_3.8.13-1_aarch64.deb	27acad7b77e55103d6116e14015f9138406868e26091933718ef3a6e27ff1db7
+aarch64	libgnutls-static	3.8.13-1	no	libgnutls	LGPL-2.1, GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libgnutls-static_3.8.13-1_aarch64.deb	57f9ceb8a0cdcda666dd0fed444d19f31bca36b2bcfe448d3a02116c5bebe08f
+aarch64	libgpg-error	1.61	yes	libgpg-error	LGPL-2.1	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libgpg-error_1.61_aarch64.deb	d715637248b11fd0ca34859322d1628b7b2de6dd65e9eaa17902a8c5471ac5e8
+aarch64	libgpg-error-static	1.61	no	libgpg-error	LGPL-2.1	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libgpg-error-static_1.61_aarch64.deb	ae60889c0d05e386a9c67a9b17a9f298a929dc3964315e2ef461c96f9a5b4ce9
+aarch64	libiconv	1.19	yes	libiconv	LGPL-2.1, GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libiconv_1.19_aarch64.deb	6b7837f7709d4836cc05ab6ab22d969d051b4364c2cd89c9ecbcb85d8e9bbf02
+aarch64	libiconv-static	1.19	no	libiconv	LGPL-2.1, GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libiconv-static_1.19_aarch64.deb	e191ae9a221f2277afabab3d2118595c8a9a3fe55400655db9827f7e5f8f4935
+aarch64	libidn2	2.3.8-1	no	libidn2	LGPL-3.0, GPL-2.0, GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libidn2_2.3.8-1_aarch64.deb	91f7a018a6faad7fd505817c1e02cfa5f7e20526ee3f2c72405ce9a179c1f2af
+aarch64	libidn2-static	2.3.8-1	no	libidn2	LGPL-3.0, GPL-2.0, GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libidn2-static_2.3.8-1_aarch64.deb	f4f6cefda4cca08a26a12a3a6b7a373c444ec59880fe3bec6963207d796ccf39
+aarch64	libksba	1.8.1	no	libksba	LGPL-3.0, GPL-3.0, GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libksba_1.8.1_aarch64.deb	90eca8d52d2d64e996e7374fc40c525ba25d01aa5de4481cfce2216f3f5363fd
+aarch64	libksba-static	1.8.1	no	libksba	LGPL-3.0, GPL-3.0, GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libksba-static_1.8.1_aarch64.deb	66a88743c8dea3234b06b5f838d4854be989df849d2742b99c0f1882c262bc5c
+aarch64	liblz4	1.10.0-1	no	liblz4	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	liblz4_1.10.0-1_aarch64.deb	f8c581a645cc3cb79aacfb1f467923a5e6e74406319b7fc5152e9a4fba65b2ec
+aarch64	liblzma	5.8.4	yes	liblzma	LGPL-2.1, GPL-2.0, GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	liblzma_5.8.4_aarch64.deb	2e442d8870eebec341c5c596121c54d4fe9989ff9d81d56e153ddd829d26f050
+aarch64	liblzma-static	5.8.4	no	liblzma	LGPL-2.1, GPL-2.0, GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	liblzma-static_5.8.4_aarch64.deb	e92732095abea290f2fb88366c857374b8d2b334ca599cda790c537fbf261b3c
+aarch64	libmagic	5.48-3	yes	libmagic	BSD 2-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libmagic_5.48-3_aarch64.deb	7c53ab280cfe01cf01478d12e5579cbe776ef9849a1d0e2020ce6f3f521b273a
+aarch64	libmagic-static	5.48-3	no	libmagic	BSD 2-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libmagic-static_5.48-3_aarch64.deb	e2e2968cc332368defde6b54205111092bbd915e2d41a66a41c335d4075af9f6
+aarch64	libmd	1.3.0	yes	libmd	custom	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libmd_1.3.0_aarch64.deb	0ab7a37d078df49b6848e4cfd23e86361f30b27204bd5d82d1e8f11d6d28dd2c
+aarch64	libmd-static	1.3.0	no	libmd	custom	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libmd-static_1.3.0_aarch64.deb	d602b6b3d71db1a9fdd12a6a8e4205b11302d98420ae4725f17387de51116835
+aarch64	libmount	2.42.4	no	util-linux	GPL-3.0-or-later, GPL-2.0-or-later, LGPL-2.1-or-later, BSD 3-Clause, BSD, ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libmount_2.42.4_aarch64.deb	822b8d3daeec03e088f83b2c538da5a1adfb8e190e34c4f12464757252505b31
+aarch64	libmpfr	4.2.2	yes	libmpfr	LGPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libmpfr_4.2.2_aarch64.deb	98e1885d78176647f32075a0056587bc3c7fdb59d78339ad385b60e169fe8dcb
+aarch64	libmpfr-static	4.2.2	no	libmpfr	LGPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libmpfr-static_4.2.2_aarch64.deb	b5a4668d105fceee5010451a655c1e01f1de9b555bfdceece9491c9273c321b3
+aarch64	libnettle	4.0+really3.10.2	no	libnettle	GPL-2.0, LGPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libnettle_4.0_really3.10.2_aarch64.deb	87650e127b6eeb74510f426fc6c8e09d93708e25579a06f8c735201351d3b322
+aarch64	libnettle-static	4.0+really3.10.2	no	libnettle	GPL-2.0, LGPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libnettle-static_4.0_really3.10.2_aarch64.deb	b295028dff9d76082cbe27e45a2f26b3a763e8eecdb5e258f0f2220c5f3f2ed1
+aarch64	libnghttp2	1.70.0	yes	libnghttp2	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libnghttp2_1.70.0_aarch64.deb	40378b9379ae9f3e184d4936765bc5935a7be97ac00ae2c338761471cfc35e61
+aarch64	libnghttp2-static	1.70.0	no	libnghttp2	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libnghttp2-static_1.70.0_aarch64.deb	655997c8961894e2ce626febf37298883f648c3e8a7d8653a2ce523c184fec7c
+aarch64	libnghttp3	1.18.0	yes	libnghttp3	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libnghttp3_1.18.0_aarch64.deb	adb2c871f6cc9427ba9056b1b2e1f43b7328085222090fb6678b19d3634030da
+aarch64	libnghttp3-static	1.18.0	no	libnghttp3	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libnghttp3-static_1.18.0_aarch64.deb	e2267573b404f316241c85c4478f68a7383545a03c16135a762c60a979d09393
+aarch64	libngtcp2	1.25.0	yes	libngtcp2	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libngtcp2_1.25.0_aarch64.deb	69371b9c510d6af158106c9a1c60de91f084e0701cff620fe1521b4e5518a74b
+aarch64	libngtcp2-static	1.25.0	no	libngtcp2	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libngtcp2-static_1.25.0_aarch64.deb	3b4da29015070790b3360a9e38537f60d56044a3da3f12beda5d043e855a5ee0
+aarch64	libnpth	1.8	yes	libnpth	LGPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libnpth_1.8_aarch64.deb	688681f8a5422ba5a75c6be5b03df92acec10fa1b59483a5fddb515b817af8af
+aarch64	libnpth-static	1.8	no	libnpth	LGPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libnpth-static_1.8_aarch64.deb	698ba8bccabc6a5a0257c3ae341c0ade155bb61f0d73070af473d5835b28b22e
+aarch64	libpng	1.6.59	no	libpng	Libpng	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libpng_1.6.59_aarch64.deb	e2aa8c53f2e05fdb8a958084c72dbbaf3962200de1e018d10e05b1d8041bc134
+aarch64	libpng-static	1.6.59	no	libpng	Libpng	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libpng-static_1.6.59_aarch64.deb	815239663bf75821eb14dfe40f5f24d830d2428ee5e76b643cdc7746d17bcca9
+aarch64	libresolv-wrapper	1.1.8	no	libresolv-wrapper	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libresolv-wrapper_1.1.8_aarch64.deb	8ad4cff77dc230ef69fbe5f92d4087ab5b95828e88246b22413fd902874ade01
+aarch64	libsmartcols	2.42.4	yes	util-linux	GPL-3.0-or-later, GPL-2.0-or-later, LGPL-2.1-or-later, BSD 3-Clause, BSD, ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libsmartcols_2.42.4_aarch64.deb	f5ddbfea228b6d759f41797e112de4ddd92d331349b24b3a1bbd1acac540cfb5
+aarch64	libsodium	1.0.22-1	no	libsodium	ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libsodium_1.0.22-1_aarch64.deb	d99693893288337751d5d320c0b41c55f75e91e34cc11e98031049784e435918
+aarch64	libsodium-static	1.0.22-1	no	libsodium	ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libsodium-static_1.0.22-1_aarch64.deb	15b1ac335aaa42b4b113af1e6479c831c35205db18fb83971b8e3b213c645a41
+aarch64	libsqlite	3.54.1	no	libsqlite	Public Domain	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libsqlite_3.54.1_aarch64.deb	b6354c38498115a214274567701b9ebd048d4526cf60d59bf848abe09409921e
+aarch64	libsqlite-static	3.54.1	no	libsqlite	Public Domain	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libsqlite-static_3.54.1_aarch64.deb	159961f13b0b25439d91a63e09b46b76076e16d77fe86adb9cd80c78ac1000f4
+aarch64	libsqlite-tcl	3.54.1	no	libsqlite	Public Domain	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libsqlite-tcl_3.54.1_aarch64.deb	2211036ebd7abaab5708b680cb629d707edaeaf745f96220f6f605a6a7925799
+aarch64	libssh2	1.11.1-2	yes	libssh2	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libssh2_1.11.1-2_aarch64.deb	65e2196218bd77eb26406c07fcb31ac56cf75d8ed7d4f63a0f5484161953505b
+aarch64	libssh2-static	1.11.1-2	no	libssh2	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libssh2-static_1.11.1-2_aarch64.deb	00cc6e7fa873a04b8b9fa2e186e3c29b57ed1651dc00743906e694630d413d9c
+aarch64	libtasn1	4.21.0	no	libtasn1	LGPL-2.1	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libtasn1_4.21.0_aarch64.deb	31a7576ddff4305f86a5f83e823770e415df9f5f738db1c164ed1a1412d633a3
+aarch64	libtasn1-static	4.21.0	no	libtasn1	LGPL-2.1	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libtasn1-static_4.21.0_aarch64.deb	e818fb10138780dd875c792f2dad640452bf47f117204dfa0308954d1d7455ee
+aarch64	libunbound	1.26.1	no	libunbound	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libunbound_1.26.1_aarch64.deb	a8c668f9aba5ec6d146108f8cad7a9eb20c270873f1f10ba802c079f0dd5b555
+aarch64	libunbound-static	1.26.1	no	libunbound	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libunbound-static_1.26.1_aarch64.deb	c10e1e0e5308c1f3a73eed244c3bb6f7b3faf0fa8128233097c4c86e5eee6ac6
+aarch64	libunistring	1.4.2	no	libunistring	LGPL-3.0, GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libunistring_1.4.2_aarch64.deb	5050c763828d3c6d1acddaff0430834a73148ab3626892fec9a98961e0b18aa3
+aarch64	libunistring-static	1.4.2	no	libunistring	LGPL-3.0, GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libunistring-static_1.4.2_aarch64.deb	0ef934c331e183dba552804cb34744d6869da015848f1f9ebf1337c5041b148b
+aarch64	libusb	1.0.30	no	libusb	LGPL-2.1	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libusb_1.0.30_aarch64.deb	84faa1984e7552483524b7ab2065243b3bd787d74548f025b4e7a405f1d0ae6b
+aarch64	libusb-static	1.0.30	no	libusb	LGPL-2.1	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libusb-static_1.0.30_aarch64.deb	d5562b3466ac8f69bb9b101973bbca1c7ad99c2928ed98b0a915efed9db4c39e
+aarch64	libuuid	2.42.4	no	util-linux	GPL-3.0-or-later, GPL-2.0-or-later, LGPL-2.1-or-later, BSD 3-Clause, BSD, ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libuuid_2.42.4_aarch64.deb	d5073a71cf9deaa11dc7e8f228394bf9869190f8df12b9734f6da5dbf0346f39
+aarch64	libx11	1.8.14	no	libx11	MIT, X11	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libx11_1.8.14_aarch64.deb	777820faf1fda44cd89a26678dab5e00225073d46ba314ea8b013b18c63cd658
+aarch64	libx11-static	1.8.14	no	libx11	MIT, X11	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libx11-static_1.8.14_aarch64.deb	489f4244505e436621dab00fa1377ddabd7156409065b03be65f4d58d056d531
+aarch64	libxau	1.0.12-2	no	libxau	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxau_1.0.12-2_aarch64.deb	4399d1ca173004051e202df3aabb02230efa0a61cdcf3dbafd5356d8732c7ab9
+aarch64	libxcb	1.17.0-1	no	libxcb	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxcb_1.17.0-1_aarch64.deb	ae04b8340f7d09604ea80ac566e6870910c77680bb3d402ed089c52c4706ed40
+aarch64	libxcb-static	1.17.0-1	no	libxcb	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxcb-static_1.17.0-1_aarch64.deb	4a786e858856c226c655f103bd48b18f3adf9a2996fd2ceb883d204c60390884
+aarch64	libxdmcp	1.1.5-2	no	libxdmcp	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxdmcp_1.1.5-2_aarch64.deb	cd9e0c335b72d8f1c9977c90fe9e6338d4ee022e090ff9d0ba2ab56d187cd803
+aarch64	libxdmcp-static	1.1.5-2	no	libxdmcp	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxdmcp-static_1.1.5-2_aarch64.deb	af035cb0d80580d2a53f270ef789045724ba41ff1bf880628e7686549d8a6241
+aarch64	libxext	1.3.7	no	libxext	MIT, HPND, ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxext_1.3.7_aarch64.deb	a74e637b69d85fb00de5eb456474d67725e4d63ad99d93eb48b0291ac3a0a24a
+aarch64	libxext-static	1.3.7	no	libxext	MIT, HPND, ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxext-static_1.3.7_aarch64.deb	b1c2f33405bfe3855653faed9445c509da6107b507646cd75f7307db3b2e97af
+aarch64	libxft	2.3.9-1	no	libxft	HPND	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxft_2.3.9-1_aarch64.deb	897fa5436b4a8acc8e6420dc05611556d425befbfa7ff76c4a9411270d016731
+aarch64	libxft-static	2.3.9-1	no	libxft	HPND	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxft-static_2.3.9-1_aarch64.deb	82e4429e063bec58acab2787cda318358101b148e33bf9574a353b68e47a9cf2
+aarch64	libxml2	2.15.4-1	no	libxml2	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxml2_2.15.4-1_aarch64.deb	6023bd16602be0232f07ea26c8863c737c4dd3011d15c21029919ebc7010fe5f
+aarch64	libxml2-python	2.15.4-1	no	libxml2	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxml2-python_2.15.4-1_aarch64.deb	fdf52d729b52a93d59699c4113e5fc5d9bb06f31be9c45419a4e92bd54ec47d2
+aarch64	libxml2-utils	2.15.4-1	no	libxml2	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxml2-utils_2.15.4-1_aarch64.deb	7ca59211829d01120339147ab38c67c8f3714f2dc555c444bb75eeba5556c434
+aarch64	libxrender	0.9.13	no	libxrender	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxrender_0.9.13_aarch64.deb	f16b6db56b997c018a37f9d5cff7c255297901c0921b2be975f1fdf7e8da1c6e
+aarch64	libxslt	1.1.45-1	no	libxslt	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxslt_1.1.45-1_aarch64.deb	8246e0604516aa057afe85482a457f97324f40bf6a9680518c39e131c5505147
+aarch64	libxss	1.2.5	no	libxss	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxss_1.2.5_aarch64.deb	9f3a3c8c7544f1f293bda3d38e3c5464c5610757ba2a0f603a3efd8b6f7248db
+aarch64	libxss-static	1.2.5	no	libxss	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxss-static_1.2.5_aarch64.deb	4b50ed3d7834edf75aa3a9a3cae407b08b9700a809268fb60f9ec3e3ab7778f9
+aarch64	libyaml	0.2.5-5	no	libyaml	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libyaml_0.2.5-5_aarch64.deb	f091661566fbe59b35eefa40c1d239dce4c3837caeb251c15f10c8fb7b1d45b8
+aarch64	libyaml-static	0.2.5-5	no	libyaml	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libyaml-static_0.2.5-5_aarch64.deb	8c89359e93b01ad8d68c9bb91fdea52b56b8756babc8b003be4fd4ded23bb10f
+aarch64	luajit	1:2.1.1792349434+gdd3b243	no	luajit	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	luajit_1_2.1.1792349434_gdd3b243_aarch64.deb	3561cfb25e5846f18e1809f950e2d87bc856cc36e5ffd12f1ac584fc5024879d
+aarch64	luajit-static	1:2.1.1792349434+gdd3b243	no	luajit	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	luajit-static_1_2.1.1792349434_gdd3b243_aarch64.deb	bc90a8675f1749851aa2af39eddf5c78f50b5ca5b84ad1760f668128c2aad629
+aarch64	lz4	1.10.0-1	no	liblz4	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	lz4_1.10.0-1_aarch64.deb	8fec7c5a024c23ddb0d6e52e1759131ef5f8e5e10f6b26b8587b8e1e4bbb024f
+aarch64	mount-utils	2.42.4	no	util-linux	GPL-3.0-or-later, GPL-2.0-or-later, LGPL-2.1-or-later, BSD 3-Clause, BSD, ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	mount-utils_2.42.4_aarch64.deb	8cc6b7d0ea1555e7057f67ca4adb0277f33027e43b72fe86eff2202aa1934b94
+aarch64	nano	9.2-1	yes	nano	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	nano_9.2-1_aarch64.deb	dec17addacf4aec449f6a6070376e2a041c1baf42edf70484feae9a4e6846454
+aarch64	ncurses	6.6.20260307+really6.5.20250830	yes	ncurses	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	ncurses_6.6.20260307_really6.5.20250830_aarch64.deb	899ee3f0fac71dc7ddee88b6313159b806fb66e4ebd237c4229b34d7bc218952
+aarch64	ncurses-static	6.6.20260307+really6.5.20250830	no	ncurses	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	ncurses-static_6.6.20260307_really6.5.20250830_aarch64.deb	bd703788a61f619b2a81b3e995139afeb80a72233b38d252237cdcc91e474665
+aarch64	ncurses-ui-libs	6.6.20260307+really6.5.20250830	no	ncurses	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	ncurses-ui-libs_6.6.20260307_really6.5.20250830_aarch64.deb	41b44b9af79dadbeed37966eb7fddc4be44209da79fdceab6143d497899548f1
+aarch64	ncurses-ui-libs-static	6.6.20260307+really6.5.20250830	no	ncurses	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	ncurses-ui-libs-static_6.6.20260307_really6.5.20250830_aarch64.deb	a0579c8dae25aa71d329e67c0b79b6ebb64dcaeb2ed9bfeb121ca4647f008278
+aarch64	ncurses-utils	6.6.20260307+really6.5.20250830	no	ncurses	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	ncurses-utils_6.6.20260307_really6.5.20250830_aarch64.deb	4a989892f8006db2f99998e354890aa5740548aee2d3a7a24837b9db9534cbf9
+aarch64	net-tools	2.10.0-1	yes	net-tools	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	net-tools_2.10.0-1_aarch64.deb	4ca99493ec51605c9aa7937f83d2d253049516e3d25e07a4a93df481b5ae9ef0
+aarch64	nettle	4.0+really3.10.2	no	libnettle	GPL-2.0, LGPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	nettle_4.0_really3.10.2_aarch64.deb	21edda59a1df13bb0f11198c5a0144140fc4ea2e3d53d0604440499d67d316ba
+aarch64	ollama	0.40.6	no	ollama	MIT	5730bd321f2e65f153d775a3311e403353e9db30	ollama_0.40.6_aarch64.deb	64f7df1ce75c229f1ee68ef56e89f91e39e6de7be26c5e13a0eaa0a4dc7096b7
+aarch64	openssh	10.6p1-2	no	openssh	BSD	50e039b54f0c57a9244e6dea97bb71fe69e1042b	openssh_10.6p1-2_aarch64.deb	510ba85d17e0813a1e2ffaa508356c62199108acc1326ed68011a470c767a3db
+aarch64	openssh-sftp-server	10.6p1-2	no	openssh	BSD	50e039b54f0c57a9244e6dea97bb71fe69e1042b	openssh-sftp-server_10.6p1-2_aarch64.deb	a4d4e92a84e909da075bd416345ec455157aaec1b867516b9aa4c9ab34c60911
+aarch64	openssl	1:3.6.5	yes	openssl	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	openssl_1_3.6.5_aarch64.deb	62939f0979ba2d26e586e33a5ce8f250d773546471d7786db0152de2e65983e0
+aarch64	openssl-static	1:3.6.5	no	openssl	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	openssl-static_1_3.6.5_aarch64.deb	24857a18166de0c859a4ee14834982327afa1e732e530846cbb2e05bf1514d13
+aarch64	openssl-tool	1:3.6.5	no	openssl	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	openssl-tool_1_3.6.5_aarch64.deb	98419c18d7ed3c5ce6ac59f016e2a2149c6234a9656b81babe52b2a8a2e2d5ec
+aarch64	p11-kit	0.26.5	no	p11-kit	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	p11-kit_0.26.5_aarch64.deb	3aa37dc2adcf2776d5c04ae83f7dbe0f7fcadab0567da17830340309ba596d92
+aarch64	patch	2.8-1	yes	patch	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	patch_2.8-1_aarch64.deb	43731d7cd58f570b94fed8d0078aa1db927de387749f4e84705333fe4e0c872f
+aarch64	pcre2	10.49	yes	pcre2	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	pcre2_10.49_aarch64.deb	fd56a3fdc144f69d8f74fb020c76cda3cd1d0cab9359add1bde6fd343e8f342d
+aarch64	pcre2-static	10.49	no	pcre2	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	pcre2-static_10.49_aarch64.deb	eecb69ab0977f79d1d606e6facc1c101bd785fadfece053d4f5742c8f092b1d0
+aarch64	pcre2grep	10.49	no	pcre2	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	pcre2grep_10.49_aarch64.deb	9109e8e319e57785304edf5cf10a88b4cd5ffda6c8f46c04c888d2fe08e17124
+aarch64	perl	5.44.0	no	perl	Artistic-License-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	perl_5.44.0_aarch64.deb	5cdc9f194a357460e4ee8e614ac5505877864e39a0be1cfe45b2553a8c030a26
+aarch64	pinentry	1.3.3	no	pinentry	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	pinentry_1.3.3_aarch64.deb	31454cad1b41959dc513b219f1618757169dafee457043e8b2a0142f20eb6f54
+aarch64	procps	4.0.7-2	yes	procps	LGPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	procps_4.0.7-2_aarch64.deb	11e8fb80925447cc06c50b27331985f133d3e205b843a854af5abf223efc8485
+aarch64	procps-static	4.0.7-2	no	procps	LGPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	procps-static_4.0.7-2_aarch64.deb	13e1ac2c49c9db8662a5a92308b0d4b318c1fc2c74ef7800905feaffa1523c68
+aarch64	psmisc	23.7-1	yes	psmisc	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	psmisc_23.7-1_aarch64.deb	c238eee992d2046a3ea86242c1599e5a0670e6141e75033e4e07af02bad2366d
+aarch64	python	3.14.8	no	python	custom	50e039b54f0c57a9244e6dea97bb71fe69e1042b	python_3.14.8_aarch64.deb	d0036a68dc5274036bed361a327e4c530da031a689e1abc3cd3019af2a20bc43
+aarch64	python-ensurepip-wheels	3.14.8	no	python	custom	50e039b54f0c57a9244e6dea97bb71fe69e1042b	python-ensurepip-wheels_3.14.8_all.deb	9673c19c0546ce5c60043f41e3744fc24185fbb60ea0544af7a833c234f9890d
+aarch64	python-pip	26.2.2	no	python-pip	MIT	5730bd321f2e65f153d775a3311e403353e9db30	python-pip_26.2.2_all.deb	7ec02aabe34e49a3cfe5890f5d8fb7ecb7a73530348ba127f40ea29bfe242bd0
+aarch64	python-static	3.14.8	no	python	custom	50e039b54f0c57a9244e6dea97bb71fe69e1042b	python-static_3.14.8_aarch64.deb	9d1a7a0e54f9771ac14e1a97dc10522336556544048250ed6d00e982b0e87885
+aarch64	python-tkinter	3.14.8	no	python	custom	50e039b54f0c57a9244e6dea97bb71fe69e1042b	python-tkinter_3.14.8_aarch64.deb	62629bc5b661b528d9aa0e0d433a6b95e694dcdd522a3da99ae0e0bd82e2d496
+aarch64	python-xcbgen	1.17.0-3	no	xcb-proto	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	python-xcbgen_1.17.0-3_all.deb	6fb0c268a56633bc53050f3a139914d271a2e8bca9d55b5f9526713f7231a657
+aarch64	pyunbound	1.26.1	no	libunbound	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	pyunbound_1.26.1_aarch64.deb	3dd3945811b6e86e059e73a700f09858dda9b4ff53d1272df149c8545ebfe5a1
+aarch64	pzstd	1.5.7-1	no	zstd	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	pzstd_1.5.7-1_aarch64.deb	693f00d072ae4849d58147301a8e39d92a9af35cc3cf8c50ea1236b48666b878
+aarch64	readline	8.3.6	yes	readline	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	readline_8.3.6_aarch64.deb	31085a6444a640e4d0da5ea5fe6cd084a1088de6a967c36ded1f8f305c3634a7
+aarch64	readline-static	8.3.6	no	readline	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	readline-static_8.3.6_aarch64.deb	a63ff497fff90412f7d777b14c5b28ff1dc7b13effc9815b57464e6d0d92cc6f
+aarch64	resolv-conf	1.3	no	resolv-conf	Public Domain	50e039b54f0c57a9244e6dea97bb71fe69e1042b	resolv-conf_1.3_aarch64.deb	391487a1c9cfa88a49939792c6429b25e76f23b9e975adf50c837d778ee6937a
+aarch64	ruby	4.0.7	no	ruby	BSD 2-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	ruby_4.0.7_aarch64.deb	06bebe01cf51ef7cb7d213fe40806588bf8644e2fe3a9fa6c08dfdd9e49239b6
+aarch64	ruby-ri	4.0.7	no	ruby	BSD 2-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	ruby-ri_4.0.7_all.deb	380817da55295fb873e1306700656b59b12a21d76829bef0f6f8cd08d52489fe
+aarch64	scdaemon	2.5.24	no	gnupg	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	scdaemon_2.5.24_aarch64.deb	6b16df8fcef2000b534db3b70ca24f5fc015cad99aa2acac99facbd743095f5b
+aarch64	sed	4.10	yes	sed	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	sed_4.10_aarch64.deb	3847794c8e845182022c3c277e04b6964ab81c7719e258bb21c107fb3c54da3d
+aarch64	serf	1.3.10-2	no	serf	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	serf_1.3.10-2_aarch64.deb	b191b322620c48a94c7c682c4ed9359a0f5b9d6f0a5cde0533ef451f7935d1b8
+aarch64	serf-static	1.3.10-2	no	serf	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	serf-static_1.3.10-2_aarch64.deb	f0a58d85cd3f26ea4f27010a64a8477a3b4b2c3f75de3a3fbbfb22117d279ee2
+aarch64	sqlite	3.54.1	no	libsqlite	Public Domain	50e039b54f0c57a9244e6dea97bb71fe69e1042b	sqlite_3.54.1_aarch64.deb	9e858e4c449da2d175765b5ded6d455ba4d169efb684413df22455a85a185c20
+aarch64	subversion	1.15.0-1	no	subversion	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	subversion_1.15.0-1_aarch64.deb	b51c4a01335a3481341d755802f18be9e991ff391cd895675e6008fff4a8339d
+aarch64	subversion-perl	1.15.0-1	no	subversion	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	subversion-perl_1.15.0-1_aarch64.deb	bc428f759fea6e61c285608f846e9dd91ad5c7bd1698f6910f03cac1a15a6742
+aarch64	subversion-perl-static	1.15.0-1	no	subversion	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	subversion-perl-static_1.15.0-1_aarch64.deb	8617daf21a15c9121c5be2df02dc7064651a2471a825c3444d673e4c6bd7f639
+aarch64	subversion-static	1.15.0-1	no	subversion	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	subversion-static_1.15.0-1_aarch64.deb	2b7d1127d7d80d10dbe165c5ef28e91753825a9347751ee40f95f759f1473ee1
+aarch64	swig	4.5.1	no	swig	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	swig_4.5.1_aarch64.deb	4dccd4c9a43d31bed8049f33fd93868a31f858cd42e741b11fed5a234c9d475b
+aarch64	tar	1.35-3	yes	tar	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	tar_1.35-3_aarch64.deb	1a9e1ee280b6e9bf03dd71df72e217f8e0c7ddb456e1adafdf9288fadb479c2a
+aarch64	tcl	8.6.16	no	tcl	custom	50e039b54f0c57a9244e6dea97bb71fe69e1042b	tcl_8.6.16_aarch64.deb	f46939794b72ddb20bcbf16fdc7fff57ce95c2d33096e7ab41f2af8acd75ce37
+aarch64	termux-am	0.8.1	yes	termux-am	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	termux-am_0.8.1_all.deb	c8d9183383896932e6681046559dfc9bf9e8ae3dc12216315a2ba868fc0dd7eb
+aarch64	termux-auth	1.5.0-1	no	termux-auth	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	termux-auth_1.5.0-1_aarch64.deb	1facb647d6bd7b23f3591b88a82406207654c6ddb4f0d7942c0841da6e34cf29
+aarch64	termux-exec	1.9	yes	termux-exec	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	termux-exec_1.9_aarch64.deb	b17a67f8931806b2f694b1a8f4d0533e4e0216ed2ae172f4d7aa8ae57ed09b92
+aarch64	termux-keyring	3.15-1	yes	termux-keyring	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	termux-keyring_3.15-1_all.deb	2aa7203887d625ce3440c20122eb0d95c145e5c7bafbb838db256cdb2564b428
+aarch64	termux-licenses	2.2	yes	termux-licenses	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	termux-licenses_2.2_all.deb	22557cd537c4a76aade1ea87e70c601eb09fa92d7a2852f9a8bc490404d0e19d
+aarch64	termux-tools	3.0.9-1	yes	termux-tools	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	termux-tools_3.0.9-1_aarch64.deb	c4a7d3df353764df90419e21b19d9029dea351609681eacffc6dfe2076a56432
+aarch64	tk	8.6.14-1	no	tk	custom	50e039b54f0c57a9244e6dea97bb71fe69e1042b	tk_8.6.14-1_aarch64.deb	744d6100a486a841dce9bd3b88565599cadde6851a610db91c8f97abdfb67140
+aarch64	tor	0.4.9.14	no	tor	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	tor_0.4.9.14_aarch64.deb	0472965120d7ac087102e3faaea841d55ad8fb18ff1faaa0e68240bd75ee5780
+aarch64	ttf-dejavu	2.37-8	no	ttf-dejavu	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	ttf-dejavu_2.37-8_all.deb	1e72f92d58ad673ce6eb66694136652cf3f72c7d1700d5e664406ea9b17ddaec
+aarch64	unbound	1.26.1	no	libunbound	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	unbound_1.26.1_aarch64.deb	ba3913e43dbc09a313786907cfc057d7c5dfbb928772ac617fb34fe88792309c
+aarch64	unzip	6.0-10	yes	unzip	BSD	50e039b54f0c57a9244e6dea97bb71fe69e1042b	unzip_6.0-10_aarch64.deb	9ddb2fd9c5676bf67204cdc7b633775217ab3b10c51cb58f04eaaff55c9c3eea
+aarch64	utf8proc	2.12.0	no	utf8proc	BSD	50e039b54f0c57a9244e6dea97bb71fe69e1042b	utf8proc_2.12.0_aarch64.deb	7d34427a7bdd2ad1ecff178e380a3ba4502d50bbf54f40b31e9f1fbb61f6ca4c
+aarch64	utf8proc-static	2.12.0	no	utf8proc	BSD	50e039b54f0c57a9244e6dea97bb71fe69e1042b	utf8proc-static_2.12.0_aarch64.deb	a2d50035581c1a3f48daaa2e7d6c21ec54d0ed178a5ef51c57d29cc85fd75b85
+aarch64	util-linux	2.42.4	yes	util-linux	GPL-3.0-or-later, GPL-2.0-or-later, LGPL-2.1-or-later, BSD 3-Clause, BSD, ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	util-linux_2.42.4_aarch64.deb	f2289820a0d214861ead761f4e82d2c0c61eb13566c5825db4e7ba9b18698899
+aarch64	util-linux-static	2.42.4	no	util-linux	GPL-3.0-or-later, GPL-2.0-or-later, LGPL-2.1-or-later, BSD 3-Clause, BSD, ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	util-linux-static_2.42.4_aarch64.deb	69cf69d1939a6f97ce8590280022edf14c74e9a6f48ae2e209c807e6e67a8c70
+aarch64	uuid-utils	2.42.4	no	util-linux	GPL-3.0-or-later, GPL-2.0-or-later, LGPL-2.1-or-later, BSD 3-Clause, BSD, ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	uuid-utils_2.42.4_aarch64.deb	0c7342be94d5be8958e8fd43d743722efcfe17f839c43f0e640ef95269cf5645
+aarch64	vim	9.2.1200	no	vim	VIM License	50e039b54f0c57a9244e6dea97bb71fe69e1042b	vim_9.2.1200_aarch64.deb	34d0467bd27e27e3928a274deebc8522af75091c32443a9cb7c41abde5ec41f2
+aarch64	xcb-proto	1.17.0-3	no	xcb-proto	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	xcb-proto_1.17.0-3_all.deb	20f76353c5529047a08b202d458d30e1b992cb308fabfe2d1b344929ac40f93a
+aarch64	xorg-util-macros	1.20.2	no	xorg-util-macros	HPND, MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	xorg-util-macros_1.20.2_all.deb	a5b323db4e56f4dfdc4e74b1489837c8f295dbff4c8c22d8d5b22defc16c3beb
+aarch64	xorgproto	2026.1	no	xorgproto	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	xorgproto_2026.1_all.deb	f75617632a937990447e18ebf49e3a2717babf08282ca0c011d5ae049f9702ec
+aarch64	xsltproc	1.1.45-1	no	libxslt	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	xsltproc_1.1.45-1_aarch64.deb	23fdaa7714d31c4db583315930b7107bf2f3de1035dd206d166a73fba43321c6
+aarch64	xtrans	1.6.0	no	xtrans	MIT, HPND	50e039b54f0c57a9244e6dea97bb71fe69e1042b	xtrans_1.6.0_all.deb	596f735981ca2203d47a24fdab9223005a8413bf6fde16bb6a62c33e89004f89
+aarch64	xxd	9.2.1200	no	vim	VIM License	50e039b54f0c57a9244e6dea97bb71fe69e1042b	xxd_9.2.1200_aarch64.deb	72559ed7d75ce6e1a85378d71447b91a96edcab1d3f41ba83f10896acbe55a61
+aarch64	xxhash	0.8.4	yes	xxhash	BSD, GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	xxhash_0.8.4_aarch64.deb	1ec26f7d83dfdb79e5abcda6f38ec1760c177475d087a6553de7c230593da122
+aarch64	xxhash-static	0.8.4	no	xxhash	BSD, GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	xxhash-static_0.8.4_aarch64.deb	8873dd3e3679605e30688500effa8358f62261522cfe7761369b4ceb033d6afb
+aarch64	xz-utils	5.8.4	no	liblzma	LGPL-2.1, GPL-2.0, GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	xz-utils_5.8.4_aarch64.deb	6f80217850b1b4f1e78b2874e9e90118190ac43cbaa76ba9c885df0c2f495986
+aarch64	zlib	1.3.2	yes	zlib	ZLIB	50e039b54f0c57a9244e6dea97bb71fe69e1042b	zlib_1.3.2_aarch64.deb	fb0fd231a4752d34e36a0ca03776d340350e7d989b38cdecef4edf98faf580b0
+aarch64	zlib-static	1.3.2	no	zlib	ZLIB	50e039b54f0c57a9244e6dea97bb71fe69e1042b	zlib-static_1.3.2_aarch64.deb	db8b4c48f693e426e3743fa4403a321f5f9878bd321ec8545beaa0268f35d805
+aarch64	zstd	1.5.7-1	no	zstd	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	zstd_1.5.7-1_aarch64.deb	c6522f97ee410944c814a8de2c69bcf38f56044525eaf788bc958dc5b02c2ed9
+x86_64	apr	1.7.6-2	no	apr	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	apr_1.7.6-2_x86_64.deb	36c0a552eaa43500dc669e3ce46660278e02b3ccc66169ac0295b99d05c587b3
+x86_64	apr-static	1.7.6-2	no	apr	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	apr-static_1.7.6-2_x86_64.deb	fff0023f680c045fdae2e908f1727eb3aae20b70a79f880c0b9e88d33ed1c109
+x86_64	apr-util	1.6.5	no	apr-util	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	apr-util_1.6.5_x86_64.deb	b7759465f31dbaa741412516c3a42b70773723a79dea626c75bd8de8e6c693ab
+x86_64	apr-util-static	1.6.5	no	apr-util	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	apr-util-static_1.6.5_x86_64.deb	e58303da7709b249bba5b3eb1fedc3edac61945320fb82c2999f5179f24a359b
+x86_64	apt	3.3.3	yes	apt	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	apt_3.3.3_x86_64.deb	4cfe738dab397fb77c742751bd96536cac20fb7230aa7fd0dd36b44074724f0e
+x86_64	apt-ftparchive	3.3.3	no	apt	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	apt-ftparchive_3.3.3_x86_64.deb	b48ce86ee6d2361f91ee3d9d76b5783c1ddf0ba0de0afd0ed0671d9f6eaec9ec
+x86_64	apt-transport-tor	3.3.3	no	apt	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	apt-transport-tor_3.3.3_all.deb	1b7ca3d09bebdfd7aa6cf11de78b801ac168160a3cfad768fb788de6004243cd
+x86_64	attr	2.6.0	yes	attr	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	attr_2.6.0_x86_64.deb	70bfc76cac534506ecf9d5366ee4b574d1a24c1399658d6bb9af6d8095708407
+x86_64	attr-static	2.6.0	no	attr	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	attr-static_2.6.0_x86_64.deb	6f0e4cc8c15440a39a25aad897fc0e3bf2c0a53c9b6a601fa841c2b90a781c6a
+x86_64	bash	5.3.20	yes	bash	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	bash_5.3.20_x86_64.deb	4c61a6e3e68f94c3481a9f78247974084d147fa6e9412b23534d944a16e48273
+x86_64	bash-completion	2.18.0	no	bash-completion	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	bash-completion_2.18.0_all.deb	8977af979d871795d390f3cb0ef8f29174623b46fd8edf79264a3b86e8086e72
+x86_64	blk-utils	2.42.4	no	util-linux	GPL-3.0-or-later, GPL-2.0-or-later, LGPL-2.1-or-later, BSD 3-Clause, BSD, ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	blk-utils_2.42.4_x86_64.deb	b66a32b3bf7f149256f7b30acccd89e099444ac8fb445e4ea213cf358d8416b8
+x86_64	brotli	1.2.0	no	brotli	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	brotli_1.2.0_x86_64.deb	17513f12cc2a6154a3dac51fd9ed85657daf90bcbe307d1994f6487c8e7e2379
+x86_64	bzip2	1.0.8-8	no	libbz2	BSD	50e039b54f0c57a9244e6dea97bb71fe69e1042b	bzip2_1.0.8-8_x86_64.deb	9a42f3167029082d60004342a33c4a92540790bc1ac902766dfd356c1dbf7cab
+x86_64	ca-certificates	1:2026.10.20	yes	ca-certificates	MPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	ca-certificates_1_2026.10.20_all.deb	5dd4e1d21e98a34a8d2b91cf82cebbe4133f30bb34c000e4e9a1b5fd580da6f0
+x86_64	ca-certificates-java	1:2026.10.20	no	ca-certificates	MPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	ca-certificates-java_1_2026.10.20_all.deb	66222612f3ec9502192e90dfa456bfd290f4ab339c4c52c366e7720bdcb44aea
+x86_64	coreutils	9.12	yes	coreutils	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	coreutils_9.12_x86_64.deb	e16ad6c955bfce62227a096848a61b8f09cb707513708a47b48cddc88a0a2c6b
+x86_64	curl	8.23.0	yes	libcurl	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	curl_8.23.0_x86_64.deb	f5fd00c555caea511703327c337925f6e73604c095c0931f00084c4a97cdb349
+x86_64	dash	0.5.13.5	yes	dash	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	dash_0.5.13.5_x86_64.deb	7b7eb8bf838ecc6ac2cdbff717419ccd3e815cd5f6934baefa1f2dab13519cf4
+x86_64	db	18.1.40-6	no	libdb	AGPL-3.0-only	50e039b54f0c57a9244e6dea97bb71fe69e1042b	db_18.1.40-6_x86_64.deb	cc1b244039c973444e8a62b08ddfc83f5d058def525559ddac08f20db79c1027
+x86_64	debianutils	5.24	yes	debianutils	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	debianutils_5.24_x86_64.deb	db528099ecb2d598d64b2f9d0fa83e18df368ae6adb1092650a9f0a9a26045b0
+x86_64	diffutils	3.12-2	yes	diffutils	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	diffutils_3.12-2_x86_64.deb	1881f8c3eacf8e1fb77e328c903b150cfcca9ada7199813dcb4cd82e0ff9c9f9
+x86_64	docbook-xml	5.1-1	no	docbook-xml	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	docbook-xml_5.1-1_all.deb	ffc3e28f75070e121822435756013f22188e3efdda16d2bc6b5ddf2d2160c05d
+x86_64	docbook-xsl	1.79.2-4	no	docbook-xsl	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	docbook-xsl_1.79.2-4_all.deb	0c3b69077fd1b7de4085b91e61a05a908daaad2a6947100605bea7f857b6f016
+x86_64	dos2unix	7.5.7	yes	dos2unix	BSD 2-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	dos2unix_7.5.7_x86_64.deb	ce16764ea58767acdf17d28515bcff65fc321aef13697fdf8f593303a6df474e
+x86_64	doxygen	1.18.0	no	doxygen	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	doxygen_1.18.0_x86_64.deb	eb67654e7379bd65dc68247971b640bc40f368c1dba7a21206d52c263d0b6566
+x86_64	dpkg	1.22.6-5	yes	dpkg	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	dpkg_1.22.6-5_x86_64.deb	424487f93c548c9fbf2bf0012c1cf83ca2fe1dd8b1968d0d471b20475b5e2f39
+x86_64	dpkg-perl	1.22.6-5	no	dpkg	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	dpkg-perl_1.22.6-5_all.deb	90969d9e84832a6d5565c1b7e1dcb170efcceba0f6d4cc1d998322b3e8ea7360
+x86_64	dpkg-scanpackages	1.22.6-5	no	dpkg	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	dpkg-scanpackages_1.22.6-5_all.deb	98f256e7030cf1876d59f3d691a0ac5850170a5120a708980b713e069786f6fa
+x86_64	ed	1.22.6	yes	ed	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	ed_1.22.6_x86_64.deb	664832ef752c596364b22947cc829fee8841744e21b0c7d6d28121e2c94f13ff
+x86_64	fdisk	2.42.4	no	util-linux	GPL-3.0-or-later, GPL-2.0-or-later, LGPL-2.1-or-later, BSD 3-Clause, BSD, ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	fdisk_2.42.4_x86_64.deb	112a138d815d5c12ae9abf6df8858c1fc84df0029877e7a696f2ec6140055723
+x86_64	file	5.48-3	no	libmagic	BSD 2-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	file_5.48-3_x86_64.deb	3d08a347bb7fd8e19fe07a373982301d156f9b3d4f2a2eac6891362bfb181727
+x86_64	findutils	4.11.0	yes	findutils	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	findutils_4.11.0_x86_64.deb	fdd2e7a24c7ca297e7b00dcd9f86b4e456e3694f11a99fdfaff3fd9fe93f89c5
+x86_64	fontconfig	2.18.3	no	fontconfig	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	fontconfig_2.18.3_x86_64.deb	d179a6b3c4e90c6ba89f6e9297529e52a4a65e06c54e7f5fd47718daa43ad2b5
+x86_64	fontconfig-static	2.18.3	no	fontconfig	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	fontconfig-static_2.18.3_x86_64.deb	bfa90d15d12d2e474a9acf65bc18542f77bacc26144d1a3ef8ce839a595345de
+x86_64	fontconfig-utils	2.18.3	no	fontconfig	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	fontconfig-utils_2.18.3_x86_64.deb	46badae56f09ead77cabfcea53fb8c57c73dc4a740f643e34023e945ff6fbe4b
+x86_64	freetype	2.15.0	no	freetype	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	freetype_2.15.0_x86_64.deb	c7df5fc16d06b0c341141c3d9828f83caeb53d150827f0c6e5587c1595e94625
+x86_64	freetype-static	2.15.0	no	freetype	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	freetype-static_2.15.0_x86_64.deb	195faed68a734e39c0926d1c2ce5974be4b4b183a0d2c6f7426f86fb63a7afec
+x86_64	gawk	5.4.1	yes	gawk	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	gawk_5.4.1_x86_64.deb	516f367fdf8920cf017cab4e27ca2503ed183c47435654fc08e891642c5d5262
+x86_64	gawk-static	5.4.1	no	gawk	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	gawk-static_5.4.1_x86_64.deb	efb76993cf5e7e12e85e0e96c4f1454f6552457e5d0b04ca082fcbfef130a865
+x86_64	gdbm	1.26-1	no	gdbm	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	gdbm_1.26-1_x86_64.deb	7275d06d202c126348eebd89aec2fc5e3f2d4f2c0a9702804c6559f5abdac192
+x86_64	gdbm-static	1.26-1	no	gdbm	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	gdbm-static_1.26-1_x86_64.deb	8aed054a4a5c31da6ac556bc711ae764bd868708b2a9c156ec94576fec274e4d
+x86_64	git	2.56.0	no	git	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	git_2.56.0_x86_64.deb	5b27d72a1ed6c890fa6e2d0f879a454222da35a6693403ae4cc5d87d01130a8c
+x86_64	git-svn	2.56.0	no	git	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	git-svn_2.56.0_all.deb	b77f1d6c8d468820d57ddf27e4ad8835b5ec04e4ae557721d47359f84d20046f
+x86_64	gnupg	2.5.24	no	gnupg	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	gnupg_2.5.24_x86_64.deb	85a616ab157b210f8fa827be34401b24c90ef6154adccfe45034f07c16038a6d
+x86_64	gnutls	3.8.13-1	no	libgnutls	LGPL-2.1, GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	gnutls_3.8.13-1_x86_64.deb	07c41b1e30d10a94c67fe84028c5c8353ee2e0de20b69fdbee8a4eb568e4a186
+x86_64	gpgv	2.5.24	yes	gnupg	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	gpgv_2.5.24_x86_64.deb	ee89fd2d6b9b741b21345e80a3777b0ed6730f2dbef990a8ee17e0605265fee1
+x86_64	grep	3.12-3	yes	grep	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	grep_3.12-3_x86_64.deb	3895edd26f55c987c6cc3b64d996445a9d4260aa7d9eb59a2ba1e841529754e9
+x86_64	iconv	1.19	no	libiconv	LGPL-2.1, GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	iconv_1.19_x86_64.deb	547f07caca415f644c2a59b041934a9915dff4a02524f80e78ace97aeb3fb673
+x86_64	inetutils	2.8-1	yes	inetutils	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	inetutils_2.8-1_x86_64.deb	10436a01dd88c54c849b6d7dfc44f98399d50a90bf81f0b8683d5bf7690a50e7
+x86_64	krb5	1.22.2	no	krb5	custom	50e039b54f0c57a9244e6dea97bb71fe69e1042b	krb5_1.22.2_x86_64.deb	a0f95d687adfe55cbbaa6fd36f61738563578513b7d916c5726a93c4a08351bc
+x86_64	ldns	1.9.2	no	ldns	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	ldns_1.9.2_x86_64.deb	8d175f97111991a937d3bca2331aee1bd743857510e80b986ce2d52416f619f5
+x86_64	ldns-static	1.9.2	no	ldns	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	ldns-static_1.9.2_x86_64.deb	3e09b723d83f772896d1cef79527aa09ad54ff55fce7153645fa7f02479e63f4
+x86_64	less	710	yes	less	GPL-3.0, custom	50e039b54f0c57a9244e6dea97bb71fe69e1042b	less_710_x86_64.deb	aa1b9cd8e707d14f476cda692dd96201db8b8101132096fc9b64b8f5b46f9a86
+x86_64	libacl	2.4.0	yes	libacl	LGPL-2.1, GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libacl_2.4.0_x86_64.deb	b5488ed34f50bdb0d18de1df6fdc4b472345910544fcb06323f7f805faf06569
+x86_64	libacl-static	2.4.0	no	libacl	LGPL-2.1, GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libacl-static_2.4.0_x86_64.deb	146c93b6fd5aa0503ac61c17a27ae1cd6c6c7522f977b3edb55dcd93a4fa1faa
+x86_64	libandroid-execinfo	0.1-3	no	libandroid-execinfo	BSD 2-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libandroid-execinfo_0.1-3_x86_64.deb	473256af2c2a34ae579365e870bbccc56d7f29cfd845ff90facd89b9517984e9
+x86_64	libandroid-execinfo-static	0.1-3	no	libandroid-execinfo	BSD 2-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libandroid-execinfo-static_0.1-3_x86_64.deb	8d4c1046f7c69110a5b794c58c30fc58a0e053bbd85b6fabdbbd7f642e5cbf47
+x86_64	libandroid-glob	0.7-2	yes	libandroid-glob	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libandroid-glob_0.7-2_x86_64.deb	d380edae40b5ee73eee1e4b243e43eebf05e0f634a42b49ba6077288a4bae9ac
+x86_64	libandroid-posix-semaphore	0.1-4	yes	libandroid-posix-semaphore	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libandroid-posix-semaphore_0.1-4_x86_64.deb	68aa5fc1d1ded2f5ec68cfa259bac10052dc97477f4d7faec9f873c1af68a220
+x86_64	libandroid-posix-semaphore-static	0.1-4	no	libandroid-posix-semaphore	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libandroid-posix-semaphore-static_0.1-4_x86_64.deb	8fdf335c6e848bfaf87a040d4da503b0170c1d39da58a9ce1d35ec17dab42262
+x86_64	libandroid-selinux	14.0.0.11-1	yes	libandroid-selinux	Public Domain	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libandroid-selinux_14.0.0.11-1_x86_64.deb	b7ae3c87967be6db38c7a91fcbeec23b742b3875600610148d55b36da9c6cf29
+x86_64	libandroid-spawn	0.4-2	no	libandroid-spawn	GPL-3.0	5730bd321f2e65f153d775a3311e403353e9db30	libandroid-spawn_0.4-2_x86_64.deb	be6fedaa75dca0e238452b74971dcf4120cdb431d21d953a0d6c177a0ca9a9bc
+x86_64	libandroid-support	28-1	yes	libandroid-support	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libandroid-support_28-1_x86_64.deb	42e20994879e923dbc51334f91f365b3879aede9109d6e84a11c4460d03539cf
+x86_64	libandroid-utimes	0.5-2	no	libandroid-utimes	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libandroid-utimes_0.5-2_x86_64.deb	7112ac9030d4b663e7cedcb5a4869e3b20133547ca8352d705e597bdba57327c
+x86_64	libassuan	3.0.2-1	yes	libassuan	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libassuan_3.0.2-1_x86_64.deb	f526bfe6a48517550cf4249896b1ec5e7d5df1745bf4bdad9d555bfe92b56ec4
+x86_64	libassuan-static	3.0.2-1	no	libassuan	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libassuan-static_3.0.2-1_x86_64.deb	af25c1cdedead6f464f79086d518c303402b727db26a4ca5637dbbbece368707
+x86_64	libblkid	2.42.4	no	util-linux	GPL-3.0-or-later, GPL-2.0-or-later, LGPL-2.1-or-later, BSD 3-Clause, BSD, ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libblkid_2.42.4_x86_64.deb	12a108c30e16bf48df0920b78eadd01c287f90fc1608908789c75e6d90804f3b
+x86_64	libbz2	1.0.8-8	yes	libbz2	BSD	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libbz2_1.0.8-8_x86_64.deb	26d6b78f9e17ca50d06b609396d85f28cbac4f1962c22a343e565e83bd864321
+x86_64	libc++	30	yes	libc++	NCSA	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libc___30_x86_64.deb	f0d9ed6e4865367fb69ac499e2fc2f0f509dde1df7527668b043b1950f3bca11
+x86_64	libcap-ng	2:0.9.6	yes	libcap-ng	LGPL-2.1	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libcap-ng_2_0.9.6_x86_64.deb	8f8bfed523da993136e2670b2be9f04355d3e449b1deba4f8a44a2f6829fd431
+x86_64	libcap-ng-static	2:0.9.6	no	libcap-ng	LGPL-2.1	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libcap-ng-static_2_0.9.6_x86_64.deb	8c7aea3e21fb3ce66f8c0c73d3c94b19d620d7e4401a2479b20e51f1f7a002d3
+x86_64	libcrypt	0.2-6	no	libcrypt	BSD 2-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libcrypt_0.2-6_x86_64.deb	be26d43e66214efc8315a25e38724fa55fd26c8cb33bc0f265c9b9c026d8cb9c
+x86_64	libcurl	8.23.0	yes	libcurl	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libcurl_8.23.0_x86_64.deb	b19b56f7e6dd40d2cbf021f359b2478b9334c8186a7aee50430b221fa0f595a4
+x86_64	libcurl-static	8.23.0	no	libcurl	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libcurl-static_8.23.0_x86_64.deb	453b4ca71670e77162222347ea137c16d37125e5f5c677a8c6b93271c2fd406c
+x86_64	libdb	18.1.40-6	no	libdb	AGPL-3.0-only	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libdb_18.1.40-6_x86_64.deb	5d639f96cea18b03fd6f35bb03acdd4d9a38df3f3ee34625dc1443098233e5d7
+x86_64	libdb-static	18.1.40-6	no	libdb	AGPL-3.0-only	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libdb-static_18.1.40-6_x86_64.deb	946383404f8c890f5c2870fc5fc0e18b6a6fea4acbe81b9fa2c1284b586465bf
+x86_64	libedit	20260512-3.1-0	no	libedit	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libedit_20260512-3.1-0_x86_64.deb	b19042f4be7eb48c22a2a50d3fb331475efd60d6c4555c1ca2d2ce704adf8cb7
+x86_64	libedit-static	20260512-3.1-0	no	libedit	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libedit-static_20260512-3.1-0_x86_64.deb	deae1b8656dd3393eb478073d452f451a43c2ffd142d01369780514412fe1624
+x86_64	libevent	2.1.13	no	libevent	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libevent_2.1.13_x86_64.deb	aaf46e99cb35d9e6e7d08e59bb80d2b4f03fb2d4790faefd525950901942c945
+x86_64	libexpat	2.9.0	no	libexpat	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libexpat_2.9.0_x86_64.deb	54f19ad647fca0b5ec979798b6176ff6605c065edc1535f4c6e86853de67d70b
+x86_64	libexpat-static	2.9.0	no	libexpat	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libexpat-static_2.9.0_x86_64.deb	04dfa2a3ecb3212b28063c7f71ce739361f0d4b7339fd10868b2339d624416e4
+x86_64	libfdisk	2.42.4	no	util-linux	GPL-3.0-or-later, GPL-2.0-or-later, LGPL-2.1-or-later, BSD 3-Clause, BSD, ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libfdisk_2.42.4_x86_64.deb	814849ecf75e7c50aa4632573de0dc84468fca3a0fe444f9b02ec6e35aca44f6
+x86_64	libffi	3.8.0	no	libffi	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libffi_3.8.0_x86_64.deb	e114b9944f4f84ec59315f30dac4b47dd7daf30ea0a663495d7a240bbb452700
+x86_64	libffi-static	3.8.0	no	libffi	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libffi-static_3.8.0_x86_64.deb	134269599ef4a35bfa4b6de5362c06c33f72f377c3b8dbc221e4d2af9e429ac1
+x86_64	libgcrypt	1.12.4	yes	libgcrypt	GPL-2.0, LGPL-2.1, BSD 3-Clause, MIT, Public Domain	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libgcrypt_1.12.4_x86_64.deb	1168d0dd23dfca9e99778c8b8c571f1cde53e000e116cabc021a09798a3a79c0
+x86_64	libgcrypt-static	1.12.4	no	libgcrypt	GPL-2.0, LGPL-2.1, BSD 3-Clause, MIT, Public Domain	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libgcrypt-static_1.12.4_x86_64.deb	01d57f895109e7c7e0399d58a860fba53cc066ed092c07050763edbcd1824ab3
+x86_64	libgmp	6.3.0-2	yes	libgmp	LGPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libgmp_6.3.0-2_x86_64.deb	fe3f4bc5712bb1dfc4ab48ef9194cef02ef81ad461a4cb45fd704437c63fdd35
+x86_64	libgmp-static	6.3.0-2	no	libgmp	LGPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libgmp-static_6.3.0-2_x86_64.deb	3e04b4393cbaeb60e67dbddbbad304a8e390f39659aaedd1f789090aefc0f573
+x86_64	libgnutls	3.8.13-1	no	libgnutls	LGPL-2.1, GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libgnutls_3.8.13-1_x86_64.deb	e166f5a37768f5161814c1ed19805fa1103fd9078a5da3af6bc088c50d23ccae
+x86_64	libgnutls-dane	3.8.13-1	no	libgnutls	LGPL-2.1, GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libgnutls-dane_3.8.13-1_x86_64.deb	723b7705b3cc2a591188d9075574a6b4c30346a2f18c43f0d06e2be0d77d4e41
+x86_64	libgnutls-static	3.8.13-1	no	libgnutls	LGPL-2.1, GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libgnutls-static_3.8.13-1_x86_64.deb	996927cf8c763c7c6b46c610ad2b4d37d8c8c166fca66f2918c6a182b5d08853
+x86_64	libgpg-error	1.61	yes	libgpg-error	LGPL-2.1	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libgpg-error_1.61_x86_64.deb	fc0a04ca6326e97a03e77c654a30ffad584ebfcd38d3748ea81e09b3c3dab9bb
+x86_64	libgpg-error-static	1.61	no	libgpg-error	LGPL-2.1	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libgpg-error-static_1.61_x86_64.deb	af368352f6457bda5f549a4cc1c6bb4ac0f2c8f2bc5ee9f08b28099376c39c59
+x86_64	libiconv	1.19	yes	libiconv	LGPL-2.1, GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libiconv_1.19_x86_64.deb	38fabff96db4feb5f35088ce9384d50b225a4c60ce5b191519d5b8fa7ff7221a
+x86_64	libiconv-static	1.19	no	libiconv	LGPL-2.1, GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libiconv-static_1.19_x86_64.deb	909ae20a0aeae3a8f99de2d22d2cdeb0cdbe354dac2075e4c326407529576d62
+x86_64	libidn2	2.3.8-1	no	libidn2	LGPL-3.0, GPL-2.0, GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libidn2_2.3.8-1_x86_64.deb	5a52454312e2989a67ed6f1084b4e9e346119643080537e37f4fe40f20e459c2
+x86_64	libidn2-static	2.3.8-1	no	libidn2	LGPL-3.0, GPL-2.0, GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libidn2-static_2.3.8-1_x86_64.deb	72925c71524a14d21296693b22a6dd3a1fecbb86751f79f1fe69350c21735196
+x86_64	libksba	1.8.1	no	libksba	LGPL-3.0, GPL-3.0, GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libksba_1.8.1_x86_64.deb	d572289dfba9617e7cad4eb31cd82b732721a939a2e92301997834735a04b5c6
+x86_64	libksba-static	1.8.1	no	libksba	LGPL-3.0, GPL-3.0, GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libksba-static_1.8.1_x86_64.deb	cabe4d8f6b9b46fc68981c0315df47b26f8209a1d6ce04880b138921201c0135
+x86_64	liblz4	1.10.0-1	no	liblz4	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	liblz4_1.10.0-1_x86_64.deb	5c36764aed5d5a13fe6e389fffcd7ec442aa176ac07be7539f1cc6d72727704f
+x86_64	liblzma	5.8.4	yes	liblzma	LGPL-2.1, GPL-2.0, GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	liblzma_5.8.4_x86_64.deb	6ca5ff37f29d51fe803bd4da19f4a303de53a9bd25629c4ddbf9378af7319500
+x86_64	liblzma-static	5.8.4	no	liblzma	LGPL-2.1, GPL-2.0, GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	liblzma-static_5.8.4_x86_64.deb	018fb0c27d18a0a08c6bee25ce952b0a86667e5ede6711d643e53e095b58f31b
+x86_64	libmagic	5.48-3	yes	libmagic	BSD 2-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libmagic_5.48-3_x86_64.deb	529f658f56a10229abd511cb01a80b85f9aff3d09504f31d9795f2e071389d18
+x86_64	libmagic-static	5.48-3	no	libmagic	BSD 2-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libmagic-static_5.48-3_x86_64.deb	0f62f71d72ce536513998e39cb39aa777bf033b950b7f60c76ac21f40f5c4984
+x86_64	libmd	1.3.0	yes	libmd	custom	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libmd_1.3.0_x86_64.deb	0c67cde61738fcd4d6846f8ea77f8035494910e2777695422bff2ebdb2973004
+x86_64	libmd-static	1.3.0	no	libmd	custom	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libmd-static_1.3.0_x86_64.deb	7363befc9f958a1daa8ffca449d365ecd365bf73007f4626af24f8d5da02fc21
+x86_64	libmount	2.42.4	no	util-linux	GPL-3.0-or-later, GPL-2.0-or-later, LGPL-2.1-or-later, BSD 3-Clause, BSD, ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libmount_2.42.4_x86_64.deb	01f4a4960e95e0c4205ef874becaf12998a0ea86a55a61948904826fa1664864
+x86_64	libmpfr	4.2.2	yes	libmpfr	LGPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libmpfr_4.2.2_x86_64.deb	34db6e170d2a7e7e6a86fbe81a6ab64dc400ecba7fcddd63e81e225d9c0e126d
+x86_64	libmpfr-static	4.2.2	no	libmpfr	LGPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libmpfr-static_4.2.2_x86_64.deb	e868e28c3fac35414454d9371f7ddf8577d256a0ba59058482d08991e61e27f1
+x86_64	libnettle	4.0+really3.10.2	no	libnettle	GPL-2.0, LGPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libnettle_4.0_really3.10.2_x86_64.deb	12200dccffb4090906841aff697580f999cee41bea8a7a32fc5fe4e8545b93be
+x86_64	libnettle-static	4.0+really3.10.2	no	libnettle	GPL-2.0, LGPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libnettle-static_4.0_really3.10.2_x86_64.deb	7b27582c8e02c8c537296e00ffff74a7a2ec31df41a9cb42e4b2058f151ce4ce
+x86_64	libnghttp2	1.70.0	yes	libnghttp2	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libnghttp2_1.70.0_x86_64.deb	a3ca2188b8d28df7d77150623dc8b5a90203279bd1e0db682034f0e1a91fde09
+x86_64	libnghttp2-static	1.70.0	no	libnghttp2	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libnghttp2-static_1.70.0_x86_64.deb	14844e5a14c21cc7ba78e7dda841199772bd2daf7bf7b60f7004c9a64f7881f3
+x86_64	libnghttp3	1.18.0	yes	libnghttp3	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libnghttp3_1.18.0_x86_64.deb	368dd16374b840f89f729ec4038d67bd4b72da2a8245764270dfc69888b2169b
+x86_64	libnghttp3-static	1.18.0	no	libnghttp3	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libnghttp3-static_1.18.0_x86_64.deb	70856164203dff0407a818436f037093faaa3d2492d0cc46dc17b6afcfa54cd3
+x86_64	libngtcp2	1.25.0	yes	libngtcp2	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libngtcp2_1.25.0_x86_64.deb	d0f278ec042cebdf460a4c2128fac6208e73a305650fbb9471dbc1de06058077
+x86_64	libngtcp2-static	1.25.0	no	libngtcp2	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libngtcp2-static_1.25.0_x86_64.deb	c7052f0123674b448f66e82f2563ce6b0e515a7f8bda1208bf40e01197f6347d
+x86_64	libnpth	1.8	yes	libnpth	LGPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libnpth_1.8_x86_64.deb	15d44209126b0156c2d3ace9ea07e0717eb2bad7d86a5e343c4e81391955e6c9
+x86_64	libnpth-static	1.8	no	libnpth	LGPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libnpth-static_1.8_x86_64.deb	cea7b416ffad72da163b02b74e38c384f67936b93be2653975ce199f7c706278
+x86_64	libpng	1.6.59	no	libpng	Libpng	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libpng_1.6.59_x86_64.deb	5c1355658bc58a5b390670977ca2d1807c40b96175a383e1da9472dff93fa080
+x86_64	libpng-static	1.6.59	no	libpng	Libpng	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libpng-static_1.6.59_x86_64.deb	4ae5a2712ad3303e1a859ac22cd7e6f58977ca2eee5a32df9b55212fcd7da115
+x86_64	libresolv-wrapper	1.1.8	no	libresolv-wrapper	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libresolv-wrapper_1.1.8_x86_64.deb	f0785f808fd14db278d9f5e7508aefc5650f9db48f17dd4ee690115613496804
+x86_64	libsmartcols	2.42.4	yes	util-linux	GPL-3.0-or-later, GPL-2.0-or-later, LGPL-2.1-or-later, BSD 3-Clause, BSD, ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libsmartcols_2.42.4_x86_64.deb	9d4938e0b86805369caca50a665e60ad5bc04f7231777f3c43de410d247f6aaa
+x86_64	libsodium	1.0.22-1	no	libsodium	ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libsodium_1.0.22-1_x86_64.deb	e15ba367d0954c008c783dbd1df53186523c7f794e8c176e7b0ee32cb707ad2a
+x86_64	libsodium-static	1.0.22-1	no	libsodium	ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libsodium-static_1.0.22-1_x86_64.deb	4521e5423474cd50bff140dbec703dd8358fce44e1386b92ebcac31e4829b38f
+x86_64	libsqlite	3.54.1	no	libsqlite	Public Domain	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libsqlite_3.54.1_x86_64.deb	4ef01e70dba7df7d60b032a450278704a4210a283560343851da680d2e183fb4
+x86_64	libsqlite-static	3.54.1	no	libsqlite	Public Domain	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libsqlite-static_3.54.1_x86_64.deb	5a48e3391ac02882f3f0f242539c74bb7de9729db16bcc14eb9a4b641a9e6d86
+x86_64	libsqlite-tcl	3.54.1	no	libsqlite	Public Domain	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libsqlite-tcl_3.54.1_x86_64.deb	8b454520d80950badf0e66ca148a92974b1a7ccb0bae497706969dd26c72b4eb
+x86_64	libssh2	1.11.1-2	yes	libssh2	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libssh2_1.11.1-2_x86_64.deb	5bb0e2e5665eb9d4ca7328bf25a6ae3735c0a1e8fbace709070ad90db3482bab
+x86_64	libssh2-static	1.11.1-2	no	libssh2	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libssh2-static_1.11.1-2_x86_64.deb	4252501e53bbf61f5e4043f85bbe511535b7db18f87b24f2e99d60f110d28c62
+x86_64	libtasn1	4.21.0	no	libtasn1	LGPL-2.1	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libtasn1_4.21.0_x86_64.deb	a5ed06492d2ad1c8889e3f5c0447f88a394778d291f7425711337cf09a29a0e4
+x86_64	libtasn1-static	4.21.0	no	libtasn1	LGPL-2.1	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libtasn1-static_4.21.0_x86_64.deb	8dbfec2157560d0fb103e03053af9bfd650c33d2364041829634f099f501a589
+x86_64	libunbound	1.26.1	no	libunbound	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libunbound_1.26.1_x86_64.deb	828ea56b250bdff4ad0f080e1bb2c2e8aece19cb6e19582c9406c1f14bb3f0f3
+x86_64	libunbound-static	1.26.1	no	libunbound	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libunbound-static_1.26.1_x86_64.deb	2b47aa3bfe96e2319419ff52d6b3ab3833dd619393f69dc24baebf792acea56d
+x86_64	libunistring	1.4.2	no	libunistring	LGPL-3.0, GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libunistring_1.4.2_x86_64.deb	4084857e2fa4ee89127260a640c2a5a927b4dec6674bd485bcea314b8ed8405f
+x86_64	libunistring-static	1.4.2	no	libunistring	LGPL-3.0, GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libunistring-static_1.4.2_x86_64.deb	517ab3539ee7e09ffa98db0bae8436d5fa1169e114d654d61ee70e5f45ea5ca5
+x86_64	libusb	1.0.30	no	libusb	LGPL-2.1	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libusb_1.0.30_x86_64.deb	4b9b207827d4c3276d9070057aa67fb1e66f6a2ed38af02b27eec6147628bdb3
+x86_64	libusb-static	1.0.30	no	libusb	LGPL-2.1	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libusb-static_1.0.30_x86_64.deb	24fb07f69ba5c715efdf0ba7d7d0696684b25f769ec5cbc2d7480dc5fca3a3bf
+x86_64	libuuid	2.42.4	no	util-linux	GPL-3.0-or-later, GPL-2.0-or-later, LGPL-2.1-or-later, BSD 3-Clause, BSD, ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libuuid_2.42.4_x86_64.deb	9619eabe5bd51c2678701b124f973e8916cd267263f15c3dc251c9da9ba8c6b8
+x86_64	libx11	1.8.14	no	libx11	MIT, X11	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libx11_1.8.14_x86_64.deb	c76d7acabc82e653645347ca89793aa5e2f459f1af4c6477ae0526335b0ea84f
+x86_64	libx11-static	1.8.14	no	libx11	MIT, X11	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libx11-static_1.8.14_x86_64.deb	8c4314e4d8bd1600a2469b3c13017620e5995d2784db9e49169ad9968390a7c3
+x86_64	libxau	1.0.12-2	no	libxau	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxau_1.0.12-2_x86_64.deb	1ce3dd956de9dc1c6c6029f84db937e64c11cd289e81578ce1db3197a8e2e589
+x86_64	libxcb	1.17.0-1	no	libxcb	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxcb_1.17.0-1_x86_64.deb	f69e02023a45fdee17f3571fc58f2409097f1974de024a56d976d2a55844f06a
+x86_64	libxcb-static	1.17.0-1	no	libxcb	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxcb-static_1.17.0-1_x86_64.deb	69953a768652d3f616b050300b190d80673163618634b660a6c307a88b726fee
+x86_64	libxdmcp	1.1.5-2	no	libxdmcp	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxdmcp_1.1.5-2_x86_64.deb	935181d57f21f8419f152a0bd24ed564890086cc357ad987f63281e6d55105cc
+x86_64	libxdmcp-static	1.1.5-2	no	libxdmcp	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxdmcp-static_1.1.5-2_x86_64.deb	2a41194225bddf35ce150f6efc08fbf17e8822e0cc69e53d989ddcd15c3af954
+x86_64	libxext	1.3.7	no	libxext	MIT, HPND, ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxext_1.3.7_x86_64.deb	dd31c882a2d7fa00b77bafdc10ac78125a78b9311b191408a0bafa7d5575a1d5
+x86_64	libxext-static	1.3.7	no	libxext	MIT, HPND, ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxext-static_1.3.7_x86_64.deb	5ba05c3bf029d3648d48aff675cb6a1761f80551d97e84dad150df3fec71fa0e
+x86_64	libxft	2.3.9-1	no	libxft	HPND	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxft_2.3.9-1_x86_64.deb	be37b137af78df8c8f55f94e35bb5bc79b36b7efd0ee805ee3e69c362d359418
+x86_64	libxft-static	2.3.9-1	no	libxft	HPND	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxft-static_2.3.9-1_x86_64.deb	83ee232240d8f9abe5b77d812a0fce282716c09728b00aa5d6b01370854c7eef
+x86_64	libxml2	2.15.4-1	no	libxml2	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxml2_2.15.4-1_x86_64.deb	d49f38c87cbc97601af91b18cab1d5e06cd66113c8509ab3b5fb7e4b9efb55e0
+x86_64	libxml2-python	2.15.4-1	no	libxml2	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxml2-python_2.15.4-1_x86_64.deb	bfb4cbb32614d9067a7ec16277e0f62353387c041a433b892524c7e7e7d0fdf6
+x86_64	libxml2-utils	2.15.4-1	no	libxml2	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxml2-utils_2.15.4-1_x86_64.deb	37f68fc0a73b452fe4b9d6848bf72436128848d4ab633e932d59b429ea0bad81
+x86_64	libxrender	0.9.13	no	libxrender	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxrender_0.9.13_x86_64.deb	5519b696196cde67b2800cda0de5ee545488ccb93606723e62550ee4af356a66
+x86_64	libxslt	1.1.45-1	no	libxslt	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxslt_1.1.45-1_x86_64.deb	1d47494680ee7a3519db07a7ea511a7fe4bb1b7ebcc7e01b65a0d21b2b01a303
+x86_64	libxss	1.2.5	no	libxss	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxss_1.2.5_x86_64.deb	2e786ea9ede9824f509455e5d98aff767f16dea40aa2d7347f7637d69d9de80d
+x86_64	libxss-static	1.2.5	no	libxss	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libxss-static_1.2.5_x86_64.deb	7c3c69b52e353ea268f56636e1bab533d939a3ebef000d8a9e382408ab803b13
+x86_64	libyaml	0.2.5-5	no	libyaml	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libyaml_0.2.5-5_x86_64.deb	8ec792e03f65742884e34a5566e34cc2930d1bfd09ad7a5a1058f81c7cbff8bf
+x86_64	libyaml-static	0.2.5-5	no	libyaml	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	libyaml-static_0.2.5-5_x86_64.deb	48106f4d4992c7694086e901d722bf21bf7d5a33a5aff166b12dab4634cc4678
+x86_64	luajit	1:2.1.1792349434+gdd3b243	no	luajit	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	luajit_1_2.1.1792349434_gdd3b243_x86_64.deb	a7df4f528e8644860c8f25447ed637c5a778ecf2c67af5ffc6eef1f3694cc15b
+x86_64	luajit-static	1:2.1.1792349434+gdd3b243	no	luajit	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	luajit-static_1_2.1.1792349434_gdd3b243_x86_64.deb	70748205ab888dc439bdd944a500f8dbc4bcbea8c4e6cd1ec681fa09a904d722
+x86_64	lz4	1.10.0-1	no	liblz4	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	lz4_1.10.0-1_x86_64.deb	acae4d209b4c16ee20b4b5e7c9f6599ef6583af6346c086be5198ef64683a3f4
+x86_64	mount-utils	2.42.4	no	util-linux	GPL-3.0-or-later, GPL-2.0-or-later, LGPL-2.1-or-later, BSD 3-Clause, BSD, ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	mount-utils_2.42.4_x86_64.deb	4e6e1339fa527a0f9874ff47a6cfd1ea363a6d84e159e9b0c3cbaae77aec87e4
+x86_64	nano	9.2-1	yes	nano	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	nano_9.2-1_x86_64.deb	94cac5ff8093484bc0852b26250e668c10ac97adbe3f6d795139b63b925be2d4
+x86_64	ncurses	6.6.20260307+really6.5.20250830	yes	ncurses	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	ncurses_6.6.20260307_really6.5.20250830_x86_64.deb	2a5bb979817219f2d57ee0642d110678687690275a98f9c11773f61139437c1d
+x86_64	ncurses-static	6.6.20260307+really6.5.20250830	no	ncurses	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	ncurses-static_6.6.20260307_really6.5.20250830_x86_64.deb	ea4b030d09502e970ef90cfdea9f866a3dcf908b2933b625f544ccd274d94681
+x86_64	ncurses-ui-libs	6.6.20260307+really6.5.20250830	no	ncurses	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	ncurses-ui-libs_6.6.20260307_really6.5.20250830_x86_64.deb	e97966ff8c7dabe24fd6208d19623f6881cf754f3161a5024ac86eb426cbef85
+x86_64	ncurses-ui-libs-static	6.6.20260307+really6.5.20250830	no	ncurses	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	ncurses-ui-libs-static_6.6.20260307_really6.5.20250830_x86_64.deb	a99dbc8d8b8dc9968c5a331eeaed4dc6adcec075aef6ad3d9e6cdf64e70a8b77
+x86_64	ncurses-utils	6.6.20260307+really6.5.20250830	no	ncurses	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	ncurses-utils_6.6.20260307_really6.5.20250830_x86_64.deb	82ad535f919a90762debc84932ba53e643b3c8f41a098c06abca0a236e8d5f7c
+x86_64	net-tools	2.10.0-1	yes	net-tools	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	net-tools_2.10.0-1_x86_64.deb	d60f451b3b8848f5385d074ebf630332f2835a6becaaffacc576694066610de2
+x86_64	nettle	4.0+really3.10.2	no	libnettle	GPL-2.0, LGPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	nettle_4.0_really3.10.2_x86_64.deb	bffa1849434a8f8649bfcc239c7562474af5f608b6a4bb15e34bdac7aff63e65
+x86_64	ollama	0.40.6	no	ollama	MIT	5730bd321f2e65f153d775a3311e403353e9db30	ollama_0.40.6_x86_64.deb	78f57745364e95c9768cb6a0d4cf0bb1c7b3c4b542250959e862e6269c1fd0ca
+x86_64	openssh	10.6p1-2	no	openssh	BSD	50e039b54f0c57a9244e6dea97bb71fe69e1042b	openssh_10.6p1-2_x86_64.deb	5d76d29d541f6cebd32589c2129e15cbd6e043203b750702b2bab30d1d96230e
+x86_64	openssh-sftp-server	10.6p1-2	no	openssh	BSD	50e039b54f0c57a9244e6dea97bb71fe69e1042b	openssh-sftp-server_10.6p1-2_x86_64.deb	3e4125081e97ea1a9e3b0f8a7f8d185b18a3d72b9921c24b9175f46b20c2c508
+x86_64	openssl	1:3.6.5	yes	openssl	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	openssl_1_3.6.5_x86_64.deb	bcce0b916636628baccf8b5beae15e08ab217b679a4308039e0c209d2879d13e
+x86_64	openssl-static	1:3.6.5	no	openssl	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	openssl-static_1_3.6.5_x86_64.deb	9420ea9e17f1e242ab1c56dd5658f84f76d8d1538f52412f13d14430001a6b23
+x86_64	openssl-tool	1:3.6.5	no	openssl	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	openssl-tool_1_3.6.5_x86_64.deb	988b664ee5c59f49cd51ec4f74d85996aaeeb0f9477a905781d8ae2f3616b5c1
+x86_64	p11-kit	0.26.5	no	p11-kit	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	p11-kit_0.26.5_x86_64.deb	977b8aad794bd3ac18ec6a2959897d489ba4c0cbb824a829c3e1d3efe4b59058
+x86_64	patch	2.8-1	yes	patch	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	patch_2.8-1_x86_64.deb	6a8254a8eac1bc3a90a9d5049c0ba2e0fa8c10c4ebac2e512a8b116c5bb6255f
+x86_64	pcre2	10.49	yes	pcre2	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	pcre2_10.49_x86_64.deb	659cd4e78c2e1e01d98f1a3ec454f359479b4f1d4bc49a7d74e69ffc515d9c10
+x86_64	pcre2-static	10.49	no	pcre2	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	pcre2-static_10.49_x86_64.deb	32e0a41cd6338b35690270fb811ffb16e003a774fc50e7c95538b2d0695b013f
+x86_64	pcre2grep	10.49	no	pcre2	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	pcre2grep_10.49_x86_64.deb	07c476babbdc024c098a6bdf13d32bfe20d20a61117eab2f9363f6e20a0113e3
+x86_64	perl	5.44.0	no	perl	Artistic-License-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	perl_5.44.0_x86_64.deb	dc7747f3f8efba425b11e9f06b2612999d52467bdae4eb723c81605e4d45645f
+x86_64	pinentry	1.3.3	no	pinentry	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	pinentry_1.3.3_x86_64.deb	a70a1719c0b84985e917f225e2d7ce4e8e39cf643c68868cd33d05a55cc169a2
+x86_64	procps	4.0.7-2	yes	procps	LGPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	procps_4.0.7-2_x86_64.deb	f34b4fd2b1cad794acad079bf7ed47606d8c3a99e78a6f705e1c6d33309018cc
+x86_64	procps-static	4.0.7-2	no	procps	LGPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	procps-static_4.0.7-2_x86_64.deb	a5d208955b0114a17d51673df640d2cf3766efc9c432d68e483b0322c980af40
+x86_64	psmisc	23.7-1	yes	psmisc	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	psmisc_23.7-1_x86_64.deb	e709bf50415c413094f6ff9d211e6eb12e9b94012fc21aa1318e7bd9ab0d3302
+x86_64	python	3.14.8	no	python	custom	50e039b54f0c57a9244e6dea97bb71fe69e1042b	python_3.14.8_x86_64.deb	ab80cc3da6ac3e0525b0e516be77d2d6048ee3c4357d3cfd049496cff56b3a6b
+x86_64	python-ensurepip-wheels	3.14.8	no	python	custom	50e039b54f0c57a9244e6dea97bb71fe69e1042b	python-ensurepip-wheels_3.14.8_all.deb	9673c19c0546ce5c60043f41e3744fc24185fbb60ea0544af7a833c234f9890d
+x86_64	python-pip	26.2.2	no	python-pip	MIT	5730bd321f2e65f153d775a3311e403353e9db30	python-pip_26.2.2_all.deb	619ddb8b5a7fed8834d3c7bb972872a827c725f98106839bff648106c8b546da
+x86_64	python-static	3.14.8	no	python	custom	50e039b54f0c57a9244e6dea97bb71fe69e1042b	python-static_3.14.8_x86_64.deb	93ceefc11ad1985c126e22345722eb9a3cd636aa7bb3af81ddf23031293af527
+x86_64	python-tkinter	3.14.8	no	python	custom	50e039b54f0c57a9244e6dea97bb71fe69e1042b	python-tkinter_3.14.8_x86_64.deb	1cf5a8f4744c9e2adeb9ad78cb77ff96d6e8bf9a913ab52a073b3c9474842338
+x86_64	python-xcbgen	1.17.0-3	no	xcb-proto	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	python-xcbgen_1.17.0-3_all.deb	6fb0c268a56633bc53050f3a139914d271a2e8bca9d55b5f9526713f7231a657
+x86_64	pyunbound	1.26.1	no	libunbound	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	pyunbound_1.26.1_x86_64.deb	d6282258cd8ca613a8231f3a5813759ca63813d5923105dc66685c900fc35ac1
+x86_64	pzstd	1.5.7-1	no	zstd	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	pzstd_1.5.7-1_x86_64.deb	923e9e355a0791df678f51cc1ec533334c27ccd7eaa6a3ab1a4a8236243ce461
+x86_64	readline	8.3.6	yes	readline	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	readline_8.3.6_x86_64.deb	e0d1b6659442c68b32fb7d13473ebe156d542a510287a9b3b7b2c599adae29a7
+x86_64	readline-static	8.3.6	no	readline	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	readline-static_8.3.6_x86_64.deb	69b0f7736370455921856a164ebb88a0b52c5b5ec8c9786922ef754671cd3cc2
+x86_64	resolv-conf	1.3	no	resolv-conf	Public Domain	50e039b54f0c57a9244e6dea97bb71fe69e1042b	resolv-conf_1.3_x86_64.deb	2c4fcaaba10af8c272757b7891663d674c50436bd9331b63e500a9da7c1039f1
+x86_64	ruby	4.0.7	no	ruby	BSD 2-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	ruby_4.0.7_x86_64.deb	2b78100cdba770fe908c0db1e3f325769769ee357bdddc94e6465a06ada2add3
+x86_64	ruby-ri	4.0.7	no	ruby	BSD 2-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	ruby-ri_4.0.7_all.deb	380817da55295fb873e1306700656b59b12a21d76829bef0f6f8cd08d52489fe
+x86_64	scdaemon	2.5.24	no	gnupg	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	scdaemon_2.5.24_x86_64.deb	9a1c327e2bcea85cd8ba35e92f522e6a0fcc28adafc1353bfe4b3d6d5b1402ee
+x86_64	sed	4.10	yes	sed	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	sed_4.10_x86_64.deb	707cee75ec1b94e1aa10a3a08f7a171114bd98a73f97a87d1d9c2caf851e064a
+x86_64	serf	1.3.10-2	no	serf	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	serf_1.3.10-2_x86_64.deb	52457fead737a6970e412075a9a4030f3ee38249d84db51adf4ee02a93881e9c
+x86_64	serf-static	1.3.10-2	no	serf	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	serf-static_1.3.10-2_x86_64.deb	9255deea1a8309aba515d99fda0bd460aca3354fac9f77b57349dbc401cb62ff
+x86_64	sqlite	3.54.1	no	libsqlite	Public Domain	50e039b54f0c57a9244e6dea97bb71fe69e1042b	sqlite_3.54.1_x86_64.deb	7c0dad0c712d390282ffe21999dfc70f5c8b4ddab1f14acfdaa894b60549745a
+x86_64	subversion	1.15.0-1	no	subversion	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	subversion_1.15.0-1_x86_64.deb	5a7ef2d023733455dd59f63dd657eb11deeb9a0f666387c18754132fb9f72bc4
+x86_64	subversion-perl	1.15.0-1	no	subversion	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	subversion-perl_1.15.0-1_x86_64.deb	0dcc04689e17c79b77ffed9f3c094107ea9d90c7affa992d61c5e47653ff3c3c
+x86_64	subversion-perl-static	1.15.0-1	no	subversion	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	subversion-perl-static_1.15.0-1_x86_64.deb	cb8ba17150e4af023f931bf93dfab8b488bfabacf82c3a825b8d24f86741738a
+x86_64	subversion-static	1.15.0-1	no	subversion	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	subversion-static_1.15.0-1_x86_64.deb	cfe941d01388fd30abc3c8e798db55d4d9962dfb3da91c9c9665d3d81c5eaa08
+x86_64	swig	4.5.1	no	swig	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	swig_4.5.1_x86_64.deb	5b15126ad7823a831518305447c9e88c5c731900b344a1f9dc1521e88a75e86a
+x86_64	tar	1.35-3	yes	tar	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	tar_1.35-3_x86_64.deb	9f134876775e3baad5185f72e4dc1c9babd33111c6725368e2c91dfc5dd2887b
+x86_64	tcl	8.6.16	no	tcl	custom	50e039b54f0c57a9244e6dea97bb71fe69e1042b	tcl_8.6.16_x86_64.deb	1ca5b50ca16419336a21691cdfe681547a91eb4cc2d2740940f9c881340b0b43
+x86_64	termux-am	0.8.1	yes	termux-am	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	termux-am_0.8.1_all.deb	c8d9183383896932e6681046559dfc9bf9e8ae3dc12216315a2ba868fc0dd7eb
+x86_64	termux-auth	1.5.0-1	no	termux-auth	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	termux-auth_1.5.0-1_x86_64.deb	9aab3ea887d9d729450f4b836b5f0baf18e4c067753fc11cda9849d9911586b6
+x86_64	termux-exec	1.9	yes	termux-exec	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	termux-exec_1.9_x86_64.deb	033f073f783bbc32e8eb4d04c077de168439a25c56fc375c57c9aa64c1e9fdd9
+x86_64	termux-keyring	3.15-1	yes	termux-keyring	Apache-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	termux-keyring_3.15-1_all.deb	2aa7203887d625ce3440c20122eb0d95c145e5c7bafbb838db256cdb2564b428
+x86_64	termux-licenses	2.2	yes	termux-licenses	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	termux-licenses_2.2_all.deb	22557cd537c4a76aade1ea87e70c601eb09fa92d7a2852f9a8bc490404d0e19d
+x86_64	termux-tools	3.0.9-1	yes	termux-tools	GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	termux-tools_3.0.9-1_x86_64.deb	75eada0bab6a28d3d44aa9e7ebc827210a26b36ca202a73c79558917efd477c9
+x86_64	tk	8.6.14-1	no	tk	custom	50e039b54f0c57a9244e6dea97bb71fe69e1042b	tk_8.6.14-1_x86_64.deb	491ec0c92f41ee99b1d4fd1d7ac619e02ac0cf83a1aa5e912754f27df67b21b6
+x86_64	tor	0.4.9.14	no	tor	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	tor_0.4.9.14_x86_64.deb	41e675dcb1d740765b1cce4fd7dd2770b630cbd415ff63525c28259d4b1df77c
+x86_64	ttf-dejavu	2.37-8	no	ttf-dejavu	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	ttf-dejavu_2.37-8_all.deb	1e72f92d58ad673ce6eb66694136652cf3f72c7d1700d5e664406ea9b17ddaec
+x86_64	unbound	1.26.1	no	libunbound	BSD 3-Clause	50e039b54f0c57a9244e6dea97bb71fe69e1042b	unbound_1.26.1_x86_64.deb	3e0349088a033c8beba2f3074e6a712f67c1d97d3c98a80c480784bbd02f0801
+x86_64	unzip	6.0-10	yes	unzip	BSD	50e039b54f0c57a9244e6dea97bb71fe69e1042b	unzip_6.0-10_x86_64.deb	0f2f60a382d782fd101e60f20a602ca73e90ee6079eb5b590f00b454b1d86acd
+x86_64	utf8proc	2.12.0	no	utf8proc	BSD	50e039b54f0c57a9244e6dea97bb71fe69e1042b	utf8proc_2.12.0_x86_64.deb	1cefac0f5f4d946ddfc18b918f3a36d2b21dd8951cda931a3bf4e12594819dac
+x86_64	utf8proc-static	2.12.0	no	utf8proc	BSD	50e039b54f0c57a9244e6dea97bb71fe69e1042b	utf8proc-static_2.12.0_x86_64.deb	29cabbed4365788bd90b6ff8499d4da4cc3097444c4c58ef5e6098f7b96773eb
+x86_64	util-linux	2.42.4	yes	util-linux	GPL-3.0-or-later, GPL-2.0-or-later, LGPL-2.1-or-later, BSD 3-Clause, BSD, ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	util-linux_2.42.4_x86_64.deb	fb18924367a6d7aaa7baf1275783305f5a1037047de961aafa1b887b0a4fc9f4
+x86_64	util-linux-static	2.42.4	no	util-linux	GPL-3.0-or-later, GPL-2.0-or-later, LGPL-2.1-or-later, BSD 3-Clause, BSD, ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	util-linux-static_2.42.4_x86_64.deb	066851f5acd0b75b5bac5be28b74d18a07c59bbd112bbab1d81561c6b7b290a2
+x86_64	uuid-utils	2.42.4	no	util-linux	GPL-3.0-or-later, GPL-2.0-or-later, LGPL-2.1-or-later, BSD 3-Clause, BSD, ISC	50e039b54f0c57a9244e6dea97bb71fe69e1042b	uuid-utils_2.42.4_x86_64.deb	b361f7743c95fb7b335b8f7626d77d27961885914d7c83967273617c0d00f081
+x86_64	vim	9.2.1200	no	vim	VIM License	50e039b54f0c57a9244e6dea97bb71fe69e1042b	vim_9.2.1200_x86_64.deb	3413607fe6c5554ecfaed0559c0a96b687a2b49f88ba4ccccf47adfea1c3aaa0
+x86_64	xcb-proto	1.17.0-3	no	xcb-proto	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	xcb-proto_1.17.0-3_all.deb	20f76353c5529047a08b202d458d30e1b992cb308fabfe2d1b344929ac40f93a
+x86_64	xorg-util-macros	1.20.2	no	xorg-util-macros	HPND, MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	xorg-util-macros_1.20.2_all.deb	a5b323db4e56f4dfdc4e74b1489837c8f295dbff4c8c22d8d5b22defc16c3beb
+x86_64	xorgproto	2026.1	no	xorgproto	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	xorgproto_2026.1_all.deb	f75617632a937990447e18ebf49e3a2717babf08282ca0c011d5ae049f9702ec
+x86_64	xsltproc	1.1.45-1	no	libxslt	MIT	50e039b54f0c57a9244e6dea97bb71fe69e1042b	xsltproc_1.1.45-1_x86_64.deb	ade261a98f55caaacff8d83645200832474612870aab888b63d19e70787e9e59
+x86_64	xtrans	1.6.0	no	xtrans	MIT, HPND	50e039b54f0c57a9244e6dea97bb71fe69e1042b	xtrans_1.6.0_all.deb	596f735981ca2203d47a24fdab9223005a8413bf6fde16bb6a62c33e89004f89
+x86_64	xxd	9.2.1200	no	vim	VIM License	50e039b54f0c57a9244e6dea97bb71fe69e1042b	xxd_9.2.1200_x86_64.deb	f268132591500181a3599c30a700fd5a310934b42bdd8c92554aeab317183acb
+x86_64	xxhash	0.8.4	yes	xxhash	BSD, GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	xxhash_0.8.4_x86_64.deb	4839aedcdc958f748468cf9072f892efd8b22dd2582a7cf8559fa6ebe332f1d9
+x86_64	xxhash-static	0.8.4	no	xxhash	BSD, GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	xxhash-static_0.8.4_x86_64.deb	90c14b7ce35cc38a6bb648810ddfe0a6ea0ea52a389d65885399349447413285
+x86_64	xz-utils	5.8.4	no	liblzma	LGPL-2.1, GPL-2.0, GPL-3.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	xz-utils_5.8.4_x86_64.deb	c0edcbd6203a9f5f9225d71fb6e350ccfd45323e0c66f1be4bcb26d6c7bf7326
+x86_64	zlib	1.3.2	yes	zlib	ZLIB	50e039b54f0c57a9244e6dea97bb71fe69e1042b	zlib_1.3.2_x86_64.deb	48840d787f28571c2609eb509c6797ea85f9dcf2f0d86e388800bec0a4d606d1
+x86_64	zlib-static	1.3.2	no	zlib	ZLIB	50e039b54f0c57a9244e6dea97bb71fe69e1042b	zlib-static_1.3.2_x86_64.deb	ae31ed407257b074247eaaa7cbea66814245193972f4cea4428e7da73e9fd973
+x86_64	zstd	1.5.7-1	no	zstd	GPL-2.0	50e039b54f0c57a9244e6dea97bb71fe69e1042b	zstd_1.5.7-1_x86_64.deb	aa5d0700492555183b14ff36b3a57081d6ac57ac5a244394ac4ff1e38d82d79d

@@ -21,6 +21,13 @@ in Settings. When updating a credit, update the matching text in
 forks the Google Play Termux package build. Follow [its license](https://github.com/FerraStack/ferrux-packages/blob/main/LICENSE.md)
 and the licenses of individual packages and patches. The app license does not replace them.
 
+The [package index](package-sources/README.md) maps both app-pinned bootstraps and
+the 2026-12-10 APT snapshots to specific upstream inputs and build trees.
+Update the index when the pinned archives change. Match the ZIPs against
+the pins in `crates/ferrux-env/src/bootstrap.rs`, and match the .deb files by
+SHA-256 against the appropriate `InRelease` and `Packages`. A rolling repository
+can change without an Android app update. Keep old snapshots available.
+
 For each architecture, keep the binary manifest, exact corresponding upstream
 source, modifications, notices and scripts used to build and install each covered
 package. Do this for the bootstrap and for the rolling APT repository, including

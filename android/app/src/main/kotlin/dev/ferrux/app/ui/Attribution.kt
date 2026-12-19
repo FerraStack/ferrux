@@ -33,7 +33,7 @@ internal fun Attribution() {
         Text(stringResource(R.string.credits_summary), style = MaterialTheme.typography.bodyMedium)
         for ((label, url) in listOf(
             R.string.credits_termux to "https://github.com/termux/termux-app",
-            R.string.credits_packages to "https://github.com/FerraStack/ferrux-packages/blob/main/FERRUX.md",
+            R.string.credits_packages to "https://github.com/FerraStack/ferrux/tree/main/docs/package-sources",
         )) {
             TextButton(onClick = { unavailable = runCatching { links.openUri(url) }.exceptionOrNull()?.let { url } }) {
                 Text(stringResource(label))

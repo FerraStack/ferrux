@@ -22,3 +22,6 @@ from the Google Play fork. No blanket Apache-2.0 grant covers these packages.
 https://github.com/FerraStack/ferrux-packages/blob/main/FERRUX.md
 https://github.com/FerraStack/ferrux-packages/blob/main/LICENSE.md
 https://github.com/termux-play-store/termux-exec
+
+Package sources, patches and the matching build scripts by version
+https://github.com/FerraStack/ferrux/tree/main/docs/package-sources

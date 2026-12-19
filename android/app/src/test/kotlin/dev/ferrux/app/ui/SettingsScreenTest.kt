@@ -69,6 +69,7 @@ class SettingsScreenTest {
     fun aboutNamesTheReferenceAndIncludesOfflineLicenses() {
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Credits and licenses"))
         compose.onNodeWithText("Termux project ↗").assertExists()
+        compose.onNodeWithText("Ferrux package sources ↗").assertExists()
         compose.onNodeWithText("Credits and licenses").performClick()
         compose.onNodeWithText("The JetBrains Mono Project Authors", substring = true).assertExists()
         compose.onNodeWithText("Apache License", substring = true).assertExists()
