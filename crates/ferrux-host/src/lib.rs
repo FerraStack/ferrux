@@ -390,12 +390,18 @@ impl Host {
             .map(|(_, v)| v.as_str())
             .unwrap_or("");
         let program = self.resolve_program(arg0, path_var, &cwd)?;
-        let exec_mode = self.exec_mode_for(&program);
-        let mut config = SpawnConfig::new(&program)
-            .arg0(arg0.as_str())
-            .args(req.argv[1..].iter().map(String::as_str))
-            .cwd(cwd)
-            .exec_mode(exec_mode);
+        let script = if matches!(self.exec_mode_for(&program), ExecMode::Linker { .. }) {
+            self.script_interpreter(&program, path_var, &cwd)?
+        } else {
+            None
+        };
+        let mut config = if let Some((interpreter, flag)) = script {
+            SpawnConfig::new(interpreter).args(flag).arg(program)
+        } else {
+            SpawnConfig::new(program).arg0(arg0.as_str())
+        };
+        config.exec_mode = self.exec_mode_for(&config.program);
+        config = config.args(req.argv[1..].iter().map(String::as_str)).cwd(cwd);
         config.env = env.into_iter().map(|(k, v)| (k.into(), v.into())).collect();
         if matches!(config.exec_mode, ExecMode::Linker { .. })
             && !config
@@ -403,9 +409,10 @@ impl Host {
                 .iter()
                 .any(|(k, _)| k == "TERMUX_EXEC__PROC_SELF_EXE")
         {
-            config
-                .env
-                .push(("TERMUX_EXEC__PROC_SELF_EXE".into(), program.into()));
+            config.env.push((
+                "TERMUX_EXEC__PROC_SELF_EXE".into(),
+                config.program.clone().into(),
+            ));
         }
         if let Some(size) = req.pty {
             config.size = WinSize::new(size.rows.max(1), size.cols.max(1));
@@ -460,6 +467,76 @@ impl Host {
             };
             HostError::new(code, format!("{arg0}: not found in PATH={path_var}"))
         })
+    }
+
+    /// The Android linker accepts ELF, not scripts. Resolve the usual pip/npm
+    /// and shell launchers before spawning, keeping each argument literal.
+    fn script_interpreter(
+        &self,
+        program: &Path,
+        path_var: &str,
+        cwd: &Path,
+    ) -> Result<Option<(PathBuf, Option<String>)>> {
+        use std::io::Read;
+        use std::os::unix::fs::OpenOptionsExt;
+
+        let mut header = [0; 512];
+        let n = std::fs::File::options()
+            .read(true)
+            .custom_flags(libc::O_NONBLOCK)
+            .open(program)
+            .and_then(|mut file| file.read(&mut header))
+            .map_err(|e| HostError::io(&e, program.display()))?;
+        if !header[..n].starts_with(b"#!") {
+            return Ok(None);
+        }
+        let invalid = || HostError::new(ErrorCode::SpawnFailed, "invalid script interpreter");
+        let end = header[..n].iter().position(|&b| b == b'\n').unwrap_or(n);
+        if end == header.len() || !is_executable(program) {
+            return Err(invalid());
+        }
+        let line = std::str::from_utf8(&header[2..end])
+            .map_err(|_| invalid())?
+            .trim();
+        let mut parts = line.splitn(2, char::is_whitespace);
+        let name = parts.next().ok_or_else(invalid)?;
+        if !name.starts_with('/') || line.contains('\0') {
+            return Err(invalid());
+        }
+        let mut flag = parts.next().map(str::trim);
+        let interpreter = if name == "/usr/bin/env" || name == "/bin/env" {
+            // Only unwrap a plain command. Leave options like "-S node ..."
+            // to env, using the kernel's single optional argument convention.
+            if let Some(cmd) = flag.filter(|s| !s.starts_with('-') && !s.contains([' ', '\t', '=']))
+            {
+                flag = None;
+                self.resolve_program(cmd, path_var, cwd)?
+            } else {
+                self.resolve_program("env", path_var, cwd)?
+            }
+        } else if let Some(bin) = name
+            .strip_prefix("/usr/bin/")
+            .or_else(|| name.strip_prefix("/bin/"))
+        {
+            if bin.contains('/') || bin.is_empty() {
+                return Err(invalid());
+            }
+            let packaged = self.layout.bin().join(bin);
+            if is_executable(&packaged) {
+                packaged
+            } else {
+                Path::new("/system/bin").join(bin)
+            }
+        } else {
+            PathBuf::from(name)
+        };
+        if !is_executable(&interpreter) {
+            return Err(HostError::new(
+                ErrorCode::NotFound,
+                format!("{}: interpreter not found", interpreter.display()),
+            ));
+        }
+        Ok(Some((interpreter, flag.map(str::to_owned))))
     }
 
     /// Programs inside the app's data directory must run through the system

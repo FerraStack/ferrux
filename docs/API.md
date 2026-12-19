@@ -432,7 +432,11 @@ For language servers, build tools and git: anything that speaks over stdio.
    might come from a package).
 3. **Exec mode**: decided by `ferrux-env` from the program's location (files
    under the app data dir run through `/system/bin/linker64` on targetSdk ≥ 29;
-   see issue #5). The API never takes an exec mode from the client.
+   see issue #5). An executable script in that directory runs through its
+   shebang interpreter. For a plain `#!/usr/bin/env node`, the command is
+   resolved in the request's PATH. Interpreters in `/bin` and `/usr/bin` map
+   to Ferrux's prefix, then Android's system bin. No shell string is built.
+   The API never takes an exec mode from the client.
 4. **cwd**: must resolve inside `$HOME` (same rules as §6.5), default `$HOME`.
 5. The child runs as a new session and process-group leader (`setsid`), so
    `signal`/`kill` reach its whole job tree. All other fds are closed in the

@@ -17,15 +17,15 @@ in Settings. When updating a credit, update the matching text in
 
 ## Separate package distribution
 
-[The build repository](https://github.com/FerraStack/ferrux-packages/blob/master/FERRUX.md)
-forks the Google Play Termux package build. Follow [its license](https://github.com/FerraStack/ferrux-packages/blob/master/LICENSE.md)
+[The build repository](https://github.com/FerraStack/ferrux-packages/blob/main/FERRUX.md)
+forks the Google Play Termux package build. Follow [its license](https://github.com/FerraStack/ferrux-packages/blob/main/LICENSE.md)
 and the licenses of individual packages and patches. The app license does not replace them.
 
 For each architecture, keep the binary manifest, exact corresponding upstream
 source, modifications, notices and scripts used to build and install each covered
 package. Do this for the bootstrap and for the rolling APT repository, including
 transitive dependencies. Check source URLs from outside the maintainer account.
-For packages distributed using [GPLv3 $6(d)](https://opensource.org/license/gpl-3.0),
+For packages distributed using [GPLv3 section 6(d)](https://opensource.org/license/gpl-3.0),
 offer equivalent source access at no extra charge next to the binaries, with clear
 directions if a different server hosts it. Keep the versioned source available
 for as long as required. A moving recipe branch or an archive of recipes alone

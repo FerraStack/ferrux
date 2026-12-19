@@ -179,6 +179,11 @@ class ApiCrossAppTest {
         f.writeAtomically("api-atomic/run.sh", "#!/system/bin/sh\necho two\n".toByteArray())
         assertEquals(0x1ED, f.stat("api-atomic/run.sh").mode)
         assertEquals("two\n", c.exec(listOf("sh", "api-atomic/run.sh")).stdout)
+        assertEquals("two\n", c.exec(listOf("./api-atomic/run.sh")).stdout)
+        f.writeText("api-atomic/agent", "#!/usr/bin/env sh\nprintf '%s' \"\$1\"\n")
+        f.chmod("api-atomic/agent", 0x1ED)
+        val literal = "one two; echo not-a-command"
+        assertEquals(literal, c.exec(listOf("./api-atomic/agent", literal)).stdout)
 
         c.exec(listOf("ln", "-s", "run.sh", "api-atomic/link"))
         f.writeAtomically("api-atomic/link", "#!/system/bin/sh\necho three\n".toByteArray())
