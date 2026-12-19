@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -62,6 +63,15 @@ class SettingsScreenTest {
         val slider = compose.onNodeWithContentDescription("Font size").fetchSemanticsNode()
         assertEquals("13 sp", slider.config.getOrNull(SemanticsProperties.StateDescription))
         assertTrue(slider.config.contains(SemanticsProperties.ProgressBarRangeInfo))
+    }
+
+    @Test
+    fun aboutNamesTheReferenceAndIncludesOfflineLicenses() {
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Credits and licenses"))
+        compose.onNodeWithText("Termux project ↗").assertExists()
+        compose.onNodeWithText("Credits and licenses").performClick()
+        compose.onNodeWithText("The JetBrains Mono Project Authors", substring = true).assertExists()
+        compose.onNodeWithText("Apache License", substring = true).assertExists()
     }
 
     @Test

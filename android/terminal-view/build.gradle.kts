@@ -33,6 +33,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // Keep the OFL with the fonts, including when consumed as a standalone AAR.
+    sourceSets.getByName("main").assets.srcDir("licenses")
+
     testOptions {
         // Robolectric: real MotionEvent / GestureDetector for the touch regression tests.
         unitTests.isIncludeAndroidResources = true

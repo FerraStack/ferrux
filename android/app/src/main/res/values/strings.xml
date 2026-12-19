@@ -110,4 +110,9 @@
     <string name="bootstrap_files">%1$d of %2$d files</string>
     <string name="bootstrap_failed">Setup didn\'t finish. Check your connection and try again.</string>
     <string name="bootstrap_retry">Try again</string>
+    <string name="credits_header">About Ferrux</string>
+    <string name="credits_summary">Independent terminal inspired by Termux. The optional Linux packages come from a separate fork of the Termux package build for Google Play.</string>
+    <string name="credits_termux">Termux project ↗</string>
+    <string name="credits_packages">Ferrux package sources ↗</string>
+    <string name="credits_licenses">Credits and licenses</string>
 </resources>

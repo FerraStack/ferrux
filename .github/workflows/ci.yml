@@ -138,6 +138,9 @@ jobs:
         run: |
           apk=android/app/build/outputs/apk/debug/app-debug.apk
           ls -l "$apk"
+          unzip -p "$apk" assets/licenses/Apache-2.0.txt | cmp - LICENSE
+          unzip -p "$apk" assets/licenses/Ferrux.txt | cmp - NOTICE
+          unzip -p "$apk" assets/JetBrainsMono-OFL.txt | cmp - android/terminal-view/licenses/JetBrainsMono-OFL.txt
           # A phone-installable debug build must not carry the release applicationId.
           package="$("$ANDROID_SDK_ROOT/build-tools/36.0.0/aapt2" dump packagename "$apk")"
           [ "$package" = dev.ferrux.debug ] || { echo "::error::$apk is $package, not dev.ferrux.debug"; exit 1; }
@@ -150,6 +153,7 @@ jobs:
         run: |
           aar=$(ls ~/.m2/repository/dev/ferrux/terminal-view/*/terminal-view-*.aar)
           ls -l $aar
+          unzip -p "$aar" assets/JetBrainsMono-OFL.txt | cmp - android/terminal-view/licenses/JetBrainsMono-OFL.txt
           unzip -l $aar | grep -E 'jni/arm64-v8a/libferruxterm.so'
           unzip -l $aar | grep -E 'jni/x86_64/libferruxterm.so'
           unzip -l $aar | grep -E 'classes.jar'
@@ -167,6 +171,7 @@ jobs:
         run: |
           aar=$(ls ~/.m2/repository/dev/ferrux/ferrux-client/*/ferrux-client-*.aar)
           ls -l $aar
+          unzip -p "$aar" assets/JetBrainsMono-OFL.txt | cmp - android/terminal-view/licenses/JetBrainsMono-OFL.txt
           unzip -l $aar | grep -E 'classes.jar'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

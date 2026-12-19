@@ -285,6 +285,8 @@ fun SettingsScreen(settings: FerruxSettings, onBack: () -> Unit, modifier: Modif
                     )
                 }
             }
+            item { SectionHeader(stringResource(R.string.credits_header)) }
+            item { Group { Attribution() } }
             item { VersionFooter() }
         }
     }
