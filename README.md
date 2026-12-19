@@ -264,6 +264,11 @@ Other FerraStack apps run programs and edit files inside Ferrux through
 `dev.ferrux.permission.API` (`signature|knownSigner`). The design and the full
 contract are in [docs/API.md](docs/API.md).
 
+For a multi-file project, open Ferrux Home in Ferride and long-press a folder.
+Choose **Open as Project** to use it as the workspace for the terminal and
+language servers. See [the editor setup guide](https://github.com/FerraStack/ferride/blob/main/docs/LOCAL-CODING.md)
+for server installation and runtime requirements.
+
 - `crates/ferrux-host`: spawning with pipes or a PTY, process ownership and
   cleanup, and file operations confined to `$HOME`. It is platform-neutral and
   tested on Linux.
