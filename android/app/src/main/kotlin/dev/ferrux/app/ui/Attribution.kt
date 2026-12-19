@@ -28,6 +28,7 @@ internal fun Attribution() {
     val context = LocalContext.current
     val links = LocalUriHandler.current
     var showLicenses by rememberSaveable { mutableStateOf(false) }
+    var showRust by rememberSaveable { mutableStateOf(false) }
     var unavailable by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.credits_summary), style = MaterialTheme.typography.bodyMedium)
@@ -42,7 +43,9 @@ internal fun Attribution() {
         unavailable?.let { SelectionContainer { Text(it) } }
         TextButton(onClick = { showLicenses = true }) { Text(stringResource(R.string.credits_licenses)) }
     }
-    if (showLicenses) {
+    if (showRust) {
+        RustLicenseDialog { showRust = false }
+    } else if (showLicenses) {
         val notice = remember(context) {
             listOf("licenses/Ferrux.txt", "JetBrainsMono-OFL.txt", "licenses/Apache-2.0.txt")
                 .joinToString("\n\n") { name -> context.assets.open(name).bufferedReader().use { it.readText() } }
@@ -54,6 +57,9 @@ internal fun Attribution() {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     SelectionContainer { Text(notice, style = MaterialTheme.typography.bodySmall) }
                 }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRust = true }) { Text(stringResource(R.string.credits_rust)) }
             },
             confirmButton = {
                 TextButton(onClick = { showLicenses = false }) { Text(stringResource(android.R.string.ok)) }

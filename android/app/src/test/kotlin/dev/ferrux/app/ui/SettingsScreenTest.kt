@@ -73,6 +73,13 @@ class SettingsScreenTest {
         compose.onNodeWithText("Credits and licenses").performClick()
         compose.onNodeWithText("The JetBrains Mono Project Authors", substring = true).assertExists()
         compose.onNodeWithText("Apache License", substring = true).assertExists()
+        compose.onNodeWithText("Rust components").assertExists()
+        val resources = org.robolectric.RuntimeEnvironment.getApplication().assets
+        val index = resources.open("Ferrux-Rust.txt").bufferedReader().use { rustNotices(it.readText()) }
+        val emulator = index.single { it.name.startsWith("alacritty_terminal-") }
+        assertEquals("Apache-2.0", emulator.license)
+        assertTrue(emulator.texts.any { "Apache License" in it })
+        assertTrue(index.all { it.url.endsWith("/${it.name}.crate") && it.texts.all(String::isNotBlank) })
     }
 
     @Test

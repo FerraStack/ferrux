@@ -141,6 +141,7 @@ jobs:
           unzip -p "$apk" assets/licenses/Apache-2.0.txt | cmp - LICENSE
           unzip -p "$apk" assets/licenses/Ferrux.txt | cmp - NOTICE
           unzip -p "$apk" assets/JetBrainsMono-OFL.txt | cmp - android/terminal-view/licenses/JetBrainsMono-OFL.txt
+          unzip -p "$apk" assets/Ferrux-Rust.txt | cmp - android/terminal-view/licenses/Ferrux-Rust.txt
           # A phone-installable debug build must not carry the release applicationId.
           package="$("$ANDROID_SDK_ROOT/build-tools/36.0.0/aapt2" dump packagename "$apk")"
           [ "$package" = dev.ferrux.debug ] || { echo "::error::$apk is $package, not dev.ferrux.debug"; exit 1; }
@@ -154,6 +155,7 @@ jobs:
           aar=$(ls ~/.m2/repository/dev/ferrux/terminal-view/*/terminal-view-*.aar)
           ls -l $aar
           unzip -p "$aar" assets/JetBrainsMono-OFL.txt | cmp - android/terminal-view/licenses/JetBrainsMono-OFL.txt
+          unzip -p "$aar" assets/Ferrux-Rust.txt | cmp - android/terminal-view/licenses/Ferrux-Rust.txt
           unzip -l $aar | grep -E 'jni/arm64-v8a/libferruxterm.so'
           unzip -l $aar | grep -E 'jni/x86_64/libferruxterm.so'
           unzip -l $aar | grep -E 'classes.jar'
