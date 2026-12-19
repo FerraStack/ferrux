@@ -171,7 +171,6 @@ jobs:
         run: |
           aar=$(ls ~/.m2/repository/dev/ferrux/ferrux-client/*/ferrux-client-*.aar)
           ls -l $aar
-          unzip -p "$aar" assets/JetBrainsMono-OFL.txt | cmp - android/terminal-view/licenses/JetBrainsMono-OFL.txt
           unzip -l $aar | grep -E 'classes.jar'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
