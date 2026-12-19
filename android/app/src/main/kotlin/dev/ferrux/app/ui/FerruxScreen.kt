@@ -414,6 +414,7 @@ private fun SessionsScreen(manager: SessionManager, onNewSession: () -> Unit, on
                                 else -> false
                             }
                             if (!shown) {
+                                sticky.reset()
                                 val id = current.id
                                 view.backend = if (exited) {
                                     ExitedSessionBackend(

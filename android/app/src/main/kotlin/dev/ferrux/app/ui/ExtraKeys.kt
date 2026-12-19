@@ -205,6 +205,13 @@ class StickyModifierState(
         if (slot == 0) ctrl = next else alt = next
     }
 
+    /** A key armed in one shell must never alter the next shell's input. */
+    fun reset() {
+        ctrl = ModState.Off
+        alt = ModState.Off
+        lastTap.fill(0L)
+    }
+
     override fun isActive(): Boolean = ctrl != ModState.Off || alt != ModState.Off
 
     override fun consume(): Int {

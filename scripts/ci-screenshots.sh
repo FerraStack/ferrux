@@ -892,6 +892,14 @@ expect_screen '^shell=/bin/bash$' "session shell is \$PREFIX/bin/bash"
 type_line 'bash%s--version'
 expect_screen '^GNU bash, version [0-9]' "bash --version"
 hide_ime
+# A terminal canvas can paint over Compose siblings even when UI Automator finds
+# their nodes. Check the pixels inside the active tab, excluding the system bar.
+tab_node='content-desc="Terminal 1,'
+tab_bounds="$(wait_node "$tab_node" | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | grep -oE '[0-9]+' | xargs)"
+read -r tab_l tab_t tab_r tab_b <<< "$tab_bounds"
+tab_paint="$(frame_fact region "$tab_l" "$tab_t" "$tab_r" "$tab_b")" || fail "could not sample session tab"
+awk -v ratio="${tab_paint##* }" 'BEGIN { exit !(ratio >= 3) }' || fail "session tab painted over: $tab_paint"
+log "session tab: $tab_paint"
 shot 01-bash
 
 log "02: echo"
@@ -1619,6 +1627,13 @@ expect_screen '^sessions=2 ' "Ctrl+Alt+C opened a session"
 expect_field current "v != $s1" "the new session is shown"
 s2="$(header_field current)"
 expect_screen '^~ \$' "its prompt"
+hide_ime
+shot 26-tabs
+tap_node 'content-desc="Terminal 1,'
+expect_field current "v == $s1" "tap the first tab"
+tap_node 'content-desc="Terminal 2,'
+expect_field current "v == $s2" "tap the second tab"
+expect_screen "rows=$ROWS_FULL " "the tab strip did not resize the grid"
 ctrl_alt C
 expect_screen '^sessions=3 ' "Ctrl+Alt+C opened another"
 expect_field current "v != $s2" "and showed it"
@@ -1803,6 +1818,19 @@ wait_node 'resource-id="key-PGUP"' > /dev/null
 expect_screen "rows=$ROWS_FULL " "full grid again, no keyboard"
 expect_touch_target 'resource-id="key-PGUP"' "an extra key in the top row"
 expect_touch_target 'resource-id="key-CTRL"' "an extra key in the bottom row"
+
+log "33b: toggling session tabs gives the space back to the terminal"
+open_settings
+settings_tap 'Session tabs'
+close_settings
+[ -z "$(node 'content-desc="Terminal 1,')" ] || fail "tabs are still present when disabled"
+expect_field rows "v > $ROWS_FULL" "hiding the tabs expands the terminal"
+shot 33-no-session-tabs
+open_settings
+settings_tap 'Session tabs'
+close_settings
+wait_node 'content-desc="Terminal 1,' > /dev/null
+expect_field rows "v == $ROWS_FULL" "enabling the tabs restores the grid"
 
 log "34: keep screen on"
 screen_kept_on && fail "FLAG_KEEP_SCREEN_ON set before enabling it"

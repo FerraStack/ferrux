@@ -63,7 +63,8 @@ internal fun SessionTabs(
         // These constraints already exclude the IME, system buttons and display cutouts.
         if (maxHeight < 300.dp || maxWidth < 224.dp) return@BoxWithConstraints
         val tabWidth = minOf(216.dp, maxWidth - 100.dp)
-        LaunchedEffect(currentId, activeIndex, maxWidth) {
+        val activeTitle = sessions.getOrNull(activeIndex)?.label
+        LaunchedEffect(currentId, activeIndex, maxWidth, activeTitle) {
             if (activeIndex < 0) return@LaunchedEffect
             val info = scroll.layoutInfo
             val item = info.visibleItemsInfo.firstOrNull { it.index == activeIndex }

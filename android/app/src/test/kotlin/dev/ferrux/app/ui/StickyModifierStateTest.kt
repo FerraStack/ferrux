@@ -25,6 +25,18 @@ class StickyModifierStateTest {
     }
 
     @Test
+    fun switchingShellClearsOneShotAndLockedModifiers() {
+        sticky.tap(TerminalKeys.MOD_ALT)
+        sticky.tap(TerminalKeys.MOD_CTRL)
+        sticky.tap(TerminalKeys.MOD_CTRL)
+        assertEquals(ModState.Locked, sticky.ctrl)
+        sticky.reset()
+        assertEquals(0, sticky.consume())
+        sticky.tap(TerminalKeys.MOD_CTRL)
+        assertEquals(ModState.Once, sticky.ctrl)
+    }
+
+    @Test
     fun slowSecondTapDisarmsInsteadOfLocking() {
         sticky.tap(TerminalKeys.MOD_CTRL)
         now += 350
