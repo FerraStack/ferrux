@@ -158,13 +158,24 @@ assert_settings_isolated() {
 # the app theme, so the check is made in both palettes and both device modes by the caller.
 expect_settings_nav_bar() {
   local what="$1" screen_h list_bottom footer_top footer_bottom footer_left footer_right
-  local text nav ratio
+  local text nav ratio about_l about_t about_r about_b
   screen_h="$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -n1 | cut -dx -f2)"
   list_bottom="$(node_edge 'scrollable="true"' 4)"
-  footer_left="$(node_edge 'text="Ferrux ' 1)"
-  footer_top="$(node_edge 'text="Ferrux ' 2)"
-  footer_right="$(node_edge 'text="Ferrux ' 3)"
-  footer_bottom="$(node_edge 'text="Ferrux ' 4)"
+  # The package link also starts with "Ferrux ". Read the version and
+  # the separate attribution paragraph from one frame of the same list.
+  read -r footer_left footer_top footer_right footer_bottom about_l about_t about_r about_b < <(
+    ui_dump | python3 -I -c '
+import re, sys, xml.etree.ElementTree as ET
+nodes = list(ET.parse(sys.stdin).iter("node"))
+def box(pattern):
+    node, = [n for n in nodes if re.match(pattern, n.get("text", ""))]
+    coords = re.findall(r"\d+", node.get("bounds"))
+    if len(coords) != 4:
+        raise ValueError(node.get("bounds"))
+    return coords
+print(*box(r"Ferrux \d+\."), *box(r"Independent terminal inspired by Termux"))
+'
+  ) || fail "$what: missing About paragraph or version footer"
   [ -n "$list_bottom" ] && [ -n "$footer_bottom" ] || fail "$what: no Settings list or version footer in the dump"
   # A three-button bar is 48 dp: a list that reached under it would end within 40 dp of the bottom.
   [ "$list_bottom" -le $((screen_h - $(px_of_dp 40))) ] ||
@@ -175,6 +186,10 @@ expect_settings_nav_bar() {
     fail "$what: could not read the screen buffer"
   log "Settings end text contrast ($what): $text"
   awk -v r="${text#* }" 'BEGIN { exit !(r >= 4.5) }' || fail "$what: the last item's painted text is only ${text#* }:1"
+  text="$(frame_fact region "$about_l" "$about_t" "$about_r" "$about_b")" ||
+    fail "$what: could not sample the About paragraph"
+  log "About Ferrux contrast ($what): $text"
+  awk -v r="${text#* }" 'BEGIN { exit !(r >= 4.5) }' || fail "$what: About Ferrux is only ${text#* }:1"
   nav="$(nav_icons "$what")"
   ratio="$(echo "$nav" | cut -d' ' -f3)"
   log "navigation glyphs in Settings ($what): $nav"

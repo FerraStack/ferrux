@@ -29,7 +29,11 @@ internal fun Attribution() {
     var showLicenses by rememberSaveable { mutableStateOf(false) }
     var showRust by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.credits_summary), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            stringResource(R.string.credits_summary),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
         CreditLink(R.string.credits_termux, "https://github.com/termux/termux-app")
         PackageSourcesLink()
         TextButton(onClick = { showLicenses = true }) { Text(stringResource(R.string.credits_licenses)) }
@@ -43,10 +47,11 @@ internal fun Attribution() {
         }
         AlertDialog(
             onDismissRequest = { showLicenses = false },
+            textContentColor = MaterialTheme.colorScheme.onSurface,
             title = { Text(stringResource(R.string.credits_licenses)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    SelectionContainer { Text(notice, style = MaterialTheme.typography.bodySmall) }
+                    SelectionContainer { Text(notice, style = MaterialTheme.typography.bodyMedium) }
                 }
             },
             dismissButton = {
@@ -78,5 +83,7 @@ private fun CreditLink(label: Int, url: String, modifier: Modifier = Modifier) {
     ) {
         Text(stringResource(label))
     }
-    if (unavailable) SelectionContainer { Text(url) }
+    if (unavailable) {
+        SelectionContainer { Text(url, color = MaterialTheme.colorScheme.onSurface) }
+    }
 }

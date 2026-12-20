@@ -57,6 +57,7 @@ internal fun RustLicenseDialog(dismiss: () -> Unit) {
     val back = { if (selected == null) dismiss() else selected = null }
     AlertDialog(
         onDismissRequest = back,
+        textContentColor = MaterialTheme.colorScheme.onSurface,
         title = { Text(detail?.name ?: "Rust components", style = MaterialTheme.typography.titleLarge) },
         text = {
             when {
@@ -66,7 +67,7 @@ internal fun RustLicenseDialog(dismiss: () -> Unit) {
                         SelectionContainer { Text("${detail.license}\n\n${detail.url}") }
                     }
                     items(detail.texts.flatMap { it.chunked(3000) }) {
-                        SelectionContainer { Text(it, style = MaterialTheme.typography.bodySmall) }
+                        SelectionContainer { Text(it, style = MaterialTheme.typography.bodyMedium) }
                     }
                 }
                 else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

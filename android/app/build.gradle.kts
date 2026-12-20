@@ -23,8 +23,8 @@ android {
         applicationId = ferruxApplicationId
         minSdk = 30
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.2.0"
+        versionCode = 6
+        versionName = "1.2.1"
         // The launcher label; builds not signed with the release key replace it (see buildTypes).
         manifestPlaceholders["appLabel"] = "@string/app_name"
     }
