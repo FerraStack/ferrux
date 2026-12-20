@@ -262,7 +262,10 @@ The application id is **`dev.ferrux`**, so the prefix is
 Other FerraStack apps run programs and edit files inside Ferrux through
 `FerruxApiService`, an exported AIDL service guarded by
 `dev.ferrux.permission.API` (`signature|knownSigner`). The design and the full
-contract are in [docs/API.md](docs/API.md).
+contract are in [docs/API.md](docs/API.md). The published Ferride and Ferrux
+apps use separate signing keys, so the connection needs Android 12 or later.
+On Android 11 the terminal works on its own. Clients on that version must
+share the Ferrux signing key.
 
 For a multi-file project, open Ferrux Home in Ferride and long-press a folder.
 Choose **Open as Project** to use it as the workspace for the terminal and

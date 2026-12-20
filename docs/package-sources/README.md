@@ -13,6 +13,28 @@ at least one bootstrap package. The individual 62 packages are marked in
 [binaries.tsv](binaries.tsv), which also lists all 242 binaries per architecture.
 For machine-readable links, SHA-256 values and Git revisions, see [inputs.tsv](inputs.tsv).
 
+## Offline source archive
+
+For the two package indexes above, look for `ferrux-package-sources-2026.12.10.tar` in
+[Ferrux downloads](https://github.com/FerraStack/ferrux/releases).
+This source archive (199,905,280 bytes) includes the two build trees and
+80 source files, upstream archives and patches for packages whose recipes
+identify GPL, LGPL, AGPL or MPL terms. The linked inputs for other packages
+and build tools are listed below. The table in [inputs.tsv](inputs.tsv)
+shows the included file paths. Download the [checksum](ferrux-package-sources-2026.12.10.tar.sha256)
+beside the archive, then verify the contents.
+
+```sh
+sha256sum -c ferrux-package-sources-2026.12.10.tar.sha256
+tar -xf ferrux-package-sources-2026.12.10.tar
+cd ferrux-package-sources-2026.12.10
+sha256sum -c SHA256SUMS
+```
+
+Read `ARCHIVE.txt` for the relationship between the recipes and their inputs,
+including the source commit for dpkg. To locate a specific source version
+without downloading the archive, follow the recipe and source links below.
+
 ## Building and license information
 
 - Download the [November build tree](https://github.com/FerraStack/ferrux-packages/archive/50e039b54f0c57a9244e6dea97bb71fe69e1042b.tar.gz)

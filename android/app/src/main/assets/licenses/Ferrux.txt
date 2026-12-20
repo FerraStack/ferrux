@@ -3,8 +3,8 @@ Copyright 2026 FerraStack contributors
 Licensed under the Apache License, Version 2.0 (LICENSE).
 
 Ferrux is an independent terminal for Android inspired by Termux.
-Termux is a separate project. Its maintainers do not publish or endorse
-Ferrux. The Termux app is a design reference, not a bundled component.
+The Termux app is a design reference. Its maintainers do not publish
+or endorse Ferrux.
 https://github.com/termux/termux-app
 https://github.com/termux/termux-app/blob/master/LICENSE.md
 
