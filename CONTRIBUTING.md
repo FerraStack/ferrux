@@ -23,6 +23,14 @@ Thanks for helping. Some ground rules:
   layout) should get an issue first. Reference
   [docs/RESEARCH.md](docs/RESEARCH.md) where it applies.
 
+## Offline notices
+
+After changing registry dependencies, run `python3 scripts/rust-notices.py` with
+Python 3.11 or newer and review the changed notices. The script reads archives
+matching Cargo.lock, including build tools, and retrieves any missing originals
+from crates.io. If a crate omits its license text, review the license in its
+upstream revision and add the pinned source and digest to `EXTRA`.
+
 ## Debug builds
 
 Anything not signed with the release key (every `debug` build, and the release

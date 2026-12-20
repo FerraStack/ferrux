@@ -96,6 +96,7 @@ fun SettingsScreen(settings: FerruxSettings, onBack: () -> Unit, modifier: Modif
     val cursor by settings.cursorStyle.collectAsStateWithLifecycle()
     val blink by settings.cursorBlink.collectAsStateWithLifecycle()
     val extraKeys by settings.extraKeys.collectAsStateWithLifecycle()
+    val sessionTabs by settings.sessionTabs.collectAsStateWithLifecycle()
     val bell by settings.bell.collectAsStateWithLifecycle()
     val keepScreenOn by settings.keepScreenOn.collectAsStateWithLifecycle()
     val closeOnCleanExit by settings.closeOnCleanExit.collectAsStateWithLifecycle()
@@ -131,6 +132,7 @@ fun SettingsScreen(settings: FerruxSettings, onBack: () -> Unit, modifier: Modif
             Text(
                 stringResource(R.string.settings),
                 style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
                 color = chrome.foreground,
                 modifier = Modifier.semantics { heading() },
             )
@@ -143,9 +145,9 @@ fun SettingsScreen(settings: FerruxSettings, onBack: () -> Unit, modifier: Modif
         ) {
             item { SectionHeader(stringResource(R.string.settings_appearance)) }
             item {
-                Group {
+                Column(Modifier.fillMaxWidth()) {
                     Label(stringResource(R.string.settings_theme))
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(10.dp))
                     ThemeGrid(TerminalTheme.all, selected = current.id, onSelect = { settings.setTheme(it.id) })
                 }
             }
@@ -189,6 +191,16 @@ fun SettingsScreen(settings: FerruxSettings, onBack: () -> Unit, modifier: Modif
                 }
             }
 
+            item {
+                Group {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_session_tabs),
+                        summary = stringResource(R.string.settings_session_tabs_summary),
+                        checked = sessionTabs,
+                        onChange = { settings.setSessionTabs(it) },
+                    )
+                }
+            }
             item { SectionHeader(stringResource(R.string.settings_keyboard)) }
             item {
                 Group {
@@ -273,6 +285,8 @@ fun SettingsScreen(settings: FerruxSettings, onBack: () -> Unit, modifier: Modif
                     )
                 }
             }
+            item { SectionHeader(stringResource(R.string.credits_header)) }
+            item { Group { Attribution() } }
             item { VersionFooter() }
         }
     }

@@ -1,0 +1,27 @@
+Ferrux
+Copyright 2026 FerraStack contributors
+Licensed under the Apache License, Version 2.0 (LICENSE).
+
+Ferrux is an independent terminal for Android inspired by Termux.
+The Termux app is a design reference. Its maintainers do not publish
+or endorse Ferrux.
+https://github.com/termux/termux-app
+https://github.com/termux/termux-app/blob/master/LICENSE.md
+
+Terminal emulation uses alacritty_terminal (Alacritty contributors,
+Apache-2.0). https://github.com/alacritty/alacritty
+JetBrains Mono, Copyright 2020 The JetBrains Mono Project Authors.
+SIL Open Font License 1.1, included as JetBrainsMono-OFL.txt.
+https://github.com/JetBrains/JetBrainsMono
+
+The optional Linux environment is downloaded separately.
+FerraStack/ferrux-packages is a fork of termux-play-store/termux-packages.
+Its build infrastructure is Apache-2.0. Each package, its build recipe
+and its patches carry their own terms. The environment uses termux-exec
+from the Google Play fork. No blanket Apache-2.0 grant covers these packages.
+https://github.com/FerraStack/ferrux-packages/blob/main/FERRUX.md
+https://github.com/FerraStack/ferrux-packages/blob/main/LICENSE.md
+https://github.com/termux-play-store/termux-exec
+
+Package sources, patches and the matching build scripts by version
+https://github.com/FerraStack/ferrux/tree/main/docs/package-sources

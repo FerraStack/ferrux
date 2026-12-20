@@ -479,6 +479,18 @@ class TerminalView @JvmOverloads constructor(
     // ---------------------------------------------------------------- drawing
 
     override fun onDraw(canvas: Canvas) {
+        // drawColor clears the entire clip. An AndroidView host can give us a canvas
+        // larger than the widget, including the session tabs and the status bar.
+        val checkpoint = canvas.save()
+        try {
+            canvas.clipRect(0, 0, width, height)
+            drawTerminal(canvas)
+        } finally {
+            canvas.restoreToCount(checkpoint)
+        }
+    }
+
+    private fun drawTerminal(canvas: Canvas) {
         val b = backend
         if (b == null) {
             canvas.drawColor(Color.BLACK)

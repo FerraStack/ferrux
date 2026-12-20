@@ -478,6 +478,18 @@ mod tests {
     }
 
     #[test]
+    fn package_source_index_identifies_each_shipped_bootstrap() {
+        let index = include_str!("../../../docs/package-sources/distributions.tsv");
+        for pin in PINNED {
+            let row = format!(
+                "{BOOTSTRAP_RELEASE}\tbootstrap-{}.zip\t{}",
+                pin.arch, pin.sha256
+            );
+            assert!(index.lines().any(|line| line == row), "missing {row}");
+        }
+    }
+
+    #[test]
     fn pins_are_well_formed() {
         for pin in PINNED {
             assert_eq!(pin.sha256.len(), 64);

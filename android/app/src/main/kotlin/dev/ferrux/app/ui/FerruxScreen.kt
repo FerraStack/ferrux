@@ -48,7 +48,9 @@ import androidx.compose.material3.DrawerDefaults
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -190,6 +192,7 @@ private fun SessionsScreen(manager: SessionManager, onNewSession: () -> Unit, on
     val cursorBlink by settings.cursorBlink.collectAsStateWithLifecycle()
     val fontSizeSp by settings.fontSizeSp.collectAsStateWithLifecycle()
     val extraKeys by settings.extraKeys.collectAsStateWithLifecycle()
+    val sessionTabs by settings.sessionTabs.collectAsStateWithLifecycle()
     val bell by settings.bell.collectAsStateWithLifecycle()
 
     // Theme and cursor live in the native sessions (FerruxService also applies them, for
@@ -369,6 +372,14 @@ private fun SessionsScreen(manager: SessionManager, onNewSession: () -> Unit, on
                 // navigation on API 30), which would leave the bottom key row partly under it.
                 .windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.tappableElement)),
         ) {
+            if (sessionTabs && current != null) {
+                SessionTabs(
+                    sessions, currentId,
+                    onSelect = manager::select,
+                    onDrawer = { scope.launch { drawerState.open() } },
+                    onNew = onNewSession,
+                )
+            }
             val closeExited by rememberUpdatedState(
                 current?.takeIf { it.exitCode != null }?.let { exited -> { manager.kill(exited.id) } },
             )
@@ -403,6 +414,7 @@ private fun SessionsScreen(manager: SessionManager, onNewSession: () -> Unit, on
                                 else -> false
                             }
                             if (!shown) {
+                                sticky.reset()
                                 val id = current.id
                                 view.backend = if (exited) {
                                     ExitedSessionBackend(
@@ -788,6 +800,7 @@ private fun SessionDrawer(
                 label = {
                     Text(
                         session.label,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         color = when {
@@ -798,6 +811,7 @@ private fun SessionDrawer(
                     )
                 },
                 selected = selected,
+                shape = RoundedCornerShape(14.dp),
                 onClick = { onSelect(session.id) },
                 badge = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -834,7 +848,7 @@ private fun SessionDrawer(
             val scaledTextAllowance = with(LocalDensity.current) { 64.sp.toDp() }
             if (maxHeight >= 232.dp + scaledTextAllowance) {
                 Column {
-                    DrawerHeading()
+                    DrawerHeading(sessions.size)
                     LazyColumn(Modifier.weight(1f, fill = false), content = rows)
                     Spacer(Modifier.height(8.dp))
                     DrawerAction(R.string.new_session, R.drawable.ic_add, onNew)
@@ -843,7 +857,7 @@ private fun SessionDrawer(
                 }
             } else {
                 LazyColumn {
-                    item { DrawerHeading() }
+                    item { DrawerHeading(sessions.size) }
                     rows()
                     item { Spacer(Modifier.height(8.dp)) }
                     item { DrawerAction(R.string.new_session, R.drawable.ic_add, onNew) }
@@ -856,22 +870,43 @@ private fun SessionDrawer(
 }
 
 @Composable
-private fun DrawerHeading() {
-    Column {
+private fun DrawerHeading(count: Int) {
+    val chrome = LocalChrome.current
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
             stringResource(R.string.sessions),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier
-                .padding(horizontal = 28.dp, vertical = 16.dp)
-                .semantics { heading() },
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f).semantics { heading() },
         )
-        HorizontalDivider()
-        Spacer(Modifier.height(8.dp))
+        Text(
+            count.toString(), color = chrome.onSelectedSegment,
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.background(chrome.selectedSegment, RoundedCornerShape(12.dp))
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+        )
     }
+    HorizontalDivider(Modifier.padding(horizontal = 20.dp), color = chrome.outline)
+    Spacer(Modifier.height(10.dp))
 }
 
 @Composable
 private fun DrawerAction(label: Int, icon: Int, onClick: () -> Unit) {
+    if (label == R.string.new_session) {
+        Button(
+            onClick = onClick,
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth(),
+        ) {
+            Icon(painterResource(icon), null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(label), modifier = Modifier.padding(vertical = 6.dp))
+        }
+        return
+    }
     NavigationDrawerItem(
         label = { Text(stringResource(label)) },
         icon = { Icon(painterResource(icon), null) },

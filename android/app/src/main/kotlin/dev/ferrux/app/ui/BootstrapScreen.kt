@@ -76,6 +76,7 @@ fun BootstrapScreen(
                     TextButton(onClick = onUseSystemShell, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.bootstrap_use_system_shell))
                     }
+                    PackageSourcesLink(Modifier.fillMaxWidth())
                 }
                 is BootstrapState.Failed -> {
                     BodyText(stringResource(R.string.bootstrap_failed))
@@ -91,6 +92,7 @@ fun BootstrapScreen(
                     TextButton(onClick = onUseSystemShell, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.bootstrap_use_system_shell))
                     }
+                    PackageSourcesLink(Modifier.fillMaxWidth())
                 }
                 else -> Progress(state)
             }

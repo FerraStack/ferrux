@@ -2,6 +2,11 @@
 <resources>
     <string name="app_name">Ferrux</string>
     <string name="sessions">Sessions</string>
+    <string name="tab_show_sessions">Manage sessions</string>
+    <string name="tab_session">Terminal %1$d, %2$s</string>
+    <string name="tab_exited">%1$s, exited with status %2$d</string>
+    <string name="settings_session_tabs">Session tabs</string>
+    <string name="settings_session_tabs_summary">Switch terminals and start a session above the prompt. Tabs hide when space is tight.</string>
     <string name="new_session">New session</string>
     <string name="kill_session">Kill session</string>
     <!-- Drawer row menu; %1$s is the session's name. -->
@@ -94,8 +99,8 @@
     <string name="settings_osc52_deny">Deny</string>
     <string name="settings_version">Ferrux %1$s</string>
     <string name="bootstrap_title">Set up Ferrux</string>
-    <string name="bootstrap_intro">Ferrux installs a small Linux system into its private storage: bash, apt and the core utilities. After that, add software with pkg install.</string>
-    <string name="bootstrap_source">The packages are downloaded from github.com/FerraStack/ferrux-packages and checked against a fingerprint built into this app.</string>
+    <string name="bootstrap_intro">Ferrux installs bash, apt and core Linux utilities in private storage. Add more software with pkg install.</string>
+    <string name="bootstrap_source">Ferrux checks the download from github.com/FerraStack/ferrux-packages against a built-in SHA-256 digest. Packages have their own licenses.</string>
     <string name="bootstrap_install">Download and install</string>
     <string name="bootstrap_use_system_shell">Use Android\'s shell for now</string>
     <string name="bootstrap_downloading">Downloading packages…</string>
@@ -105,4 +110,10 @@
     <string name="bootstrap_files">%1$d of %2$d files</string>
     <string name="bootstrap_failed">Setup didn\'t finish. Check your connection and try again.</string>
     <string name="bootstrap_retry">Try again</string>
+    <string name="credits_header">About Ferrux</string>
+    <string name="credits_summary">Independent terminal inspired by Termux. The optional Linux packages come from a separate fork of the Termux package build for Google Play.</string>
+    <string name="credits_termux">Termux project ↗</string>
+    <string name="credits_packages">Ferrux package sources ↗</string>
+    <string name="credits_rust">Rust components</string>
+    <string name="credits_licenses">Credits and licenses</string>
 </resources>

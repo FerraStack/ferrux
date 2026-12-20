@@ -86,6 +86,43 @@ fn wait_exit(host: &Host, handle: Handle) -> ExitEvent {
 }
 
 #[test]
+fn script_entry_points_resolve_before_linker_exec() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let t = TempLayout::new("script-launchers");
+    let host = t.host();
+    let bin = t.layout.bin();
+    std::fs::create_dir_all(&bin).unwrap();
+    let python = bin.join("python3");
+    symlink("/bin/sh", &python).unwrap();
+    symlink("/bin/sh", bin.join("node")).unwrap();
+    let script = t.layout.home().join("language server");
+    let path = bin.to_str().unwrap();
+    let launch = |data: &str| {
+        std::fs::write(&script, data).unwrap();
+        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+        host.script_interpreter(&script, path, &t.layout.home())
+    };
+
+    assert_eq!(launch("\x7fELF").unwrap(), None);
+    assert_eq!(
+        launch("#!/usr/bin/env node\n").unwrap(),
+        Some((bin.join("node"), None))
+    );
+    assert_eq!(
+        launch("#!/usr/bin/python3 -u\r\n").unwrap(),
+        Some((python.clone(), Some("-u".into())))
+    );
+    assert_eq!(
+        launch(&format!("#!{}\n", python.display())).unwrap(),
+        Some((python, None))
+    );
+    assert!(launch("#!../interpreter\n").is_err());
+    assert!(launch("#!/usr/bin/env unknown\n").is_err());
+    assert!(launch(&format!("#!/{:x<600}", "")).is_err());
+}
+
+#[test]
 fn pipes_echo_and_exit_code() {
     let t = TempLayout::new("echo");
     let host = t.host();

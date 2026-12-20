@@ -35,6 +35,7 @@ and tablets and the x86_64 build for emulators and Chromebooks. It needs **Andro
 |---|---|
 | `ferrux-<version>.aab` | App-store bundle; **not installable** on a device |
 | `SHA256SUMS` | Checksums, see [Verify your download](#verify-your-download) |
+| `ferrux-package-sources-2026.12.10.tar` and its `.sha256` file | [Build scripts, patches and upstream sources](docs/package-sources/README.md) for the optional Linux environment in the 1.2.0 release |
 
 ### Install
 
@@ -262,7 +263,15 @@ The application id is **`dev.ferrux`**, so the prefix is
 Other FerraStack apps run programs and edit files inside Ferrux through
 `FerruxApiService`, an exported AIDL service guarded by
 `dev.ferrux.permission.API` (`signature|knownSigner`). The design and the full
-contract are in [docs/API.md](docs/API.md).
+contract are in [docs/API.md](docs/API.md). The published Ferride and Ferrux
+apps use separate signing keys, so the connection needs Android 12 or later.
+On Android 11 the terminal works on its own. Clients on that version must
+share the Ferrux signing key.
+
+For a multi-file project, open Ferrux Home in Ferride and long-press a folder.
+Choose **Open as Project** to use it as the workspace for the terminal and
+language servers. See [the editor setup guide](https://github.com/FerraStack/ferride/blob/main/docs/LOCAL-CODING.md)
+for server installation and runtime requirements.
 
 - `crates/ferrux-host`: spawning with pipes or a PTY, process ownership and
   cleanup, and file operations confined to `$HOME`. It is platform-neutral and
@@ -354,6 +363,13 @@ evaluating the wgpu renderer (`ferrux-render`).
 
 ## License
 
-[Apache-2.0](LICENSE). Ferrux contains no code from termux-app, which is GPLv3.
-The approach of running binaries through `/system/bin/linker64` follows
-[termux-exec](https://github.com/termux/termux-exec), which is Apache-2.0.
+Ferrux is an independent [Apache-2.0](LICENSE) terminal inspired by
+[Termux](https://github.com/termux/termux-app). The terminal emulator uses
+[Alacritty](https://github.com/alacritty/alacritty). See [NOTICE](NOTICE)
+or **Settings → About Ferrux → Credits and licenses** for the offline texts.
+
+The optional [package repository](https://github.com/FerraStack/ferrux-packages)
+forks [the Termux Google Play package build](https://github.com/termux-play-store/termux-packages)
+and supplies [termux-exec](https://github.com/termux-play-store/termux-exec).
+Individual packages retain their licenses. Find [package sources and patches by version](docs/package-sources/README.md)
+and consult the [distribution checks](docs/DISTRIBUTION.md) before updating packages.

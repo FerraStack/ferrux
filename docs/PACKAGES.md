@@ -171,8 +171,8 @@ and asserts in the terminal grid that `$PREFIX` is
 
 - Packages' `postinst` scripts in the bootstrap are not run (the same as
   Termux's Play build); none in the current bootstrap is required.
-- GPL source mirroring: sources come from the URLs in each `build.sh`; we
-  should mirror the exact tarballs next to the repository before a public
-  release (RESEARCH.md §3.3).
+- The [source index](package-sources/README.md) covers specific snapshots.
+  Rolling updates require matching archives, notices and links alongside the
+  downloaded files. Follow the [distribution checks](DISTRIBUTION.md).
 - `motd`, `termux-info` and other termux-tools texts still say Termux.
 - Multi-user and work profiles are unsupported (the prefix is fixed to user 0).
