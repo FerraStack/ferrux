@@ -35,6 +35,7 @@ and tablets and the x86_64 build for emulators and Chromebooks. It needs **Andro
 |---|---|
 | `ferrux-<version>.aab` | App-store bundle; **not installable** on a device |
 | `SHA256SUMS` | Checksums, see [Verify your download](#verify-your-download) |
+| `ferrux-package-sources-2026.12.10.tar` and its `.sha256` file | [Build scripts, patches and upstream sources](docs/package-sources/README.md) for the optional Linux environment in the 1.2.0 release |
 
 ### Install
 

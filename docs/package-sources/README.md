@@ -15,8 +15,8 @@ For machine-readable links, SHA-256 values and Git revisions, see [inputs.tsv](i
 
 ## Offline source archive
 
-For the two package indexes above, look for `ferrux-package-sources-2026.12.10.tar` in
-[Ferrux downloads](https://github.com/FerraStack/ferrux/releases).
+Download the [offline archive](https://github.com/FerraStack/ferrux/releases/download/v1.2.0/ferrux-package-sources-2026.12.10.tar)
+for both package indexes and the pinned bootstraps.
 This source archive (199,905,280 bytes) includes the two build trees and
 80 source files, upstream archives and patches for packages whose recipes
 identify GPL, LGPL, AGPL or MPL terms. The linked inputs for other packages
