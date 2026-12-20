@@ -820,6 +820,7 @@ adb shell am start -W -n "$ACTIVITY"
 log "00a: a fresh install opens the first-run setup"
 expect_screen '^sessions=0 .*setup=idle' "setup screen waiting for the user, no session yet"
 wait_node 'text="Download and install"' > /dev/null
+wait_node 'text="Ferrux package sources' > /dev/null
 shot 00a-setup
 
 log "00b: bootstrap download + install"

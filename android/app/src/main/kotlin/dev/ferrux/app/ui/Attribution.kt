@@ -26,21 +26,12 @@ import dev.ferrux.app.R
 @Composable
 internal fun Attribution() {
     val context = LocalContext.current
-    val links = LocalUriHandler.current
     var showLicenses by rememberSaveable { mutableStateOf(false) }
     var showRust by rememberSaveable { mutableStateOf(false) }
-    var unavailable by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.credits_summary), style = MaterialTheme.typography.bodyMedium)
-        for ((label, url) in listOf(
-            R.string.credits_termux to "https://github.com/termux/termux-app",
-            R.string.credits_packages to "https://github.com/FerraStack/ferrux/tree/main/docs/package-sources",
-        )) {
-            TextButton(onClick = { unavailable = runCatching { links.openUri(url) }.exceptionOrNull()?.let { url } }) {
-                Text(stringResource(label))
-            }
-        }
-        unavailable?.let { SelectionContainer { Text(it) } }
+        CreditLink(R.string.credits_termux, "https://github.com/termux/termux-app")
+        PackageSourcesLink()
         TextButton(onClick = { showLicenses = true }) { Text(stringResource(R.string.credits_licenses)) }
     }
     if (showRust) {
@@ -66,4 +57,26 @@ internal fun Attribution() {
             },
         )
     }
+}
+
+@Composable
+internal fun PackageSourcesLink(modifier: Modifier = Modifier) {
+    CreditLink(
+        R.string.credits_packages,
+        "https://github.com/FerraStack/ferrux/tree/main/docs/package-sources",
+        modifier,
+    )
+}
+
+@Composable
+private fun CreditLink(label: Int, url: String, modifier: Modifier = Modifier) {
+    val links = LocalUriHandler.current
+    var unavailable by remember(url) { mutableStateOf(false) }
+    TextButton(
+        onClick = { unavailable = runCatching { links.openUri(url) }.isFailure },
+        modifier = modifier,
+    ) {
+        Text(stringResource(label))
+    }
+    if (unavailable) SelectionContainer { Text(url) }
 }

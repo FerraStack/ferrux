@@ -12,7 +12,9 @@ Review the original file and license before adding any such material.
 
 The terminal AAR carries the [JetBrains Mono license](../android/terminal-view/licenses/JetBrainsMono-OFL.txt)
 with the fonts. The app shows it alongside [NOTICE](../NOTICE) and [LICENSE](../LICENSE)
-in Settings. When updating a credit, update the matching text in
+in Settings. The AAR and APK also include searchable Rust license texts and
+versioned links to crate sources. See [regeneration instructions](../CONTRIBUTING.md#offline-notices).
+When updating a credit, update the matching text in
 `android/app/src/main/assets/licenses`. CI compares those bytes in the APK.
 
 ## Separate package distribution
@@ -27,6 +29,9 @@ Update the index when the pinned archives change. Match the ZIPs against
 the pins in `crates/ferrux-env/src/bootstrap.rs`, and match the .deb files by
 SHA-256 against the appropriate `InRelease` and `Packages`. A rolling repository
 can change without an Android app update. Keep old snapshots available.
+
+The setup screen and Settings both offer the source index. If there is no
+browser on the device, the link is selectable so it can be copied.
 
 For each architecture, keep the binary manifest, exact corresponding upstream
 source, modifications, notices and scripts used to build and install each covered

@@ -99,8 +99,8 @@
     <string name="settings_osc52_deny">Deny</string>
     <string name="settings_version">Ferrux %1$s</string>
     <string name="bootstrap_title">Set up Ferrux</string>
-    <string name="bootstrap_intro">Ferrux installs a small Linux system into its private storage: bash, apt and the core utilities. After that, add software with pkg install.</string>
-    <string name="bootstrap_source">The packages are downloaded from github.com/FerraStack/ferrux-packages and checked against a fingerprint built into this app.</string>
+    <string name="bootstrap_intro">Ferrux installs bash, apt and core Linux utilities in private storage. Add more software with pkg install.</string>
+    <string name="bootstrap_source">Ferrux checks the download from github.com/FerraStack/ferrux-packages against a built-in SHA-256 digest. Packages have their own licenses.</string>
     <string name="bootstrap_install">Download and install</string>
     <string name="bootstrap_use_system_shell">Use Android\'s shell for now</string>
     <string name="bootstrap_downloading">Downloading packages…</string>
